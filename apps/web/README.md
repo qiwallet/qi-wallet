@@ -63,7 +63,7 @@ public/      brand files, fonts, media and the web manifest
 Public copy is English, plain and precise. Feature names start with "Quantum", the AI is Qi Mind and
 the co-signer is the Second Key. Every user-facing string for an API code lives in
 `src/app/codes.ts`. No other brand appears in copy, alt text or file names; see
-[RULES.md](../../RULES.md).
+the [ground rules](../../CONTRIBUTING.md#ground-rules).
 
 ## Disclaimer
 

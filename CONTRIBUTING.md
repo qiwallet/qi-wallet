@@ -3,8 +3,8 @@
 Thanks for helping. This guide covers setup, how we name branches and commits, what a pull request
 needs, the code style, and how to add a Quantum Check rule.
 
-[RULES.md](RULES.md) binds every change: code, docs, copy, commits, issues and pull requests. If a
-change would break one of its rules, the change is wrong. Read it once before your first pull request.
+The ground rules below bind every change: code, docs, copy, commits, issues and pull requests. If a
+change would break one of them, the change is wrong. Read them once before your first pull request.
 
 ## Ground rules
 
@@ -17,6 +17,11 @@ change would break one of its rules, the change is wrong. Read it once before yo
 - **Never guess an address, ABI or chain id.** Read it from a primary source or from the chain, then
   record it in `config/` with the source link and the verification date.
 - **No secrets.** `.env` and `.secrets/` are ignored. `.env.example` carries names only.
+- **Non-custodial.** Keys are created and kept on the user's device. No service of ours holds a key,
+  a seed phrase or the ability to move funds alone, and nothing ever asks for a seed phrase.
+- **No home-made cryptography.** Post-quantum and classical primitives come from vetted libraries.
+- **No mainnet deploy** without an external audit. "Audited" appears only next to a linked report,
+  its scope and the commit hash.
 - **No other brands.** No other wallet, company, product or protocol is named anywhere public. Swap
   venues are numbered (Venue I, II, III). Technical names from manifests, the chain a user must select
   and open standards (ERC and EIP numbers, FIPS names) are fine.

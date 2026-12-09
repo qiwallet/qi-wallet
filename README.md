@@ -1,4 +1,3 @@
-<!-- Badge placeholder: replace OWNER/REPO with the repository path once the remote exists. -->
 <div align="center">
 
 <img src="assets/brand/qi-mark-transparent-1024.png" width="128" alt="Qi Wallet mark: a wallet holding a sliced cube with a qubit orbit">
@@ -11,11 +10,24 @@ A wallet for Robinhood Chain (chain id 4663) that reads every request before you
 before you buy, and moves ETH from a Quantum Vault only with your wallet signature plus a hash-based
 one-time signature made on your device.
 
-[![CI](https://img.shields.io/github/actions/workflow/status/OWNER/REPO/ci.yml?branch=main&label=CI&labelColor=070908)](https://github.com/OWNER/REPO/actions/workflows/ci.yml)
-[![Node](https://img.shields.io/badge/node-%3E%3D22-C5F536?labelColor=070908)](package.json)
+[![CI](https://img.shields.io/github/actions/workflow/status/qiwallet/qi-wallet/ci.yml?branch=main&label=CI&labelColor=070908)](https://github.com/qiwallet/qi-wallet/actions/workflows/ci.yml)
+[![Code scanning](https://img.shields.io/github/actions/workflow/status/qiwallet/qi-wallet/code-scanning.yml?branch=main&label=code%20scanning&labelColor=070908)](https://github.com/qiwallet/qi-wallet/actions/workflows/code-scanning.yml)
+[![Release](https://img.shields.io/github/v/release/qiwallet/qi-wallet?label=release&color=C5F536&labelColor=070908)](https://github.com/qiwallet/qi-wallet/releases)
+[![Last commit](https://img.shields.io/github/last-commit/qiwallet/qi-wallet?label=last%20commit&color=C5F536&labelColor=070908)](https://github.com/qiwallet/qi-wallet/commits/main)
+<br>
+[![post-quantum](https://img.shields.io/badge/post--quantum-ML--DSA%20%C2%B7%20ML--KEM%20%C2%B7%20Lamport-C5F536?labelColor=070908)](packages/pq-crypto)
+[![account](https://img.shields.io/badge/account-ERC--4337%20%C2%B7%20ERC--7579-C5F536?labelColor=070908)](contracts)
+[![contracts](https://img.shields.io/badge/contracts-unit%20%C2%B7%20fuzz%20%C2%B7%20invariant-C5F536?labelColor=070908)](contracts/test)
+[![chain](https://img.shields.io/badge/chain-4663-C5F536?labelColor=070908)](config/chains/4663.json)
+[![node](https://img.shields.io/badge/node-%3E%3D22-C5F536?labelColor=070908)](package.json)
 [![TypeScript](https://img.shields.io/badge/TypeScript-strict-C5F536?labelColor=070908)](tsconfig.base.json)
-[![Chain](https://img.shields.io/badge/chain-4663-C5F536?labelColor=070908)](config/chains/4663.json)
-[![License](https://img.shields.io/badge/license-all%20rights%20reserved-C5F536?labelColor=070908)](LICENSE)
+[![Solidity](https://img.shields.io/badge/Solidity-0.8.39-C5F536?labelColor=070908)](contracts/foundry.toml)
+<br>
+[![security](https://img.shields.io/badge/security-private%20disclosure-C5F536?labelColor=070908)](SECURITY.md)
+[![contracts](https://img.shields.io/badge/contracts-self--reviewed%2C%20audit%20before%20mainnet-E8A33D?labelColor=070908)](contracts/AUDIT.md)
+[![commits](https://img.shields.io/badge/commits-conventional-C5F536?labelColor=070908)](CONTRIBUTING.md#commits)
+[![dependencies](https://img.shields.io/badge/dependencies-updated%20weekly-C5F536?labelColor=070908)](.github/dependabot.yml)
+[![license](https://img.shields.io/badge/license-all%20rights%20reserved-C5F536?labelColor=070908)](LICENSE)
 
 [Website](https://qiwallet.tech) ·
 [App](https://qiwallet.tech/app) ·
@@ -217,7 +229,7 @@ safe harbor and the current status:
 ## Contributing
 
 Contributions are welcome. Start with [CONTRIBUTING.md](CONTRIBUTING.md) for setup, commit style and
-the pull request checklist, and read [RULES.md](RULES.md), which binds every change. Security has a
+the pull request checklist, and read its [ground rules](CONTRIBUTING.md#ground-rules), which bind every change. Security has a
 veto over `contracts/`, `packages/risk-engine/` and anything that touches keys. Everyone taking part
 follows the [Code of Conduct](CODE_OF_CONDUCT.md).
 
