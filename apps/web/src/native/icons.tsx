@@ -1,0 +1,56 @@
+import type { ReactNode } from "react";
+
+const S = (d: ReactNode, size = 24): ReactNode => (
+  <svg viewBox="0 0 24 24" width={size} height={size} fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    {d}
+  </svg>
+);
+
+export const Icon = {
+  wallet: S(<><path d="M5.5 7.5V7a2 2 0 0 1 2-2h9a1.5 1.5 0 0 1 1.5 1.5v1" /><rect x="3.5" y="7.5" width="17" height="12" rx="3.2" /><circle cx="16.4" cy="13.5" r="1.3" /></>),
+  trade: S(<><rect x="5" y="8.5" width="4" height="7" rx="1.2" /><path d="M7 5v3.5M7 15.5V19" /><rect x="15" y="6" width="4" height="7.5" rx="1.2" /><path d="M17 3.5V6M17 13.5V20" /></>),
+  quantum: S(<><path d="M14 6.5l5.5 5.5-5.5 5.5" /><path d="M19 12H9.5" /><path d="M3.5 12h3M5 7.5h5M5 16.5h5" /></>),
+  radar: S(<><circle cx="12" cy="12" r="8.5" /><path d="M16.5 12A4.5 4.5 0 1 1 12 7.5" /><path d="M12 12l6-6" /><circle cx="12" cy="12" r="1.1" fill="currentColor" /></>),
+  settings: S(<><path d="M4 7h9M17.5 7H20M4 17h3M11.5 17H20" /><circle cx="15.2" cy="7" r="2.2" /><circle cx="9.2" cy="17" r="2.2" /></>),
+  receive: S(<><path d="M12 4v10" /><path d="M7.5 9.5L12 14l4.5-4.5" /><path d="M5 19h14" /></>),
+  swap: S(<><path d="M7 7.5h11l-3.2-3.2" /><path d="M17 16.5H6l3.2 3.2" /></>),
+  back: S(<path d="M15 5l-7 7 7 7" />),
+  chevron: S(<path d="M9.5 6l6 6-6 6" />, 18),
+  close: S(<path d="M6.5 6.5l11 11M17.5 6.5l-11 11" />),
+  copy: S(<><rect x="8.5" y="8.5" width="11" height="11" rx="2.6" /><path d="M15.5 8.5V7a2.5 2.5 0 0 0-2.5-2.5H7A2.5 2.5 0 0 0 4.5 7v6A2.5 2.5 0 0 0 7 15.5h1.5" /></>, 18),
+  check: S(<path d="M5 12.5l4.5 4.5L19 7.5" />),
+  plus: S(<path d="M12 5v14M5 12h14" />),
+  search: S(<><circle cx="11" cy="11" r="6.5" /><path d="M16 16l4 4" /></>, 20),
+  scan: S(<><path d="M4 8.5V6.5A2.5 2.5 0 0 1 6.5 4h2M15.5 4h2A2.5 2.5 0 0 1 20 6.5v2M20 15.5v2a2.5 2.5 0 0 1-2.5 2.5h-2M8.5 20h-2A2.5 2.5 0 0 1 4 17.5v-2" /><path d="M7.5 12h9" /></>),
+  eye: S(<><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z" /><circle cx="12" cy="12" r="3" /></>, 20),
+  eyeOff: S(<><path d="M4 4l16 16" /><path d="M9.9 5.8A9.7 9.7 0 0 1 12 5.5c6 0 9.5 6.5 9.5 6.5a17 17 0 0 1-3.1 3.9M6.3 7.5A16.5 16.5 0 0 0 2.5 12S6 18.5 12 18.5c1.6 0 3-.4 4.2-1" /><path d="M9.9 10a3 3 0 0 0 4.1 4.1" /></>, 20),
+  share: S(<><path d="M12 4v11" /><path d="M7.5 8.5L12 4l4.5 4.5" /><path d="M6 12.5v5A2.5 2.5 0 0 0 8.5 20h7a2.5 2.5 0 0 0 2.5-2.5v-5" /></>, 18),
+  external: S(<><path d="M13.5 4.5H19.5V10.5" /><path d="M19.5 4.5l-9 9" /><path d="M17 14v3.5a2 2 0 0 1-2 2H6.5a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2H10" /></>, 16),
+  key: S(<><circle cx="8" cy="15" r="4" /><path d="M11 12l8.5-8.5M16.5 6.5l3 3M14 9l2 2" /></>),
+  shield: S(<><path d="M12 3.5l7 2.8v5.2c0 4.3-2.9 7.9-7 9.5-4.1-1.6-7-5.2-7-9.5V6.3z" /><path d="M8.8 12.2l2.2 2.2 4.2-4.6" /></>),
+  mind: S(<><circle cx="12" cy="12" r="4.2" /><ellipse cx="12" cy="12" rx="9" ry="3.6" transform="rotate(-25 12 12)" /><circle cx="19.2" cy="8.4" r="1" fill="currentColor" /></>),
+  book: S(<><path d="M6 4.5h11.5a1.5 1.5 0 0 1 1.5 1.5v12.5a1.5 1.5 0 0 1-1.5 1.5H6a1.5 1.5 0 0 1-1.5-1.5V6A1.5 1.5 0 0 1 6 4.5z" /><circle cx="11.8" cy="10.5" r="2.3" /><path d="M8 16.5c.8-1.6 2.2-2.4 3.8-2.4s3 .8 3.8 2.4" /></>),
+  lock: S(<><rect x="5" y="10.5" width="14" height="9.5" rx="2.6" /><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5" /><path d="M12 14.5v2" /></>),
+  passkey: S(<><path d="M7.5 8.5a5.5 5.5 0 0 1 9.6 1.4" /><path d="M5.5 13a8 8 0 0 1 .3-3.6" /><path d="M9 19.5a10 10 0 0 0 1.5-6.5 1.5 1.5 0 0 1 3 0 13 13 0 0 1-.6 4" /><path d="M12 13a17 17 0 0 1-1.6 7.2M16.5 18.5a17 17 0 0 0 1-5.5" /><path d="M5.8 16.5a11 11 0 0 0 1.7-3.5" /></>),
+  hold: S(<><circle cx="12" cy="12" r="8.5" /><path d="M12 7.5V12l3 2" /></>, 18),
+  currency: S(<><circle cx="12" cy="12" r="8.5" /><path d="M14.6 9.2c-.4-.9-1.4-1.5-2.6-1.5-1.5 0-2.6.8-2.6 2s1 1.7 2.6 2.1 2.7 1 2.7 2.2-1.2 2.1-2.7 2.1c-1.3 0-2.3-.6-2.7-1.6M12 6v1.7M12 16.1V18" /></>),
+  network: S(<><circle cx="12" cy="5.5" r="2" /><circle cx="5.5" cy="17.5" r="2" /><circle cx="18.5" cy="17.5" r="2" /><path d="M11 7.3l-4.5 8.4M13 7.3l4.5 8.4M7.5 17.5h9" /></>),
+  download: S(<><path d="M12 4v11" /><path d="M7.5 10.5L12 15l4.5-4.5" /><path d="M5 20h14" /></>),
+  doc: S(<><path d="M6.5 3.5h7l4 4V19a1.5 1.5 0 0 1-1.5 1.5h-9.5A1.5 1.5 0 0 1 5 19V5a1.5 1.5 0 0 1 1.5-1.5z" /><path d="M13.5 3.5V7.5h4M8.5 12h7M8.5 15.5h5" /></>),
+  info: S(<><circle cx="12" cy="12" r="8.5" /><path d="M12 11v5M12 8h.01" /></>),
+  trash: S(<><path d="M4.5 7h15M9.5 7V5a1.5 1.5 0 0 1 1.5-1.5h2A1.5 1.5 0 0 1 14.5 5v2" /><path d="M6.5 7l.8 11.2A2 2 0 0 0 9.3 20h5.4a2 2 0 0 0 2-1.8L17.5 7" /></>),
+  gift: S(<><rect x="4" y="8.5" width="16" height="4" rx="1.2" /><path d="M5.5 12.5V19a1.5 1.5 0 0 0 1.5 1.5h10a1.5 1.5 0 0 0 1.5-1.5v-6.5M12 8.5v12" /><path d="M12 8.5S10.8 4 8.4 4a2.2 2.2 0 0 0 0 4.5zM12 8.5S13.2 4 15.6 4a2.2 2.2 0 0 1 0 4.5z" /></>),
+  podium: S(<><path d="M9 20V9.5h6V20M3.5 20v-6H9M15 20v-8h5.5V20M2.5 20h19" /><path d="M12 3.5l.9 1.8 2 .3-1.4 1.4.3 2-1.8-.9-1.8.9.3-2-1.4-1.4 2-.3z" /></>),
+  hex: S(<path d="M12 3l7.8 4.5v9L12 21l-7.8-4.5v-9z" />),
+  stake: S(<><path d="M12 3l7.8 4.5v9L12 21l-7.8-4.5v-9z" /><rect x="9" y="11" width="6" height="5" rx="1.2" /><path d="M10.2 11V9.8a1.8 1.8 0 0 1 3.6 0V11" /></>),
+  second: S(<><circle cx="8.5" cy="9" r="3.6" /><circle cx="15.5" cy="15" r="3.6" /><path d="M11 11.6l2 1.8" /></>),
+  globe: S(<><circle cx="12" cy="12" r="8.5" /><path d="M3.5 12h17M12 3.5c2.4 2.6 2.4 14.4 0 17M12 3.5c-2.4 2.6-2.4 14.4 0 17" /></>, 18),
+  chat: S(<path d="M5 18.5V7a2.5 2.5 0 0 1 2.5-2.5h9A2.5 2.5 0 0 1 19 7v6a2.5 2.5 0 0 1-2.5 2.5H9z" />, 18),
+  people: S(<><circle cx="9" cy="9" r="3" /><path d="M3.5 18.5c.8-2.6 2.9-4 5.5-4s4.7 1.4 5.5 4" /><path d="M15 6.2a3 3 0 0 1 0 5.6M17 14.8c1.7.5 2.9 1.8 3.5 3.7" /></>, 18),
+  feed: S(<><path d="M5 5.5a13.5 13.5 0 0 1 13.5 13.5M5 11a8 8 0 0 1 8 8" /><circle cx="6" cy="18" r="1.4" fill="currentColor" /></>, 18),
+  paste: S(<><rect x="5.5" y="5" width="13" height="15.5" rx="2.4" /><path d="M9 5V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v1M9 11h6M9 14.5h4" /></>, 18),
+  logout: S(<><path d="M14 4.5h3.5A2.5 2.5 0 0 1 20 7v10a2.5 2.5 0 0 1-2.5 2.5H14" /><path d="M9.5 8L5.5 12l4 4M5.5 12H15" /></>),
+  link: S(<><path d="M10 14a4 4 0 0 0 5.7 0l2.8-2.8a4 4 0 0 0-5.7-5.7l-1 1" /><path d="M14 10a4 4 0 0 0-5.7 0l-2.8 2.8a4 4 0 0 0 5.7 5.7l1-1" /></>, 18),
+  refresh: S(<><path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3" /><path d="M19.5 4.5v4h-4" /></>, 18),
+  home: S(<><path d="M4.5 10.5L12 4l7.5 6.5V19a1.5 1.5 0 0 1-1.5 1.5H6A1.5 1.5 0 0 1 4.5 19z" /><path d="M9.5 20.5v-6h5v6" /></>),
+};
