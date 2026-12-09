@@ -1,0 +1,26 @@
+# Never in the image or the build context
+internal/
+contracts/
+*.local.md
+.secrets/
+.env
+.env.*
+!.env.example
+
+# Rebuilt inside the image
+**/node_modules/
+**/dist/
+**/coverage/
+**/.vite/
+*.log
+
+# Not needed to build
+.git/
+.github/
+docs/
+packages/*/test/
+apps/*/test/
+packages/risk-engine/probe/*.sol
+packages/risk-engine/probe/compile.mjs
+Dockerfile
+.dockerignore

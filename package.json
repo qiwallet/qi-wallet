@@ -1,0 +1,21 @@
+{
+  "name": "qi-wallet",
+  "private": true,
+  "license": "UNLICENSED",
+  "type": "module",
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "dev:web": "npm run dev -w @qi/web",
+    "dev:api": "npm run dev -w @qi/api",
+    "build": "npm run build -w @qi/web && npm run build -w @qi/api",
+    "start": "npm run start -w @qi/api",
+    "test": "npm run test --workspaces --if-present",
+    "typecheck": "npm run typecheck --workspaces --if-present"
+  }
+}
