@@ -1,0 +1,139 @@
+.rcard-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.rcard-head > div {
+  flex: 1;
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.rcard-head b {
+  font-size: 16px;
+}
+.rcard-head small {
+  overflow: hidden;
+  color: var(--muted);
+  font-size: 13px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.rcard-skel {
+  gap: 8px;
+}
+.rcard-clock {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: var(--bg-2);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 25%, transparent);
+}
+.rcard-clock span {
+  color: var(--muted);
+  font-size: 13px;
+}
+.rcard-clock b {
+  color: var(--accent);
+  font-size: 16px;
+  white-space: nowrap;
+}
+.rcard-stats {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.rcard-stats > div {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: var(--bg-2);
+  box-shadow: var(--edge);
+}
+.rcard-stats b {
+  overflow: hidden;
+  font-size: 17px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.rcard-stats small {
+  overflow: hidden;
+  color: var(--muted);
+  font-size: 11.5px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.rcard-stats .hot {
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 45%, transparent);
+}
+.rcard-stats .hot b {
+  color: var(--accent);
+}
+.rcard-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  min-height: 40px;
+  padding: 0 2px;
+  border-radius: 12px;
+  color: var(--accent);
+  font-size: 14px;
+  font-weight: 600;
+}
+.rcard-toggle > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.rcard-toggle svg {
+  width: 18px;
+  height: 18px;
+}
+.rcard-toggle > svg {
+  color: var(--muted);
+  transition: transform 0.3s var(--ease-out), color 0.2s ease;
+}
+.rcard-toggle:hover > svg,
+.rcard-toggle[aria-expanded="true"] > svg {
+  color: var(--accent);
+}
+.rcard-toggle[aria-expanded="true"] > svg {
+  transform: rotate(90deg);
+}
+.rcard-addr {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.rcard-v {
+  display: grid;
+  justify-items: end;
+  margin-left: auto;
+  text-align: right;
+}
+.rcard-v b {
+  font-size: 14px;
+  white-space: nowrap;
+}
+.rcard-v small {
+  color: var(--muted);
+  font-size: 11px;
+  white-space: nowrap;
+}
+.staking-pool {
+  display: block;
+  margin-top: 6px;
+  color: var(--muted);
+  font-size: 13px;
+}
+.staking-pool b {
+  color: var(--accent);
+}
