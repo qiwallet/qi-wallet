@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://web-production-a1a2fc3c.up.railway.app/sitemap.xml
+Sitemap: https://qiwallet.tech/sitemap.xml
