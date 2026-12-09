@@ -1,0 +1,15 @@
+{
+  "name": "@qi/contracts",
+  "version": "0.1.0",
+  "private": true,
+  "description": "On-chain modules for the Qi account: validator, policy hook, registry, safe swap and escape hatch.",
+  "license": "UNLICENSED",
+  "scripts": {
+    "build": "forge build",
+    "test": "forge test",
+    "coverage": "forge coverage --report summary"
+  },
+  "dependencies": {
+    "@openzeppelin/contracts": "5.7.0"
+  }
+}
