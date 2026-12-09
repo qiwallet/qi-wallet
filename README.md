@@ -146,6 +146,7 @@ shell or your deployment platform, never in the repository. The ones you will re
 | `BRIDGE_API_URL`, `BRIDGE_API_KEY` | Quantum Swap quotes |
 | `QUANTUM_VAULT_ADDRESS` | Quantum Vault address; unset until a vault is live |
 | `CAMPAIGN_ADMIN_TOKEN` | Opens the campaign payout export; unset keeps it closed |
+| `CANONICAL_HOST` | Public host name (`qiwallet.tech`); www and the platform address redirect to it with a 301 |
 
 To load a local file, use Node's flag: `node --env-file=.env apps/api/dist/server.mjs`.
 

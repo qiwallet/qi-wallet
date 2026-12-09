@@ -35,6 +35,8 @@ const BaseEnv = z.object({
   RELAY_API_KEY: optional(z.string().min(1)),
   /** Bearer token for the campaign payout export; unset keeps the export closed. */
   CAMPAIGN_ADMIN_TOKEN: optional(z.string().trim().min(32).max(512)),
+  /** Public host name, for example qiwallet.tech: www and the platform address redirect to it. */
+  CANONICAL_HOST: optional(z.string().trim().toLowerCase().regex(/^(?=.{1,253}$)([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/)),
 });
 
 export interface ChainEnv {
@@ -69,6 +71,7 @@ export interface AppConfig {
   quantumVault: Address | null;
   bridge: { apiUrl: string; apiKey: string | null };
   campaignAdminToken: string | null;
+  canonicalHost: string | null;
 }
 
 export class ConfigError extends Error {
@@ -146,5 +149,6 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
     quantumVault: base.QUANTUM_VAULT_ADDRESS ? getAddress(base.QUANTUM_VAULT_ADDRESS.toLowerCase()) : null,
     bridge: { apiUrl: base.BRIDGE_API_URL ?? DEFAULT_BRIDGE_API_URL, apiKey: base.BRIDGE_API_KEY ?? base.RELAY_API_KEY ?? null },
     campaignAdminToken: base.CAMPAIGN_ADMIN_TOKEN ?? null,
+    canonicalHost: base.CANONICAL_HOST ?? null,
   };
 }

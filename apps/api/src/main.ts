@@ -21,6 +21,7 @@ const app = await buildApp({
   webDist,
   logger,
   campaignAdminToken: config.campaignAdminToken,
+  canonicalHost: config.canonicalHost,
 });
 
 const shutdown = (signal: string): void => {

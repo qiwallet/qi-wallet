@@ -25,6 +25,8 @@ export interface AppOptions {
   featureRateLimits?: Partial<FeatureRateLimits>;
   /** Unlocks the campaign payout export; without it the export answers 404. */
   campaignAdminToken?: string | null;
+  /** Public host name; requests for www.<host> or a *.up.railway.app address redirect to it. */
+  canonicalHost?: string | null;
 }
 
 const AddressParams = z.object({ address: z.string().regex(ADDRESS) });
@@ -80,6 +82,15 @@ export const APP_CSP = [
 /** JSON answers are never rendered as documents. */
 export const API_CSP = "default-src 'none'; frame-ancestors 'none'";
 
+/** Where a request should go instead, or null when its host is already the public one. */
+export function canonicalRedirect(canonicalHost: string | null | undefined, host: string | undefined, url: string): string | null {
+  if (!canonicalHost || !host || url === "/api/health" || url.startsWith("/api/health?")) return null;
+  const name = host.toLowerCase().replace(/:\d+$/, "");
+  if (name === canonicalHost) return null;
+  if (name !== `www.${canonicalHost}` && !name.endsWith(".up.railway.app")) return null;
+  return `https://${canonicalHost}${url.startsWith("/") ? url : `/${url}`}`;
+}
+
 const isApiUrl = (url: string): boolean => url === "/api" || url.startsWith("/api/") || url.startsWith("/api?");
 
 async function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T | null> {
@@ -103,6 +114,17 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
     bodyLimit: 256 * 1024,
   };
   const app: FastifyInstance = options.logger ? Fastify({ ...common, loggerInstance: options.logger }) : Fastify({ ...common, logger: false });
+
+  // One public address: www and the platform address move permanently to the canonical host.
+  // GET and HEAD get 301; other methods 308 so a body is never replayed as a GET.
+  const canonicalHost = options.canonicalHost ?? null;
+  if (canonicalHost) {
+    app.addHook("onRequest", async (request, reply) => {
+      const target = canonicalRedirect(canonicalHost, request.headers.host, request.url);
+      if (!target) return;
+      return reply.code(request.method === "GET" || request.method === "HEAD" ? 301 : 308).header("location", target).send();
+    });
+  }
 
   // Route pattern, status and duration only: never the URL, which carries the checked address.
   app.addHook("onResponse", async (request, reply) => {
