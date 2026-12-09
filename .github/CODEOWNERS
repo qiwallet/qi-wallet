@@ -1,16 +1,15 @@
-# Every change needs a review from the maintainers. Replace @OWNER with the maintainer team.
-*                               @OWNER
+# Every change needs a review from the maintainers.
+*                               @qiwallet
 
 # Security has a veto here: contracts, Quantum Check, key handling and recorded addresses.
-/contracts/                     @OWNER
-/packages/risk-engine/          @OWNER
-/packages/pq-crypto/            @OWNER
-/apps/web/src/lib/keystore.ts   @OWNER
-/apps/web/src/lib/passkey.ts    @OWNER
-/apps/web/src/lib/quantum.ts    @OWNER
-/config/                        @OWNER
+/contracts/                     @qiwallet
+/packages/risk-engine/          @qiwallet
+/packages/pq-crypto/            @qiwallet
+/apps/web/src/lib/keystore.ts   @qiwallet
+/apps/web/src/lib/passkey.ts    @qiwallet
+/apps/web/src/lib/quantum.ts    @qiwallet
+/config/                        @qiwallet
 
-# Project rules, policies and automation.
-/RULES.md                       @OWNER
-/SECURITY.md                    @OWNER
-/.github/                       @OWNER
+# Policies and automation.
+/SECURITY.md                    @qiwallet
+/.github/                       @qiwallet
