@@ -1,0 +1,61 @@
+# Changelog
+
+All notable changes to Qi Wallet are recorded here, newest first. Each release groups its entries
+under Added, Changed, Fixed and Security. Dates are UTC. Quantum Check keeps its own rule changelog in
+[`packages/risk-engine/README.md`](packages/risk-engine/README.md#changelog).
+
+## [Unreleased]
+
+What is live today, ahead of the first tagged release.
+
+### Added
+
+- **Qi Wallet app** at `/app`. It installs to the home screen, locks with a passkey, and has Wallet,
+  Trade, Quantum, Radar and Settings tabs.
+- **Quantum Shield.** Every request is decoded into plain words and judged before you sign: safe,
+  needs attention or blocked, with a reason and a next safe step for every block. Unlimited approvals,
+  blind permits and look-alike recipients are refused. An on and off switch lives on the Shield screen.
+- **Quantum Check.** Ten checks on a token before you buy, under versioned rules (now `2026.12.5`). A
+  mandatory check that cannot run means reject. Launchpad tokens and manual deploys are judged
+  differently, holder concentration accounts for wallets funded from one source, and **Scan again**
+  asks for a fresh verdict.
+- **Quantum Radar.** A free exposure check for any address on chain 4663 and three other EVM chains,
+  with quantum, drain and approval scores, plus a live feed of keys being exposed on chain 4663. No
+  connection, no signature.
+- **Quantum Trade.** Every launchpad token on chain 4663, across every launch factory, with live price,
+  market value, liquidity, a price chart (5 minute, 1 hour and 1 day), token logos and a top by market
+  cap strip. Every token shows its Quantum Check before you buy, trades are confirmed with a hold, and
+  approvals are for the exact amount.
+- **Quantum Swap.** Bring ETH to chain 4663 from other networks in one flow, with the full cost up front
+  and every step tracked to arrival.
+- **Quantum Receive.** A payment QR that carries the chain id, so the sender pays on the right network.
+- **Quantum Transfer.** A five-step flow with a Quantum Receipt for every transfer. It runs in rehearsal
+  mode in the app until a mainnet Quantum Vault exists.
+- **Quantum Vault on testnet 46630** at `0x0b3e713f00Ef4c75dc87e7abD6a8Ac2D0DfcFb76`, with source
+  verified on the testnet explorer. No owner, no admin, no upgrade path and no fees; 0.05 ETH cap per
+  vault and a 7-day timelock on the classical exit.
+- **Quantum Keys.** The one-time seed is created on the device, sealed there, and leaves only as an
+  encrypted backup you export.
+- **Qi Mind.** Plain-language answers about an address, a token or a request, built on what Quantum
+  Shield, Quantum Check and Quantum Radar found. It reads; it cannot sign or change a rule.
+- **Quantum Rewards.** A round-based volume campaign for trades and swaps made through Qi Wallet,
+  verified on chain. Round 1 starts 2026-12-12. Rounds, rules and the board are public at
+  `GET /api/campaign`. Quantum Staking is announced and not live.
+- **Invite event** with personal invite links and a public board.
+- **Live ETH price** in the site navigation.
+- **Docs** at `/docs` with search, and legal pages: Terms of Use, Privacy, Cookies and Risk Disclosure.
+- **API** on the same origin as the app: health, Radar, Quantum Check, decode, launchpad index, quotes
+  and swap steps, balances, transaction status, bridge quotes, live feed, ETH price, invites and the
+  campaign. See [`docs/specs/api.md`](docs/specs/api.md).
+
+### Security
+
+- Contracts for the Quantum Vault and the account modules (validator, policy hook, escape hatch, swap
+  gate and registries) with 247 tests across unit, fuzz, invariant and attack suites. Internal
+  self-review in [`contracts/AUDIT.md`](contracts/AUDIT.md). **Not audited.** Only the Quantum Vault is
+  deployed, on testnet 46630.
+- Chain reads accept a list of RPC endpoints tried in order, so the API keeps answering when one
+  endpoint stops.
+- The API never stores or logs a checked address; request logs keep the route, status and duration
+  only. Invite data is stored as digests.
+- The container image runs as an unprivileged user.
