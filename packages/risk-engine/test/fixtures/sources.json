@@ -1,0 +1,29 @@
+{
+  "readAt": "2026-12-08",
+  "block": "133042220",
+  "rpc": "default RPC of config/chains/4663.json",
+  "files": {
+    "venue1-v2-token.hex": "0x88620980ddd5c92d561cd0edfa145511f2aefe64",
+    "venue1-v2-curve.hex": "0x1f31b925f4c578a6e92a16d97a85a198698ea093",
+    "venue2-token.hex": "0x816f104870bf28c335957809c0c6eb5915a93116",
+    "venue1-v3-token.hex": "0xA9C521f57a8b37700D61C2c2Ca07E1041Eca4b09",
+    "venue1-v1-late-token.hex": "0xfef30b4c0b6992efbd158787eaef2e714d0c7938",
+    "venue1-v2-direct-token.hex": "0x2a13008cc2f5a853f6fb21cbd90841806c64b247"
+  },
+  "later": [
+    {
+      "file": "venue1-v3-token.hex",
+      "readAt": "2026-12-09",
+      "block": "133742130",
+      "rpc": "default RPC of config/chains/4663.json"
+    },
+    {
+      "files": [
+        "venue1-v1-late-token.hex",
+        "venue1-v2-direct-token.hex"
+      ],
+      "readAt": "2026-12-09",
+      "rpc": "default RPC of config/chains/4663.json"
+    }
+  ]
+}
