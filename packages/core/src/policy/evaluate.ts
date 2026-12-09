@@ -1,0 +1,72 @@
+import type { CodeRef, RuleCode, Verdict } from "../codes";
+import { decodeAuthorization } from "../decoder/authorization";
+import { decodePersonalSign } from "../decoder/personalSign";
+import { decodeTransaction, type TransactionPayload } from "../decoder/transaction";
+import { decodeTypedData } from "../decoder/typedData";
+import type { Intent } from "../decoder/types";
+import { buildContext } from "./context";
+import { assessIntent, assessPersonalSign, assessTypedData } from "./rules";
+import type { Assessment, DecodeResult, Finding, FirewallRequest } from "./types";
+
+const RANK: Record<Verdict, number> = { safe: 0, attention: 1, blocked: 2 };
+
+function finalize(intent: Intent, assessment: Assessment): DecodeResult {
+  // Deny by default: an assessment that produced no finding is treated as blocked.
+  const findings: Finding[] =
+    assessment.findings.length > 0
+      ? assessment.findings
+      : [{ verdict: "blocked", reason: { code: "rule_malformed_request", params: {} }, next: "next_reject" }];
+
+  const ordered = [...findings].sort((a, b) => RANK[b.verdict] - RANK[a.verdict]);
+  const worst = ordered[0]!;
+  const verdict = worst.verdict;
+
+  const seen = new Set<string>();
+  const reasons: CodeRef<RuleCode>[] = [];
+  for (const f of ordered) {
+    if (verdict !== "safe" && f.verdict === "safe") continue;
+    const key = `${f.reason.code}:${JSON.stringify(f.reason.params)}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    reasons.push(f.reason);
+  }
+
+  return {
+    intent,
+    summary: assessment.summary,
+    verdict,
+    reasons,
+    nextStep: { code: verdict === "safe" ? "next_review_and_sign" : worst.next, params: {} },
+  };
+}
+
+/**
+ * Client-side mirror of the on-chain policy: decodes the request, applies the firewall rules and
+ * returns the verdict, reasons and next safe step. Pure and synchronous; never throws.
+ */
+export function evaluateRequest(request: FirewallRequest): DecodeResult {
+  const ctx = buildContext(request.context);
+  switch (request.kind) {
+    case "transaction": {
+      const payload = (typeof request.payload === "object" && request.payload !== null ? request.payload : {}) as TransactionPayload;
+      const decoded = decodeTransaction(payload);
+      return finalize(decoded.intent, assessIntent(ctx, decoded.intent));
+    }
+    case "typedData": {
+      const decoded = decodeTypedData(request.payload);
+      return finalize(decoded.intent, assessTypedData(ctx, decoded));
+    }
+    case "personalSign": {
+      const decoded = decodePersonalSign(request.payload);
+      return finalize(decoded.intent, assessPersonalSign(ctx, decoded));
+    }
+    case "authorization": {
+      const intent = decodeAuthorization(request.payload);
+      return finalize(intent, assessIntent(ctx, intent));
+    }
+    default: {
+      const intent: Intent = { type: "malformed", reason: "kind" };
+      return finalize(intent, assessIntent(ctx, intent));
+    }
+  }
+}
