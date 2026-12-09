@@ -3,6 +3,11 @@
 One Node service (`apps/api`, Fastify) serves the JSON API under `/api` and the built web app
 (`apps/web/dist`) for every other path. Chain reads happen here, never in the browser.
 
+Public base URL: `https://qiwallet.tech`, so the API is `https://qiwallet.tech/api`. With
+`CANONICAL_HOST=qiwallet.tech`, requests for `www.qiwallet.tech` or the platform address
+(`*.up.railway.app`) are redirected there with the path kept: 301 for GET and HEAD, 308 for other
+methods. `/api/health` is never redirected, so the platform health check keeps working.
+
 All user-facing text is returned as a **code plus params**, never as prose. The web app owns the
 display strings. Codes are stable, `snake_case`, and listed in `packages/core/src/codes.ts`.
 

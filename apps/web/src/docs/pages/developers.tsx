@@ -14,6 +14,7 @@ const api: DocPage = {
       h: "Conventions",
       body: (
         <ul>
+          <li>Base URL: <code>https://qiwallet.tech/api</code>. Requests to <code>www.qiwallet.tech</code> are redirected there.</li>
           <li>Amounts are decimal strings of base units: wei for ETH, the token's smallest unit for tokens.</li>
           <li>Addresses are accepted in any case and returned checksummed.</li>
           <li>Errors look like <code>{"{ \"error\": { \"code\": \"error_not_found\", \"params\": {} } }"}</code>, with 400 for invalid input.</li>
