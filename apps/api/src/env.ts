@@ -1,0 +1,150 @@
+import { getAddress, type Address } from "viem";
+import { z } from "zod";
+import { CHAINS, getChain, type ChainConfig } from "@qi/core";
+
+const url = z.url({ protocol: /^https?$/ });
+/** Platforms often set unused variables to an empty string; treat that as unset. */
+const optional = <T extends z.ZodType>(schema: T) => z.preprocess((v) => (typeof v === "string" && v.trim() === "" ? undefined : v), schema.optional());
+
+const DEFAULT_LOGS_RPC_URLS = "https://rpc.mainnet.chain.robinhood.com,https://robinhood.drpc.org";
+const DEFAULT_BRIDGE_API_URL = "https://api.relay.link";
+
+const BaseEnv = z.object({
+  PORT: z.coerce.number().int().min(1).max(65535).default(8787),
+  HOST: z.string().min(1).default("0.0.0.0"),
+  LOG_LEVEL: z.enum(["fatal", "error", "warn", "info", "debug", "trace", "silent"]).default("info"),
+  /** Proxy hops to trust for the client IP (1 behind a single platform proxy). */
+  TRUST_PROXY: z.coerce.number().int().min(0).max(5).default(0),
+  RADAR_RATE_LIMIT_PER_MINUTE: z.coerce.number().int().min(1).max(10_000).default(30),
+  DECODE_RATE_LIMIT_PER_MINUTE: z.coerce.number().int().min(1).max(10_000).default(120),
+  RADAR_CHAINS: z.string().default("4663,1,8453,42161"),
+  RADAR_CHAIN_TIMEOUT_MS: z.coerce.number().int().min(500).max(10_000).default(4000),
+  RISK_TAX_THRESHOLD_BPS: z.coerce.number().int().min(0).max(10_000).default(1000),
+  RISK_TOP10_THRESHOLD_BPS: z.coerce.number().int().min(0).max(10_000).default(3000),
+  WEB_DIST: z.string().optional(),
+  /** Comma-separated eth_getLogs endpoints for chain 4663, tried in order. */
+  LOGS_RPC_URLS_4663: z.string().default(DEFAULT_LOGS_RPC_URLS),
+  LAUNCHPAD_INDEXER: z.enum(["on", "off"]).default("on"),
+  /** Origin of the launchpad public data service (market caps, prices, candles); unset prices from chain only. */
+  LAUNCHPAD_DATA_URL: optional(z.url({ protocol: /^https$/ })),
+  /** Directory for launchpad.json, referrals.json and campaign.json; unset keeps state in memory only. */
+  DATA_DIR: optional(z.string().min(1)),
+  QUANTUM_VAULT_ADDRESS: optional(z.string().regex(/^0x[0-9a-fA-F]{40}$/)),
+  BRIDGE_API_URL: optional(url),
+  BRIDGE_API_KEY: optional(z.string().min(1)),
+  RELAY_API_KEY: optional(z.string().min(1)),
+  /** Bearer token for the campaign payout export; unset keeps the export closed. */
+  CAMPAIGN_ADMIN_TOKEN: optional(z.string().trim().min(32).max(512)),
+});
+
+export interface ChainEnv {
+  chain: ChainConfig;
+  /** First of `rpcUrls`. */
+  rpcUrl: string;
+  /** The chain RPC env var may list several URLs, comma separated, tried in order. */
+  rpcUrls: readonly string[];
+  archiveRpcUrl: string | null;
+  archiveMaxRange: bigint | null;
+  explorerApiUrl: string | null;
+  explorerApiKey: string | null;
+}
+
+export interface AppConfig {
+  port: number;
+  host: string;
+  logLevel: z.infer<typeof BaseEnv>["LOG_LEVEL"];
+  trustProxy: number;
+  radarRateLimit: number;
+  decodeRateLimit: number;
+  radarChainTimeoutMs: number;
+  taxThresholdBps: number;
+  top10ThresholdBps: number;
+  webDist: string | null;
+  primary: ChainEnv;
+  radarChains: ChainEnv[];
+  logsRpcUrls: string[];
+  launchpadIndexer: boolean;
+  launchpadDataUrl: string | null;
+  dataDir: string | null;
+  quantumVault: Address | null;
+  bridge: { apiUrl: string; apiKey: string | null };
+  campaignAdminToken: string | null;
+}
+
+export class ConfigError extends Error {
+  override readonly name = "ConfigError";
+}
+
+function optionalUrl(env: NodeJS.ProcessEnv, key: string): string | null {
+  const raw = env[key]?.trim();
+  if (!raw || raw.toLowerCase() === "off") return null;
+  const parsed = url.safeParse(raw);
+  if (!parsed.success) throw new ConfigError(`${key} is not an http(s) URL`);
+  return parsed.data;
+}
+
+function urlList(env: NodeJS.ProcessEnv, key: string): string[] | null {
+  const raw = env[key]?.trim();
+  if (!raw || raw.toLowerCase() === "off") return null;
+  const parts = raw.split(",").map((s) => s.trim()).filter(Boolean);
+  if (parts.length === 0 || parts.some((p) => !url.safeParse(p).success)) throw new ConfigError(`${key} must list http(s) URLs`);
+  return parts;
+}
+
+function chainEnv(env: NodeJS.ProcessEnv, chain: ChainConfig): ChainEnv {
+  const rpcUrls = urlList(env, chain.rpcEnv) ?? [chain.defaultRpc];
+  const rpcUrl = rpcUrls[0]!;
+  const explorerRaw = env[chain.explorerApiEnv]?.trim();
+  const explorerApiUrl = explorerRaw?.toLowerCase() === "off" ? null : (optionalUrl(env, chain.explorerApiEnv) ?? chain.defaultExplorerApi);
+  const rangeRaw = env[`ARCHIVE_LOGS_MAX_RANGE_${chain.chainId}`]?.trim();
+  if (rangeRaw && !/^[1-9][0-9]*$/.test(rangeRaw)) throw new ConfigError(`ARCHIVE_LOGS_MAX_RANGE_${chain.chainId} must be a positive integer`);
+  return {
+    chain,
+    rpcUrl,
+    rpcUrls,
+    archiveRpcUrl: optionalUrl(env, chain.archiveRpcEnv),
+    archiveMaxRange: rangeRaw ? BigInt(rangeRaw) : null,
+    explorerApiUrl,
+    explorerApiKey: env[`EXPLORER_API_KEY_${chain.chainId}`]?.trim() || null,
+  };
+}
+
+/** Validates the environment at startup; a bad value stops the service instead of degrading silently. */
+export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
+  const parsed = BaseEnv.safeParse(env);
+  if (!parsed.success) {
+    const keys = parsed.error.issues.map((i) => i.path.join(".")).join(", ");
+    throw new ConfigError(`invalid environment: ${keys}`);
+  }
+  const base = parsed.data;
+  const ids = base.RADAR_CHAINS.split(",").map((s) => s.trim()).filter(Boolean);
+  const radarChains = ids.map((id) => {
+    const chain = getChain(Number(id));
+    if (!chain || !/^[0-9]+$/.test(id)) throw new ConfigError(`RADAR_CHAINS lists an unknown chain: ${id}`);
+    return chainEnv(env, chain);
+  });
+  const primaryChain = CHAINS[0]!;
+  const logsRpcUrls = base.LOGS_RPC_URLS_4663.split(",").map((s) => s.trim()).filter(Boolean);
+  if (logsRpcUrls.length === 0 || logsRpcUrls.some((u) => !url.safeParse(u).success)) throw new ConfigError("LOGS_RPC_URLS_4663 must list http(s) URLs");
+  return {
+    port: base.PORT,
+    host: base.HOST,
+    logLevel: base.LOG_LEVEL,
+    trustProxy: base.TRUST_PROXY,
+    radarRateLimit: base.RADAR_RATE_LIMIT_PER_MINUTE,
+    decodeRateLimit: base.DECODE_RATE_LIMIT_PER_MINUTE,
+    radarChainTimeoutMs: base.RADAR_CHAIN_TIMEOUT_MS,
+    taxThresholdBps: base.RISK_TAX_THRESHOLD_BPS,
+    top10ThresholdBps: base.RISK_TOP10_THRESHOLD_BPS,
+    webDist: base.WEB_DIST ?? null,
+    primary: radarChains.find((c) => c.chain.chainId === primaryChain.chainId) ?? chainEnv(env, primaryChain),
+    radarChains,
+    logsRpcUrls,
+    launchpadIndexer: base.LAUNCHPAD_INDEXER === "on",
+    launchpadDataUrl: base.LAUNCHPAD_DATA_URL ?? null,
+    dataDir: base.DATA_DIR ?? null,
+    quantumVault: base.QUANTUM_VAULT_ADDRESS ? getAddress(base.QUANTUM_VAULT_ADDRESS.toLowerCase()) : null,
+    bridge: { apiUrl: base.BRIDGE_API_URL ?? DEFAULT_BRIDGE_API_URL, apiKey: base.BRIDGE_API_KEY ?? base.RELAY_API_KEY ?? null },
+    campaignAdminToken: base.CAMPAIGN_ADMIN_TOKEN ?? null,
+  };
+}
