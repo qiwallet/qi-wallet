@@ -1,0 +1,16 @@
+# Every change needs a review from the maintainers. Replace @OWNER with the maintainer team.
+*                               @OWNER
+
+# Security has a veto here: contracts, Quantum Check, key handling and recorded addresses.
+/contracts/                     @OWNER
+/packages/risk-engine/          @OWNER
+/packages/pq-crypto/            @OWNER
+/apps/web/src/lib/keystore.ts   @OWNER
+/apps/web/src/lib/passkey.ts    @OWNER
+/apps/web/src/lib/quantum.ts    @OWNER
+/config/                        @OWNER
+
+# Project rules, policies and automation.
+/RULES.md                       @OWNER
+/SECURITY.md                    @OWNER
+/.github/                       @OWNER

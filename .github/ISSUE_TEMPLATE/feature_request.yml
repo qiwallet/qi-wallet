@@ -1,0 +1,68 @@
+name: Feature request
+description: Suggest a feature or an improvement.
+title: "feat: "
+labels: [enhancement]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for the idea. Accepted features start as a spec in `docs/specs/` with goal, flow, interfaces, threat model and test plan, so the more of that you can sketch here, the faster it moves.
+
+        Core protection is never gated by the token, and Qi Mind never holds keys or changes rules. Requests that need either will be declined.
+
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - Web app
+        - Website or docs
+        - API
+        - Quantum Shield
+        - Quantum Check
+        - Quantum Radar
+        - Quantum Trade
+        - Quantum Swap
+        - Quantum Transfer or Quantum Vault
+        - Quantum Rewards
+        - Qi Mind
+        - Second Key or Quantum Switch
+        - Contracts
+        - Developer experience
+    validations:
+      required: true
+
+  - type: textarea
+    id: problem
+    attributes:
+      label: The problem
+      description: What are you trying to do, and what gets in the way today?
+    validations:
+      required: true
+
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposal
+      description: What should Qi Wallet do? Describe the flow from the user's side.
+    validations:
+      required: true
+
+  - type: textarea
+    id: risks
+    attributes:
+      label: Risks and abuse
+      description: How could this be misused, and what should fail closed?
+
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered
+
+  - type: checkboxes
+    id: confirm
+    attributes:
+      label: Before you submit
+      options:
+        - label: I searched existing issues and the docs.
+          required: true

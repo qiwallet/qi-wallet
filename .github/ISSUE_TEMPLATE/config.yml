@@ -1,0 +1,11 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Report a security vulnerability
+    url: https://github.com/OWNER/REPO/security/advisories/new
+    about: Report privately. Please never open a public issue for a vulnerability.
+  - name: Security policy
+    url: https://github.com/OWNER/REPO/security/policy
+    about: Scope, safe harbor and the current status of the contracts and services.
+  - name: Documentation
+    url: https://web-production-a1a2fc3c.up.railway.app/docs
+    about: How every feature works, the API reference and the specifications.

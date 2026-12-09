@@ -1,0 +1,90 @@
+name: Bug report
+description: Something in Qi Wallet does not work as described.
+title: "fix: "
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for the report. **Security issues do not belong here.** If this could let someone move funds, bypass Quantum Shield or Quantum Check, reuse a one-time key or read private data, report it privately through **Security > Report a vulnerability** instead.
+
+        Never paste a private key, seed phrase, backup file or passkey detail.
+
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - Web app
+        - Website or docs
+        - API
+        - Quantum Shield
+        - Quantum Check
+        - Quantum Radar
+        - Quantum Trade
+        - Quantum Swap
+        - Quantum Transfer or Quantum Vault (testnet)
+        - Quantum Rewards
+        - Qi Mind
+        - Contracts
+        - Packages (core, pq-crypto, radar, risk-engine)
+        - Build, CI or tooling
+    validations:
+      required: true
+
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened
+      description: A clear description of the problem.
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected
+    validations:
+      required: true
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Open /app/trade
+        2. Select a token
+        3. ...
+    validations:
+      required: true
+
+  - type: input
+    id: reference
+    attributes:
+      label: Reference
+      description: Page URL, endpoint, token address, transaction hash or commit, if relevant. Public data only.
+
+  - type: input
+    id: environment
+    attributes:
+      label: Environment
+      description: Device, operating system and browser with versions, or Node and forge versions for local builds.
+
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs or screenshots
+      description: Remove addresses you do not want public before you paste.
+      render: shell
+
+  - type: checkboxes
+    id: confirm
+    attributes:
+      label: Before you submit
+      options:
+        - label: This is not a security vulnerability.
+          required: true
+        - label: I removed keys, seed phrases and personal data.
+          required: true
+        - label: I searched existing issues for a duplicate.
+          required: true
