@@ -6,10 +6,13 @@ under Added, Changed, Fixed and Security. Dates are UTC. Quantum Check keeps its
 
 ## [Unreleased]
 
-What is live today, ahead of the first tagged release.
+## [0.1.0] - 2026-12-09
+
+First tagged release: what is live at qiwallet.tech today.
 
 ### Added
 
+- **qiwallet.tech** as the public address. `www.qiwallet.tech` and the platform address redirect to it.
 - **Qi Wallet app** at `/app`. It installs to the home screen, locks with a passkey, and has Wallet,
   Trade, Quantum, Radar and Settings tabs.
 - **Quantum Shield.** Every request is decoded into plain words and judged before you sign: safe,
@@ -59,3 +62,6 @@ What is live today, ahead of the first tagged release.
 - The API never stores or logs a checked address; request logs keep the route, status and duration
   only. Invite data is stored as digests.
 - The container image runs as an unprivileged user.
+
+[Unreleased]: https://github.com/qiwallet/qi-wallet/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/qiwallet/qi-wallet/releases/tag/v0.1.0
