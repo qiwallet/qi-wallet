@@ -1,0 +1,73 @@
+@font-face {
+  font-family: "Qi Display";
+  src: url("/fonts/QiDisplay-Bold.otf") format("opentype");
+  font-weight: 700;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Qi Display";
+  src: url("/fonts/QiDisplay-Regular.otf") format("opentype");
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Body Sans";
+  src: url("/fonts/body-sans.woff2") format("woff2");
+  font-weight: 400 700;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Body Mono";
+  src: url("/fonts/body-mono.woff2") format("woff2");
+  font-weight: 400 700;
+  font-display: swap;
+}
+
+:root {
+  --bg: #070908;
+  --bg-2: #0b0e0c;
+  --bg-3: #111511;
+  --ink: #0e120f;
+  --graphite: #1d241d;
+  --steel: #39433a;
+  --graphite-2: #2d352d;
+  --accent: #c5f536;
+  --accent-2: #96cc12;
+  --accent-soft: rgba(197, 245, 54, 0.16);
+  --accent-glow: rgba(197, 245, 54, 0.42);
+  --soft: #dfe6d8;
+  --text: #eef2ea;
+  --muted: #9aa39a;
+  --faint: #5f675f;
+  --line: rgba(214, 232, 204, 0.14);
+  --line-2: rgba(214, 232, 204, 0.24);
+  --danger: #ff6b7d;
+  --danger-soft: rgba(255, 107, 125, 0.14);
+  --warn: #ffc56b;
+  --warn-soft: rgba(255, 197, 107, 0.14);
+  --on-accent: #141e00;
+
+  --f-display: "Qi Display", "Body Sans", system-ui, sans-serif;
+  --f-body: "Body Sans", system-ui, sans-serif;
+  --f-mono: "Body Mono", ui-monospace, monospace;
+
+  --t-mega: clamp(120px, 30vw, 520px);
+  --t-hero: clamp(40px, min(7.4vw, 11.2vh), 124px);
+  --t-h1: clamp(32px, min(5.2vw, 8.4vh), 84px);
+  --t-h2: clamp(30px, 3.6vw, 56px);
+  --t-h3: clamp(20px, 1.8vw, 28px);
+  --t-lead: clamp(17px, 1.35vw, 21px);
+  --t-body: 16px;
+  --t-small: 14px;
+  --t-micro: 12px;
+
+  --r-lg: 28px;
+  --r-md: 20px;
+  --r-sm: 12px;
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+
+  --shadow-deep: 0 40px 80px -30px rgba(0, 0, 0, 0.75), 0 18px 36px -18px rgba(0, 0, 0, 0.55);
+  --shadow-lift: 0 22px 44px -18px rgba(0, 0, 0, 0.6);
+  --gloss: linear-gradient(170deg, rgba(255, 255, 255, 0.16), rgba(255, 255, 255, 0.03) 38%, rgba(255, 255, 255, 0) 60%);
+}

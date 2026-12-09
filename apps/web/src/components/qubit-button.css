@@ -1,0 +1,168 @@
+.qb {
+  --mx: 0px;
+  --my: 0px;
+  --hx: 50%;
+  --hy: 0%;
+  --h: 58px;
+  --depth: 6px;
+  --lift: 0px;
+  position: relative;
+  display: inline-block;
+  height: calc(var(--h) + var(--depth));
+  padding-bottom: var(--depth);
+  border-radius: 20px;
+  font-weight: 700;
+  font-size: 16px;
+  letter-spacing: 0.005em;
+  isolation: isolate;
+  translate: var(--mx) var(--my);
+  transition: translate 0.5s var(--ease-out);
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+}
+.qb-sm {
+  --h: 46px;
+  --depth: 5px;
+  font-size: 14px;
+  border-radius: 16px;
+}
+
+.qb-base {
+  position: absolute;
+  inset: var(--depth) 0 0 0;
+  border-radius: inherit;
+  z-index: -1;
+}
+.qb-face {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  height: var(--h);
+  padding: 0 7px 0 24px;
+  border-radius: inherit;
+  overflow: hidden;
+  transform: translate3d(0, var(--lift), 0);
+  transition: transform 0.35s var(--ease-spring), box-shadow 0.35s var(--ease-out);
+}
+.qb-sm .qb-face {
+  padding: 0 6px 0 18px;
+  gap: 10px;
+}
+
+.qb-accent .qb-base {
+  background: linear-gradient(180deg, #7aa80e, #55760a);
+  box-shadow: 0 16px 30px -10px rgba(197, 245, 54, 0.55), 0 6px 14px -6px rgba(0, 0, 0, 0.6);
+}
+.qb-accent .qb-face {
+  color: #182300;
+  background:
+    radial-gradient(140% 160% at var(--hx) var(--hy), rgba(255, 255, 255, 0.55), rgba(255, 255, 255, 0) 45%),
+    linear-gradient(180deg, #ddfb8c 0%, #c5f536 42%, #a9e01f 100%);
+  box-shadow:
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.85),
+    inset 0 -2px 0 rgba(45, 66, 0, 0.25);
+}
+.qb-accent .qb-chip {
+  color: var(--accent);
+  background: radial-gradient(circle at 35% 30%, #3a453a, #0e120f 75%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25), 0 4px 10px rgba(20, 30, 0, 0.45);
+}
+
+.qb-glass .qb-base {
+  background: linear-gradient(180deg, #111511, #070908);
+  box-shadow: 0 16px 30px -12px rgba(0, 0, 0, 0.8), inset 0 0 0 1px rgba(214, 232, 204, 0.18);
+}
+.qb-glass .qb-face {
+  color: var(--text);
+  background:
+    radial-gradient(140% 160% at var(--hx) var(--hy), rgba(255, 255, 255, 0.16), rgba(255, 255, 255, 0) 45%),
+    linear-gradient(180deg, rgba(70, 82, 68, 0.55), rgba(21, 26, 20, 0.95));
+  box-shadow:
+    inset 0 0 0 1px rgba(214, 232, 204, 0.28),
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.3);
+}
+.qb-glass .qb-chip {
+  color: #182300;
+  background: radial-gradient(circle at 35% 30%, #eafdba, #c5f536 55%, #96cc12);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.7), 0 0 18px rgba(197, 245, 54, 0.45);
+}
+
+.qb-label {
+  position: relative;
+  z-index: 1;
+  white-space: nowrap;
+}
+.qb-chip {
+  position: relative;
+  z-index: 1;
+  flex: none;
+  width: calc(var(--h) - 14px);
+  height: calc(var(--h) - 14px);
+  margin-left: auto;
+  border-radius: 14px;
+  overflow: hidden;
+}
+.qb-sm .qb-chip {
+  border-radius: 11px;
+}
+.qb-chip-in {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  transition: transform 0.55s var(--ease-out);
+}
+.qb-chip-next {
+  transform: translateX(-120%);
+}
+.qb-shine {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(105deg, transparent 32%, rgba(255, 255, 255, 0.55) 47%, transparent 60%);
+  transform: translateX(-130%);
+}
+.qb-ripple {
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  margin: -7px 0 0 -7px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.55);
+  pointer-events: none;
+  animation: qb-ripple 0.7s var(--ease-out) forwards;
+}
+@keyframes qb-ripple {
+  from { transform: scale(0); opacity: 0.9; }
+  to { transform: scale(26); opacity: 0; }
+}
+
+@media (hover: hover) {
+  .qb:hover {
+    --lift: -2px;
+  }
+  .qb:hover .qb-chip-in {
+    transform: translateX(120%);
+  }
+  .qb:hover .qb-chip-next {
+    transform: translateX(0);
+  }
+  .qb:hover .qb-shine {
+    transform: translateX(130%);
+    transition: transform 0.9s var(--ease-out);
+  }
+  .qb-accent:hover .qb-base {
+    box-shadow: 0 22px 44px -10px rgba(197, 245, 54, 0.75), 0 6px 14px -6px rgba(0, 0, 0, 0.6);
+  }
+}
+.qb:active {
+  --lift: calc(var(--depth) - 1px);
+}
+.qb:active .qb-face {
+  transition-duration: 0.08s;
+}
+.qb-disabled {
+  opacity: 0.45;
+  pointer-events: none;
+}
