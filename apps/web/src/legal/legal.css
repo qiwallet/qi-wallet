@@ -1,0 +1,243 @@
+.legal {
+  min-height: 100vh;
+  background:
+    radial-gradient(60% 40% at 80% 0%, rgba(197, 245, 54, 0.08), transparent 70%),
+    var(--bg);
+}
+.legal-bar {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  background: rgba(7, 9, 8, 0.86);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  box-shadow: 0 1px 0 var(--line);
+}
+.legal-bar-inner {
+  display: flex;
+  align-items: center;
+  height: 74px;
+  gap: 16px;
+}
+.legal-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 20px;
+}
+.legal-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-left: auto;
+}
+.legal-x {
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  border-radius: 18px;
+  color: var(--text);
+  background: var(--gloss), rgba(255, 255, 255, 0.04);
+  box-shadow: inset 0 0 0 1px var(--line-2);
+  transition: color 0.3s;
+}
+.legal-x svg {
+  width: 17px;
+  height: 17px;
+  fill: currentColor;
+}
+.legal-x:hover {
+  color: var(--accent);
+}
+.legal-main {
+  padding: 64px 0 80px;
+}
+.legal-head h1 {
+  font-size: var(--t-h1);
+  line-height: 1;
+  margin: 14px 0 12px;
+}
+.legal-updated {
+  margin: 0 0 28px;
+  font-size: var(--t-micro);
+  color: var(--faint);
+}
+.legal-tabs {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.04);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+.legal-tabs a {
+  padding: 9px 18px;
+  border-radius: 12px;
+  font-size: var(--t-small);
+  font-weight: 650;
+  color: var(--muted);
+  transition: color 0.25s, background 0.25s;
+}
+.legal-tabs a:hover {
+  color: var(--text);
+}
+.legal-tabs a.on {
+  color: var(--on-accent);
+  background: var(--accent);
+}
+.legal-grid {
+  display: grid;
+  grid-template-columns: 240px minmax(0, 1fr);
+  gap: 56px;
+  margin-top: 48px;
+}
+.legal-toc {
+  position: sticky;
+  top: 100px;
+  align-self: start;
+  display: grid;
+  gap: 8px;
+  font-size: var(--t-small);
+}
+.legal-toc span {
+  font-size: var(--t-micro);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--faint);
+  margin-bottom: 4px;
+}
+.legal-toc a {
+  color: var(--muted);
+  transition: color 0.2s;
+}
+.legal-toc a:hover {
+  color: var(--accent);
+}
+.legal-doc {
+  max-width: 760px;
+  color: var(--muted);
+  font-size: 16px;
+  line-height: 1.7;
+}
+.legal-intro {
+  margin: 0 0 32px;
+  font-size: var(--t-lead);
+  line-height: 1.55;
+  color: var(--text);
+}
+.legal-doc section {
+  padding: 26px 0;
+  border-top: 1px solid var(--line);
+  scroll-margin-top: 96px;
+}
+.legal-doc h2 {
+  margin: 0 0 12px;
+  font-family: var(--f-display);
+  font-size: var(--t-h3);
+  color: var(--text);
+}
+.legal-doc p {
+  margin: 0 0 12px;
+}
+.legal-doc ul {
+  margin: 0 0 12px;
+  padding-left: 20px;
+}
+.legal-doc li {
+  margin-bottom: 8px;
+}
+.legal-doc li::marker {
+  color: var(--accent);
+}
+.legal-table {
+  overflow-x: auto;
+  margin: 8px 0 14px;
+  border-radius: var(--r-sm);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+.legal-table table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--t-small);
+}
+.legal-table th,
+.legal-table td {
+  padding: 11px 14px;
+  text-align: left;
+  vertical-align: top;
+  border-bottom: 1px solid var(--line);
+}
+.legal-table th {
+  font-weight: 650;
+  color: var(--text);
+  background: rgba(255, 255, 255, 0.03);
+}
+.legal-table tr:last-child td {
+  border-bottom: 0;
+}
+.legal-table td.mono {
+  color: var(--accent);
+  white-space: nowrap;
+}
+.legal-foot {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 26px 0 40px;
+  border-top: 1px solid var(--line);
+  font-size: var(--t-micro);
+  color: var(--faint);
+}
+.legal-foot a:hover {
+  color: var(--accent);
+}
+
+@media (max-width: 979px) {
+  .legal-grid {
+    grid-template-columns: 1fr;
+    gap: 0;
+  }
+  .legal-toc {
+    display: none;
+  }
+}
+@media (max-width: 759px) {
+  .legal-main {
+    padding: 40px 0 60px;
+  }
+  .legal-bar-inner {
+    height: 66px;
+  }
+  .legal-brand span {
+    font-size: 17px;
+  }
+  .legal-x {
+    width: 44px;
+    height: 44px;
+    border-radius: 14px;
+  }
+  .legal-tabs {
+    display: flex;
+  }
+  .legal-tabs a {
+    flex: 1;
+    text-align: center;
+    padding: 9px 10px;
+  }
+}
+@media (max-width: 479px) {
+  .legal-actions .open-app-text small {
+    display: none;
+  }
+  .legal-actions .open-app {
+    height: 44px;
+    padding: 4px 12px 4px 4px;
+    border-radius: 15px;
+  }
+  .legal-actions .open-app-icon {
+    width: 36px;
+    height: 36px;
+  }
+}
