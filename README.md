@@ -1,0 +1,238 @@
+<!-- Badge placeholder: replace OWNER/REPO with the repository path once the remote exists. -->
+<div align="center">
+
+<img src="assets/brand/qi-mark-transparent-1024.png" width="128" alt="Qi Wallet mark: a wallet holding a sliced cube with a qubit orbit">
+
+# Qi Wallet
+
+**Smart before you sign. Safe after Q-Day.**
+
+A wallet for Robinhood Chain (chain id 4663) that reads every request before you sign, judges a token
+before you buy, and moves ETH from a Quantum Vault only with your wallet signature plus a hash-based
+one-time signature made on your device.
+
+[![CI](https://img.shields.io/github/actions/workflow/status/OWNER/REPO/ci.yml?branch=main&label=CI&labelColor=070908)](https://github.com/OWNER/REPO/actions/workflows/ci.yml)
+[![Node](https://img.shields.io/badge/node-%3E%3D22-C5F536?labelColor=070908)](package.json)
+[![TypeScript](https://img.shields.io/badge/TypeScript-strict-C5F536?labelColor=070908)](tsconfig.base.json)
+[![Chain](https://img.shields.io/badge/chain-4663-C5F536?labelColor=070908)](config/chains/4663.json)
+[![License](https://img.shields.io/badge/license-all%20rights%20reserved-C5F536?labelColor=070908)](LICENSE)
+
+[Website](https://web-production-a1a2fc3c.up.railway.app) ·
+[App](https://web-production-a1a2fc3c.up.railway.app/app) ·
+[Docs](https://web-production-a1a2fc3c.up.railway.app/docs) ·
+[X](https://x.com/qiwallet)
+
+</div>
+
+> [!IMPORTANT]
+> The app is live on chain 4663. The contracts are **not audited**. The Quantum Vault runs on testnet
+> 46630 only; there is no mainnet vault. Our services are not TEE-attested yet. Details in
+> [SECURITY.md](SECURITY.md).
+
+**Contents:** [Why](#why-qi-wallet) · [Features](#features) · [How it works](#how-it-works) ·
+[Layout](#repository-layout) · [Getting started](#getting-started) · [Testing](#testing) · [API](#api) ·
+[Security](#security) · [Contributing](#contributing)
+
+## Why Qi Wallet
+
+**Today: drains and rugs.** Most losses happen in a single signature: an unlimited approval, a blind
+permit, a payment to a look-alike address, a token whose contract traps your sell. Warnings get
+clicked through. Qi Wallet decodes every request into plain words on your device and refuses the
+dangerous ones, with a reason and a next safe step. Quantum Check judges a token before you buy it;
+it filters contract-level traps, not market risk, so a token that passes can still lose value.
+
+**Tomorrow: quantum computers.** Every address that has sent a transaction has published its public
+key, and a large enough quantum computer could turn that key back into the private key. A Quantum
+Vault spend needs your wallet's ECDSA signature and a one-time signature built from keccak256
+hashes, so a derived wallet key alone cannot spend. The one wallet-only path, the classical exit,
+waits 7 days in public and a one-time signature can cancel it. The Qi account is designed to be
+post-quantum ready: it can switch to ML-DSA signatures behind a timelock without moving funds.
+
+**Extra: Qi Mind and privacy.** Qi Mind, our own AI, explains what Quantum Shield, Quantum Check and
+Quantum Radar found. It can read; it cannot sign or change a rule. Private from us: the API never
+stores or logs an address you check, and Quantum Radar needs no connection and no signature. Not
+private from the chain: anything you sign on chain 4663 is public.
+
+## Features
+
+| Feature | What it does | Status |
+|---|---|---|
+| **Quantum Shield** | Decodes every request into plain words and judges it with 40 stable rule codes before you sign. Unlimited approvals, blind permits and look-alike recipients are refused. | Live in the app |
+| **Quantum Check** | Ten versioned checks on a token: code, proxy, owner powers, dangerous functions, a simulated buy and sell, holder concentration. A mandatory check that cannot run means reject. | Live |
+| **Quantum Radar** | Free exposure check for any address on chain 4663 and three other EVM chains: exposed public key, approvals, delegations, address poisoning. Plus a live feed of keys being exposed. | Live |
+| **Quantum Trade** | Launchpad tokens on chain 4663, listed live with price, chart and a Quantum Check, traded from your own wallet. | Live |
+| **Quantum Swap** | Bridges ETH in to chain 4663 from other networks in one flow, with the full cost shown up front. | Live |
+| **Quantum Transfer** | Sends ETH from a Quantum Vault with two signatures. Every transfer arms the next one-time key and leaves a Quantum Receipt anyone can verify. | Testnet; rehearsal mode in the app |
+| **Quantum Vault** | The contract behind Quantum Transfer. No owner, no admin, no upgrade path, no fees; 0.05 ETH cap per vault. | Testnet 46630 only |
+| **Quantum Rewards** | Round-based volume campaign for trades and swaps made through Qi Wallet, verified on chain. Rules and the board come from `GET /api/campaign`. | Round 1 from 2026-12-12 |
+
+Also in the app: Quantum Receive (a payment QR that carries the chain id), a passkey lock, Quantum
+Keys (encrypted backup of the one-time seed), an address book and Qi Mind. Planned: the Qi account
+with the Second Key co-signer and the Quantum Switch to post-quantum signatures. Those modules live
+in [`contracts/`](contracts), tested and not deployed.
+
+## How it works
+
+Five layers, each with one job. Advice happens off chain, enforcement happens on chain, and keys
+stay on the device.
+
+```
+L1  Device           keys, the one-time seed and the passkey; signing happens here only
+     |
+L2  Quantum Shield   decode the request, apply the rules: safe, needs attention or blocked
+     |      ^
+     |      |  advice only, never keys
+     |   L3  Services   one API for Quantum Check, Quantum Radar and the live index
+     v
+L4  Contracts        Quantum Vault verifies the one-time signature, rotates the key,
+     |               enforces the cap and the exit timelock
+     v
+L5  Chain 4663       blocks about every 100 ms, gas in ETH, native P-256 verifier
+
+Life of a Quantum Transfer:
+You --compose--> Shield --decode + rules--> Device --one-time signature--> Vault --verify + rotate--> Receipt
+```
+
+Design principles: deny by default, fail closed, keys stay home, every refusal explains itself, the
+browser reads the chain only through our API, and the vault has no admin.
+
+## Repository layout
+
+| Workspace | Package | Purpose |
+|---|---|---|
+| [`apps/web`](apps/web) | `@qi/web` | Landing page, docs, legal pages and the Qi Wallet app |
+| [`apps/api`](apps/api) | `@qi/api` | One service: the JSON API under `/api` plus the built web app |
+| [`packages/core`](packages/core) | `@qi/core` | Request decoder, Quantum Shield rules, stable codes, chain config, data clients |
+| [`packages/pq-crypto`](packages/pq-crypto) | `@qi/pq-crypto` | ML-DSA, X-Wing, Lamport one-time keys and the encrypted backup |
+| [`packages/radar`](packages/radar) | `@qi/radar` | Quantum Radar: per-chain exposure reads and scores |
+| [`packages/risk-engine`](packages/risk-engine) | `@qi/risk-engine` | Quantum Check: token verdicts under versioned rules |
+| [`contracts`](contracts) | `@qi/contracts` | Quantum Vault and the account modules |
+
+Also: [`config/`](config) holds chain and contract addresses, each with its source and verification
+date; [`docs/specs/`](docs/specs) holds the specs; [`assets/brand/`](assets/brand) holds the logo files
+and the Qi Display typeface.
+
+Built with TypeScript, React, Vite, Fastify, viem, Vitest, Foundry and Node.js.
+
+## Getting started
+
+**Prerequisites:** Node.js 22 or later with npm, and Foundry (forge 1.8 or later) for the contracts.
+
+```bash
+npm ci
+```
+
+**Run in development** (two terminals):
+
+```bash
+npm run dev:api   # builds the API and serves it on http://localhost:8787
+npm run dev:web   # dev server on http://localhost:5173, proxies /api to the API
+```
+
+**Configure.** The API reads its settings from the environment. Every variable is optional for local
+work and falls back to a default. [`.env.example`](.env.example) lists names only; values live in your
+shell or your deployment platform, never in the repository. The ones you will reach for first:
+
+| Variable | Purpose |
+|---|---|
+| `PORT`, `HOST`, `LOG_LEVEL`, `TRUST_PROXY` | Listen address, log level, proxy hops to trust |
+| `RPC_URL_4663` | Chain 4663 RPC; a comma-separated list is tried in order |
+| `RPC_URL_1`, `RPC_URL_8453`, `RPC_URL_42161` | RPCs for the other Quantum Radar chains |
+| `ARCHIVE_RPC_URL_<id>`, `EXPLORER_API_URL_<id>`, `EXPLORER_API_KEY_<id>` | Log and holder sources for approvals, poisoning and Quantum Check |
+| `RADAR_CHAINS`, `RADAR_RATE_LIMIT_PER_MINUTE`, `DECODE_RATE_LIMIT_PER_MINUTE` | Radar chains and rate limits |
+| `RISK_TAX_THRESHOLD_BPS`, `RISK_TOP10_THRESHOLD_BPS` | Quantum Check limits (defaults 10% and 30%) |
+| `DATA_DIR` | Persistent state: launchpad index, holder index, logos, campaign; unset keeps it in memory |
+| `LAUNCHPAD_INDEXER`, `LAUNCHPAD_DATA_URL` | Launchpad index switch and optional market data feed |
+| `BRIDGE_API_URL`, `BRIDGE_API_KEY` | Quantum Swap quotes |
+| `QUANTUM_VAULT_ADDRESS` | Quantum Vault address; unset until a vault is live |
+| `CAMPAIGN_ADMIN_TOKEN` | Opens the campaign payout export; unset keeps it closed |
+
+To load a local file, use Node's flag: `node --env-file=.env apps/api/dist/server.mjs`.
+
+**Build and run:**
+
+```bash
+npm run build   # apps/web/dist, then apps/api/dist/server.mjs
+npm start       # the API and the built web app on port 8787
+```
+
+**Docker.** The root [`Dockerfile`](Dockerfile) builds one image that serves both:
+
+```bash
+docker build -t qi-wallet .
+docker run --rm -p 8787:8787 -e DATA_DIR=/data -v qi-data:/data qi-wallet
+```
+
+The container drops to the unprivileged `node` user after handing it the data volume.
+
+## Testing
+
+```bash
+npm run typecheck   # every workspace
+npm test            # Vitest in every workspace that has tests
+npm run build       # web and API bundles
+
+cd contracts
+npm ci              # the pinned Solidity library
+forge build
+forge test          # unit, fuzz, invariant and attack tests
+```
+
+Every contract carries unit, fuzz and invariant tests plus an attack test for each item in its threat
+model, with branch coverage at or above 95%. See [`contracts/README.md`](contracts/README.md) for the
+coverage command.
+
+## API
+
+One service on the same origin as the app. Inputs are validated with a schema, user-facing text comes
+back as stable codes, and errors look like `{ "error": { "code": "error_...", "params": {} } }`.
+
+| Method | Path | Returns |
+|---|---|---|
+| `GET` | `/api/health` | Service health and the latest block per chain |
+| `GET` | `/api/radar/:address` | Quantum Radar report: three scores and per-chain findings |
+| `GET` | `/api/token/:address` | Quantum Check verdict with every check; `?fresh=1` scans again |
+| `POST` | `/api/decode` | Quantum Shield verdict: summary, reasons and the next safe step |
+| `GET` | `/api/launchpad/tokens` | Launchpad tokens with price, liquidity and stage |
+| `GET` | `/api/launchpad/quote`, `/api/launchpad/swap` | Trade quote and the ordered steps to sign |
+| `POST` | `/api/bridge/quote` | Quantum Swap quote with fee and arrival estimate |
+| `GET` | `/api/live` | The newest classified events on chain 4663 |
+| `GET` | `/api/campaign` | Quantum Rewards rounds, rules and board |
+
+The full contract, with rate limits and every code, is in [`docs/specs/api.md`](docs/specs/api.md).
+
+## Security
+
+Please do not open a public issue for a vulnerability. Report it privately through
+**Security > Report a vulnerability** on this repository. [SECURITY.md](SECURITY.md) covers scope,
+safe harbor and the current status:
+
+- The contracts are not audited. [`contracts/AUDIT.md`](contracts/AUDIT.md) is an internal self-review.
+- The Quantum Vault runs on testnet 46630 only, at `0x0b3e713f00Ef4c75dc87e7abD6a8Ac2D0DfcFb76`,
+  with source verified on the testnet explorer. No mainnet vault exists.
+- The account modules are built and tested, and not deployed anywhere.
+- Our services run on a standard cloud host and are not TEE-attested.
+
+## Contributing
+
+Contributions are welcome. Start with [CONTRIBUTING.md](CONTRIBUTING.md) for setup, commit style and
+the pull request checklist, and read [RULES.md](RULES.md), which binds every change. Security has a
+veto over `contracts/`, `packages/risk-engine/` and anything that touches keys. Everyone taking part
+follows the [Code of Conduct](CODE_OF_CONDUCT.md).
+
+## Community
+
+- X: [x.com/qiwallet](https://x.com/qiwallet)
+- Website: [web-production-a1a2fc3c.up.railway.app](https://web-production-a1a2fc3c.up.railway.app)
+- Docs: [web-production-a1a2fc3c.up.railway.app/docs](https://web-production-a1a2fc3c.up.railway.app/docs)
+- Changes: [CHANGELOG.md](CHANGELOG.md)
+
+## License
+
+Copyright (c) 2026 Qi Wallet. All rights reserved. The code is published for reading, review and audit; see [LICENSE](LICENSE) for the terms.
+
+## Disclaimer
+
+Qi Wallet is an independent project. It is not affiliated with, endorsed by, sponsored by or
+connected to any third party. All product names and marks are the property of their respective
+owners. Nothing here is financial advice. See the Terms of Use and Risk Disclosure in the app.
