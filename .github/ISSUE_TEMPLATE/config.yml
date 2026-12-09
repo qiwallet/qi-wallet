@@ -7,5 +7,5 @@ contact_links:
     url: https://github.com/OWNER/REPO/security/policy
     about: Scope, safe harbor and the current status of the contracts and services.
   - name: Documentation
-    url: https://web-production-a1a2fc3c.up.railway.app/docs
+    url: https://qiwallet.tech/docs
     about: How every feature works, the API reference and the specifications.

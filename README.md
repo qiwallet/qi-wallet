@@ -17,9 +17,9 @@ one-time signature made on your device.
 [![Chain](https://img.shields.io/badge/chain-4663-C5F536?labelColor=070908)](config/chains/4663.json)
 [![License](https://img.shields.io/badge/license-all%20rights%20reserved-C5F536?labelColor=070908)](LICENSE)
 
-[Website](https://web-production-a1a2fc3c.up.railway.app) ·
-[App](https://web-production-a1a2fc3c.up.railway.app/app) ·
-[Docs](https://web-production-a1a2fc3c.up.railway.app/docs) ·
+[Website](https://qiwallet.tech) ·
+[App](https://qiwallet.tech/app) ·
+[Docs](https://qiwallet.tech/docs) ·
 [X](https://x.com/qiwallet)
 
 </div>
@@ -223,8 +223,8 @@ follows the [Code of Conduct](CODE_OF_CONDUCT.md).
 ## Community
 
 - X: [x.com/qiwallet](https://x.com/qiwallet)
-- Website: [web-production-a1a2fc3c.up.railway.app](https://web-production-a1a2fc3c.up.railway.app)
-- Docs: [web-production-a1a2fc3c.up.railway.app/docs](https://web-production-a1a2fc3c.up.railway.app/docs)
+- Website: [qiwallet.tech](https://qiwallet.tech)
+- Docs: [qiwallet.tech/docs](https://qiwallet.tech/docs)
 - Changes: [CHANGELOG.md](CHANGELOG.md)
 
 ## License
