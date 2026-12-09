@@ -1,0 +1,29 @@
+{
+  "chainId": 4663,
+  "name": "chain 4663",
+  "nativeSymbol": "ETH",
+  "rpcEnv": "RPC_URL_4663",
+  "defaultRpc": "https://robinhood-rpc.publicnode.com",
+  "archiveRpcEnv": "ARCHIVE_RPC_URL_4663",
+  "explorerApiEnv": "EXPLORER_API_URL_4663",
+  "defaultExplorerApi": "https://robinhoodchain.blockscout.com",
+  "multicall3": "0xcA11bde05977b3631167028862bE2a173976CA11",
+  "permit2": "0x000000000022D473030F116dDEE9F6B43aC78BA3",
+  "knownDelegates": [
+    { "address": "0xe6Cae83BdE06E4c305530e199D7217f42808555B", "label": "reference 7702 account", "source": "internal/CHAIN-FACTS.md section 1; code hash 0xcc7b633aef4b... identical on chains 1, 8453, 42161, read 2026-12-08", "verifiedAt": "2026-12-08" }
+  ],
+  "knownSpenders": [
+    { "address": "0x000000000022D473030F116dDEE9F6B43aC78BA3", "label": "signature allowance contract", "source": "internal/CHAIN-FACTS.md section 1", "verifiedAt": "2026-12-08" },
+    { "address": "0x204FAca1764B154221e35c0d20aBb3c525710498", "label": "venue_3 router", "source": "config/contracts/4663.json", "verifiedAt": "2026-12-08" },
+    { "address": "0x8876789976dEcBfCbBbe364623C63652db8C0904", "label": "venue_3 router (previous)", "source": "config/contracts/4663.json", "verifiedAt": "2026-12-08" },
+    { "address": "0xe33E9E479dF8802cb0866d5d05258bEc4cF62948", "label": "venue_1 router", "source": "config/contracts/4663.json", "verifiedAt": "2026-12-08" },
+    { "address": "0x8366a39CC670B4001A1121B8F6A443A643e40951", "label": "venue_3 pool manager", "source": "config/contracts/4663.json", "verifiedAt": "2026-12-08" }
+  ],
+  "policy": {
+    "description": "Verified Contracts Registry and SafeSwap are not deployed yet; both lists stay empty until they are, so the firewall refuses every approval and permit by default.",
+    "safeSwap": [],
+    "registry": []
+  },
+  "verifiedAt": "2026-12-08",
+  "verification": "eth_chainId answered 0x1237 and eth_blockNumber 133,028,034 through the default RPC on 2026-12-08"
+}

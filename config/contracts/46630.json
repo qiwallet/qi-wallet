@@ -1,0 +1,34 @@
+{
+  "chainId": 46630,
+  "description": "Address book for testnet chain 46630. Contracts deployed by this project for testing only; nothing here holds user funds. Every entry names how it was verified and when.",
+  "sources": {
+    "deploy-2026-12-09": "forge script contracts/script/DeployQuantumVault.s.sol:DeployQuantumVault broadcast from the project deployer 0x0EE1281BD75D0225E04Bc7d708D60BCC265a6A2B through https://robinhood-sepolia-rpc.publicnode.com on 2026-12-09 (eth_chainId 46630); receipt status 1, no constructor events",
+    "reread-2026-12-09": "eth_getCode through the publicnode and drpc testnet endpoints on 2026-12-09: 4,816 bytes on both, identical to the runtime code of contracts/out/QuantumVault.sol/QuantumVault.json once the immutables are filled; MAX_VAULT_BALANCE, EXIT_DELAY, EXIT_WINDOW and MESSAGE_TAG read with eth_call; owner() reverts (the contract has no owner or admin)",
+    "e2e-2026-12-09": "end-to-end run with @qi/pq-crypto (lamportKey, vaultMessageHash, lamportVerify) and QUANTUM_VAULT_ABI from @qi/core on 2026-12-09: open with deposit, Lamport-signed withdraw, replay refused, wallet-only exit request, Lamport-signed exit cancel, final withdraw; hashes in internal/SESSION-CONTEXT.md",
+    "explorer-2026-12-09": "Source verified on the testnet explorer (explorer.testnet.chain.robinhood.com) on 2026-12-09 10:24 UTC through its standard-input verification API: compiler v0.8.39+commit.ce47f2c8, constructor args (50000000000000000, 604800). The explorer reports a partial match, expected with bytecode_hash none (no metadata hash to compare)"
+  },
+  "contracts": {
+    "quantumVault": {
+      "address": "0x0b3e713f00Ef4c75dc87e7abD6a8Ac2D0DfcFb76",
+      "deployTx": "0x98ca1aa3ce27d5ac062ff2733b8c63de8f66219839d7419c9e1f86fd4ca71e63",
+      "block": 162948717,
+      "deployer": "0x0EE1281BD75D0225E04Bc7d708D60BCC265a6A2B",
+      "codeSize": 4816,
+      "codeHash": "0x7e59b66a4b205037b51bc2cc1fd98623b8a85b6303113955a28ff4a3cd6257c1",
+      "constructorArgs": {
+        "maxVaultBalance": "50000000000000000",
+        "exitDelay": 604800
+      },
+      "constants": {
+        "exitWindow": 604800,
+        "messageTag": "0xaf4ce5255f159b84666450113460309ff031d87e07909882aa2d4b6f563549f6"
+      },
+      "compiler": "solc 0.8.39+commit.ce47f2c8, optimizer 200 runs, evm cancun, bytecode hash none",
+      "explorerSourceVerified": true,
+      "source": "deploy-2026-12-09",
+      "verifiedAt": "2026-12-09",
+      "explorerMatch": "partial (bytecode_hash none)",
+      "explorerSource": "explorer-2026-12-09"
+    }
+  }
+}

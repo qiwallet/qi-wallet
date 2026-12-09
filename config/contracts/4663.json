@@ -1,0 +1,953 @@
+{
+  "chainId": 4663,
+  "description": "Address book for chain 4663. Every entry names how it was verified and when. Launch venues are numbered; their real names live only in internal notes.",
+  "sources": {
+    "chain-facts": "internal/CHAIN-FACTS.md section 1, read live through the default RPC of config/chains/4663.json at block 132,987,820 on 2026-12-08",
+    "chain-facts-venues": "internal/CHAIN-FACTS.md section 3 (venue addresses carried from earlier work, 2026-09-16)",
+    "reread-2026-12-08": "eth_getCode re-read through the default RPC of config/chains/4663.json at block 133,029,982 on 2026-12-08 (code present, size recorded)",
+    "factory-logs-2026-12-08": "eth_getLogs on the factory through the chain operator public RPC on 2026-12-08, then eth_getCode and view calls on the emitted addresses",
+    "earlier-project-2026-11-26": "verified on chain by the owner's earlier trading tool work on 2026-11-26, re-read on 2026-12-08",
+    "launch-logs-2026-12-09": "eth_getLogs at a known launch block of each factory through a public archive RPC on 2026-12-09; deploy blocks by binary search over eth_getCode; view calls (memeHook, launchFactory, token0, token1, fee) through a public RPC",
+    "launchpad-data-2026-12-09": "the launchpad's public market data listing on 2026-12-09 (base URL only in internal notes and the LAUNCHPAD_DATA_URL setting), every entry then checked on chain",
+    "router-simulation-2026-12-09": "eth_simulateV1 through a public RPC on 2026-12-09: a quoter quote, then a router buy of 0.001 ETH and a sell of half the bought amount with minOut equal to the quote (status 1, one pool Swap log) and one unit higher (reverted)",
+    "template-samples-2026-12-09": "runtime code of tokens from the launchpad public data listing (pages crawled on 2026-12-09, spread over each factory's lifetime with the listing's protocol, stage and time cursors), read with eth_getCode and view calls through a public RPC; every PUSH32 operand that differed inside a group is an immutable, and every masked hash in a group was identical",
+    "holder-balances-2026-12-09": "balanceOf reads through a public RPC on 2026-12-09 for three sample tokens per launch factory plus four graduated factoryV2 tokens"
+  },
+  "contracts": {
+    "entryPointV07": {
+      "address": "0x0000000071727De22E5E9d8BAf0edAc6f37da032",
+      "codeSize": 16035,
+      "source": "chain-facts",
+      "verifiedAt": "2026-12-08"
+    },
+    "entryPointV08": {
+      "address": "0x4337084D9E255Ff0702461CF8895CE9E3b5Ff108",
+      "codeSize": 21738,
+      "source": "chain-facts",
+      "verifiedAt": "2026-12-08"
+    },
+    "entryPointV09": {
+      "address": "0x433709009B8330FDa32311DF1C2AFA402eD8D009",
+      "codeSize": 22425,
+      "source": "chain-facts",
+      "verifiedAt": "2026-12-08"
+    },
+    "erc5564Announcer": {
+      "address": "0x55649E01B5Df198D18D95b5cc5051630cfD45564",
+      "codeSize": 709,
+      "source": "chain-facts",
+      "verifiedAt": "2026-12-08"
+    },
+    "erc6538Registry": {
+      "address": "0x6538E6bf4B0eBd30A8Ea093027Ac2422ce5d6538",
+      "codeSize": 3147,
+      "source": "chain-facts",
+      "verifiedAt": "2026-12-08"
+    },
+    "permit2": {
+      "address": "0x000000000022D473030F116dDEE9F6B43aC78BA3",
+      "codeSize": 9152,
+      "source": "chain-facts",
+      "verifiedAt": "2026-12-08"
+    },
+    "multicall3": {
+      "address": "0xcA11bde05977b3631167028862bE2a173976CA11",
+      "codeSize": 3808,
+      "source": "chain-facts",
+      "verifiedAt": "2026-12-08"
+    },
+    "create2Deployer": {
+      "address": "0x4e59b44847b379578588920cA78FbF26c0B4956C",
+      "codeSize": 69,
+      "source": "chain-facts",
+      "verifiedAt": "2026-12-08"
+    },
+    "safeSingletonFactory": {
+      "address": "0x914d7Fec6aaC8cd542e72Bca78B30650d45643d7",
+      "codeSize": 69,
+      "source": "chain-facts",
+      "verifiedAt": "2026-12-08"
+    },
+    "createX": {
+      "address": "0xba5Ed099633D3B313e4D5F7bdc1305d3c28ba5Ed",
+      "codeSize": 11838,
+      "source": "chain-facts",
+      "verifiedAt": "2026-12-08"
+    },
+    "simple7702Account": {
+      "address": "0xe6Cae83BdE06E4c305530e199D7217f42808555B",
+      "codeSize": 3639,
+      "source": "chain-facts",
+      "verifiedAt": "2026-12-08"
+    },
+    "p256Precompile": {
+      "address": "0x0000000000000000000000000000000000000100",
+      "source": "chain-facts",
+      "verifiedAt": "2026-12-08"
+    }
+  },
+  "mainAssets": {
+    "description": "Assets that return PASS with check main_asset. Stock tokens are listed in 4663-stock-tokens.json.",
+    "native": {
+      "symbol": "ETH",
+      "decimals": 18
+    },
+    "weth": {
+      "address": "0x0Bd7D308f8E1639FAb988df18A8011f41EAcAD73",
+      "symbol": "WETH",
+      "decimals": 18,
+      "codeSize": 2202,
+      "source": "chain-facts-venues",
+      "verifiedAt": "2026-12-08",
+      "note": "symbol() and decimals() re-read on 2026-12-08"
+    },
+    "usdg": {
+      "address": "0x5fc5360D0400a0Fd4f2af552ADD042D716F1d168",
+      "symbol": "USDG",
+      "decimals": 6,
+      "codeSize": 170,
+      "proxy": "EIP-1967, implementation 0x68184c449e1a8f34fa18d289737129fd27b66f8f at verification",
+      "source": "earlier-project-2026-11-26",
+      "verifiedAt": "2026-12-08",
+      "note": "symbol(), decimals() and the EIP-1967 implementation slot re-read on 2026-12-08"
+    },
+    "equityBeacon": {
+      "address": "0xe10b6f6B275de231345c20D14Ab812db62151b00",
+      "codeSize": 2332,
+      "role": "beacon shared by every stock token; implementation() answered 0xb35490d6f9163de4f80d88dc75c3516eb64c5ae2",
+      "source": "reread-2026-12-08",
+      "verifiedAt": "2026-12-08"
+    },
+    "equityTokenFactory": {
+      "address": "0x4783C67b63dE2B358Ac5951a7D41F47A38F3C046",
+      "codeSize": 163,
+      "role": "EIP-1967 proxy that deploys the stock tokens; found as the target of the creation transaction of a stock token (block 45,898)",
+      "source": "factory-logs-2026-12-08",
+      "verifiedAt": "2026-12-08"
+    }
+  },
+  "venues": {
+    "venue_1": {
+      "kind": "launchpad with bonding curve, graduates into the shared pool manager",
+      "factoryV2": {
+        "address": "0x7eD598BcEf8bd9Edd8C97A195C6d13f40801EC7e",
+        "codeSize": 24177,
+        "deployBlock": 26841846,
+        "memeHook": "0xE5e702641Ea86F4ae6cC3cDaeD2B886f976Be044",
+        "role": "curve launches (event tokenLaunchedV2); a graduated token trades in the pool (native ETH or the quote asset, token) with fee 0, tick spacing 200 and memeHook",
+        "routeVerified": "router-simulation-2026-12-09, see routeEvidence",
+        "source": "chain-facts-venues",
+        "verifiedAt": "2026-12-09"
+      },
+      "factoryV2Early": {
+        "address": "0x7E1EAbd52Ae29598e6483F72dCf1a70b14284dB8",
+        "deployBlock": 23551520,
+        "memeHook": "0x8e99D2009D60A917e9B1c00C04C077b8c0c3a044",
+        "role": "earlier curve factory with the same event layout as factoryV2; graduated tokens trade with fee 0, tick spacing 200 and its own memeHook; router path not simulated, listed only",
+        "source": "launch-logs-2026-12-09",
+        "verifiedAt": "2026-12-09"
+      },
+      "factoryV2Direct": {
+        "address": "0x332F85E7e323214B2D55286414B059ebB1F2A044",
+        "deployBlock": 48376837,
+        "role": "launches straight into a pool on the shared pool manager whose hook is the factory itself, fee 10000, tick spacing 200; the event names the pool id, which equals the id of that key",
+        "routeVerified": "router-simulation-2026-12-09, see routeEvidence",
+        "source": "launch-logs-2026-12-09",
+        "verifiedAt": "2026-12-09"
+      },
+      "factoryV1": {
+        "address": "0xA5aAb3F0c6EeadF30Ef1D3Eb997108E976351feB",
+        "codeSize": 24353,
+        "status": "no longer launches",
+        "deployBlock": 8991118,
+        "role": "launches into a concentrated-liquidity pool against WETH (event poolLaunchV1); router path not simulated, listed only",
+        "source": "chain-facts-venues",
+        "verifiedAt": "2026-12-09"
+      },
+      "factoryV1Early": {
+        "address": "0x0c37a24F5D23A486FA692d1500881d698B1F77a4",
+        "deployBlock": 8600612,
+        "role": "first launch factory, same event layout as factoryV1; launched the launchpad token (see launchpadToken)",
+        "source": "launch-logs-2026-12-09",
+        "verifiedAt": "2026-12-09"
+      },
+      "factoryV1Late": {
+        "address": "0xF4fC0CD27fC8EcF17E55eE4c3f7201897dF3eb75",
+        "deployBlock": 39010564,
+        "role": "later factory with the same event layout as factoryV1",
+        "source": "launch-logs-2026-12-09",
+        "verifiedAt": "2026-12-09"
+      },
+      "factoryV3": {
+        "address": "0x134216dE473810945cD63d6c874e7a5c42E64ced",
+        "codeSize": 130,
+        "kind": "EIP-1967 proxy, implementation 0xeac1ebbac47a044efcfd82bd337c0e23ad59d7a0 on 2026-12-09",
+        "role": "instant launches straight into a pool on the shared pool manager; hookOf(token) returns the launch hook for its own tokens and reverts with 0xcbdb7b30 for any other address",
+        "deployBlock": 123303955,
+        "source": "factory-logs-2026-12-09",
+        "verifiedAt": "2026-12-09"
+      },
+      "hookV3": {
+        "address": "0xb496109611aafb4f4b3792fff19f7bc80e5d65cc",
+        "codeSize": 26019,
+        "role": "shared hook returned by factoryV3.hookOf for every sampled token; held no balance of the sampled tokens on 2026-12-09",
+        "source": "eth_call-2026-12-09",
+        "verifiedAt": "2026-12-09"
+      },
+      "router": {
+        "address": "0xe33E9E479dF8802cb0866d5d05258bEc4cF62948",
+        "codeSize": 4416,
+        "source": "earlier-project-2026-11-26",
+        "verifiedAt": "2026-12-08"
+      },
+      "hook": {
+        "address": "0xE5e702641Ea86F4ae6cC3cDaeD2B886f976Be044",
+        "codeSize": 15167,
+        "source": "earlier-project-2026-11-26",
+        "verifiedAt": "2026-12-08"
+      },
+      "events": {
+        "tokenLaunchedV2": {
+          "topic0": "0x8d4aad4953d0ca700d468f3753aa14432d1b35b43ec6409f051fb6aa43a89607",
+          "layout": "topic1 token, topic2 curve, topic3 creator; data word0 the quote asset (zero for native ETH); the curve's quoteToken() reverts, so the quote comes from this event",
+          "source": "factory-logs-2026-12-08"
+        },
+        "poolLaunchV1": {
+          "topic0": "0xdb51ea9ad51ab453a65a4cb7e60c3cb378c9501bb002609f8f97778fb6c4235a",
+          "layout": "topic1 token, topic2 creator, topic3 concentratedFactory; data word0 WETH, word1 the pool, then launch settings",
+          "source": "launch-logs-2026-12-09"
+        },
+        "directLaunchV2": {
+          "topic0": "0x01bf263a1db1652580721573296e1a1fa70b3d4c87f61d02a69c4e1109d2d573",
+          "layout": "topic1 pool id; data token, pair currency (zero for native ETH), creator",
+          "source": "launch-logs-2026-12-09"
+        },
+        "tokenLaunchedV1": {
+          "topic0": "0x1461370115e1c2be79cb529f8cfcbd11316e789d9c6099fc83417b0b4c48c62a",
+          "layout": "topic1 token",
+          "source": "factory-logs-2026-12-08"
+        },
+        "tokenLaunchedV3": {
+          "topic0": "0x842c5bda411a0e2bd89d5c6ff6127908991b5ace838b8ffea29341800846f331",
+          "signature": "TokenLaunchedInstant(address indexed token, address indexed deployer, address indexed pairToken, uint256 launchConfigId, uint256 positionId, int24 startTick)",
+          "source": "factory-logs-2026-12-09"
+        },
+        "snipeTaxExempt": {
+          "topic0": "0xe4b7e48fbd47c2f602bacadee76ad33b16542ddb4997cfc0de04c311adcfa8c7",
+          "emitter": "the launch curve",
+          "layout": "topic1 exempt account; every emitted account answered snipeTaxExempt(address) = true on 2026-12-08, a random address answered false",
+          "source": "factory-logs-2026-12-08"
+        }
+      },
+      "launchpadToken": {
+        "address": "0x39dBED3a2bd333467115dE45665cC57F813C4571",
+        "factory": "factoryV1Early",
+        "pool": "0x10CC6BD38112cAc182db90B6a71d8Bb5939526bA",
+        "proof": "found in the launchpad public data listing, verified on chain: poolLaunchV1 event of factoryV1Early at block 8,963,150 (transaction 0x1f54f25fec2d963dcb338ecb8b46a6eb123198a5c7a746d34cb2dbe78d074af8), launchFactory() returns factoryV1Early, the pool's token0 is WETH and token1 is this token at fee 10000",
+        "source": "launchpad-data-2026-12-09",
+        "verifiedAt": "2026-12-09"
+      },
+      "routeEvidence": {
+        "description": "Router swaps through these pools, simulated at the block shown; each line is buy 0.001 ETH quoted and filled at minOut = quote, reverted at quote + 1, then the same for a sell of half the bought amount",
+        "graduatedV2": {
+          "token": "0x51250b135174ca09450ec01c4aff73cf69dbb590",
+          "poolId": "0xa85f02f8e836e92912c8e0588f60b8868eedc154e558c10a1966269e5122b77c",
+          "block": 133775684,
+          "buyQuote": "4567626259170208167",
+          "sellIn": "2283813129585104083",
+          "sellQuote": "490050574159897"
+        },
+        "graduatedV2Second": {
+          "token": "0x07ebb29a38fbcb41563817e5e19f2cec619c90d2",
+          "poolId": "0x06e308b77bdafd691d179645296ce8c40e33c6af4a879a913efc7eedc402581c",
+          "block": 133775710,
+          "buyQuote": "124264791147853555262",
+          "sellIn": "62132395573926777631",
+          "sellQuote": "490052994757371"
+        },
+        "directV2": {
+          "token": "0x2a13008cc2f5a853f6fb21cbd90841806c64b247",
+          "poolId": "0xe519f39c1f867539983be78a1ed036097a545f4379b08203f6e592e153f52c90",
+          "block": 133775735,
+          "buyQuote": "3195518068923750061678",
+          "sellIn": "1597759034461875030839",
+          "sellQuote": "480310810238361"
+        },
+        "source": "router-simulation-2026-12-09"
+      }
+    },
+    "venue_2": {
+      "kind": "launchpad whose tokens end in a pool on the shared pool manager",
+      "tokenFactory": {
+        "address": "0x000000e200088D55C39a11F609E5F667729ad49b",
+        "codeSize": 13380,
+        "source": "factory-logs-2026-12-08",
+        "verifiedAt": "2026-12-08"
+      },
+      "launcher": {
+        "address": "0x0000FffFBE8efE702c8703aE3477FF5dE3d319C0",
+        "codeSize": 4127,
+        "source": "factory-logs-2026-12-08",
+        "verifiedAt": "2026-12-08"
+      },
+      "events": {
+        "tokenCreated": {
+          "topic0": "0x4ef8284ecf42d4cd19686572ffd87f630858c82398911e776cb831de35eddbf4",
+          "layout": "no indexed topics, first data word is the token",
+          "source": "factory-logs-2026-12-08"
+        }
+      }
+    },
+    "venue_3": {
+      "kind": "automated market maker pools",
+      "poolManager": {
+        "address": "0x8366a39CC670B4001A1121B8F6A443A643e40951",
+        "codeSize": 24009,
+        "source": "chain-facts-venues",
+        "verifiedAt": "2026-12-08"
+      },
+      "router": {
+        "address": "0x204FAca1764B154221e35c0d20aBb3c525710498",
+        "codeSize": 24380,
+        "source": "earlier-project-2026-11-26",
+        "verifiedAt": "2026-12-08"
+      },
+      "routerPrevious": {
+        "address": "0x8876789976dEcBfCbBbe364623C63652db8C0904",
+        "codeSize": 24546,
+        "source": "chain-facts-venues",
+        "verifiedAt": "2026-12-08"
+      },
+      "stateView": {
+        "address": "0xF3334192D15450CdD385c8B70e03f9A6bD9E673b",
+        "codeSize": 3531,
+        "source": "earlier-project-2026-11-26",
+        "verifiedAt": "2026-12-08"
+      },
+      "quoter": {
+        "address": "0x8dc178efb8111bb0973dd9d722ebeff267c98f94",
+        "role": "exact single-hop quotes for Quantum Trade",
+        "source": "eth_call-simulation-2026-12-09",
+        "verifiedAt": "2026-12-09"
+      },
+      "concentratedFactory": {
+        "address": "0x1f7d7550B1b028f7571E69A784071F0205FD2EfA",
+        "codeSize": 24535,
+        "role": "getPool(tokenA, tokenB, fee); also topic3 of every venue_1 V1 launch event",
+        "source": "earlier-project-2026-11-26",
+        "verifiedAt": "2026-12-08"
+      },
+      "pairFactory": {
+        "address": "0x8bcEaA40B9AcdfAedF85AdF4FF01F5Ad6517937f",
+        "codeSize": 13859,
+        "role": "getPair(tokenA, tokenB)",
+        "source": "earlier-project-2026-11-26",
+        "verifiedAt": "2026-12-08"
+      }
+    }
+  },
+  "launchTemplates": {
+    "description": "Runtime code templates of launch tokens. A token matches when its code has the template length, every listed offset is the operand of a PUSH32 (the immutables), and keccak256 of the code with those 32-byte operands zeroed equals maskedKeccak. verify names the on-chain proof a match also needs: code (the match alone), launch_factory (the creator words agree and launchFactory() returns the factory), curve (the creator words agree, the curve word holds a curve matching one of the companions and the curve's token() is the token), hook (the creator words agree and the factory's hookOf(token) returns a hook), pool (the pool keyed by native ETH, the token, the listed fee and tick spacing and the factory as hook is initialized). Derived by comparing many tokens per template: every PUSH operand that differed between them is listed, and all masked hashes were identical.",
+    "verifiedAt": "2026-12-09",
+    "templates": [
+      {
+        "id": "venue_1_v2_token",
+        "venue": "venue_1",
+        "factory": "0x7eD598BcEf8bd9Edd8C97A195C6d13f40801EC7e",
+        "codeLength": 3248,
+        "immutableOffsets": [
+          379,
+          529,
+          1094
+        ],
+        "immutableRoles": {
+          "379": "creator, equals deployer()",
+          "529": "creator, equals deployer()",
+          "1094": "curve, equals curve()"
+        },
+        "maskedKeccak": "0x36133854884d6c3e4287713e2d4f213db1fcc39913fcdf619960ab8fd0bd9101",
+        "sample": "40 of 552 launches between blocks 131,023,599 and 133,023,599; every token answered launchFactory() = factory and its curve answered token() = the token",
+        "examples": [
+          {
+            "token": "0x88620980Ddd5C92d561cd0EDfa145511f2aEFe64",
+            "block": 131032125,
+            "tx": "0x0b89052e14b37061fd39421eb73caaa5c59290f884e3dbdf2c6ff5797727363d"
+          },
+          {
+            "token": "0x47Eb540d3648ec47ecA9a0250d15Ec6Eb72d8F47",
+            "block": 131115365,
+            "tx": "0x726ef0d46bf5ed1730e584f2fe26e998f50df7fcfdeffd9bb2b8c4b93658dc07"
+          },
+          {
+            "token": "0xcDBb8E69Af16239b61e2A4d96EB321e6B79C44D0",
+            "block": 131196142,
+            "tx": "0x82dc83c42ccdcdf3965bf01f82d766a6af24640b4656941ae75839d969491bd7"
+          }
+        ],
+        "source": "factory-logs-2026-12-08",
+        "verify": "curve",
+        "creatorOffsets": [
+          379,
+          529
+        ],
+        "curveOffset": 1094,
+        "companions": [
+          {
+            "role": "curve",
+            "codeLength": 10229,
+            "immutableOffsets": [
+              1071,
+              1478,
+              1905,
+              2105,
+              2141,
+              2875,
+              3296,
+              3815,
+              3944,
+              5008,
+              5741,
+              5809,
+              6596,
+              7383,
+              8136,
+              8301,
+              9748
+            ],
+            "maskedKeccak": "0x3f8d51f5fc64b6def7d85ee5cc224204fce601b7fd10eab756502d428e1c3836",
+            "protocolFeeRecipient": "0xfdde5a1e3cdf791da71e49f817d70c7ced72cc36",
+            "note": "first protocol fee recipient era (no code at that address on 2026-12-09), curves between blocks 27,027,321 and 46,748,877 (19 samples); the recipient is compiled into six PUSH32 words (3665, 5355, 5471, 7205, 7423, 8081) and therefore part of the hash"
+          },
+          {
+            "role": "curve",
+            "codeLength": 10229,
+            "immutableOffsets": [
+              1071,
+              1478,
+              1905,
+              2105,
+              2141,
+              2875,
+              3296,
+              3815,
+              3944,
+              5008,
+              5741,
+              5809,
+              6596,
+              7383,
+              8136,
+              8301,
+              9748
+            ],
+            "maskedKeccak": "0x136da3e1324d2a89d6742cec878eaec80b59f93b4b4de96ba77e7f74259309a8",
+            "protocolFeeRecipient": "0x263ed295dafae1d9aadd6e56c4b6f9f38ee019dd",
+            "note": "second protocol fee recipient era (the launchpad owner multisig), curves between blocks 47,404,695 and 79,175,172 (28 samples); the recipient is compiled into six PUSH32 words (3665, 5355, 5471, 7205, 7423, 8081) and therefore part of the hash"
+          },
+          {
+            "role": "curve",
+            "codeLength": 10229,
+            "immutableOffsets": [
+              1071,
+              1478,
+              1905,
+              2105,
+              2141,
+              2875,
+              3296,
+              3815,
+              3944,
+              5008,
+              5741,
+              5809,
+              6596,
+              7383,
+              8136,
+              8301,
+              9748
+            ],
+            "maskedKeccak": "0xf5a813b924782e6591fa2412094f98938e8a6e13c7db36c61fb544e68eef8e70",
+            "protocolFeeRecipient": "0x31ea5b453a6cd60f36203830de046ff32dec2cdb",
+            "note": "third protocol fee recipient era, curves between blocks 79,648,383 and 133,802,864 (13 samples plus the 40 of the original derivation); the recipient is compiled into six PUSH32 words (3665, 5355, 5471, 7205, 7423, 8081) and therefore part of the hash"
+          }
+        ],
+        "companionSource": "template-samples-2026-12-09"
+      },
+      {
+        "id": "venue_1_v1_token",
+        "venue": "venue_1",
+        "factory": "0xA5aAb3F0c6EeadF30Ef1D3Eb997108E976351feB",
+        "codeLength": 5274,
+        "immutableOffsets": [
+          587,
+          646,
+          910,
+          2541,
+          4197,
+          4511
+        ],
+        "immutableRoles": {
+          "587": "creator, equals deployer(); same value as 910",
+          "646": "launch block number as block.number returns it on this chain (the parent-chain block number); same value as 4197",
+          "2541": "launch block number plus 2, same value as 4511"
+        },
+        "maskedKeccak": "0xd3814c6577d49a95854440d052a3ea77373dd540ec40697f5d2360afd0682318",
+        "sample": "40 of 5,011 launch events between blocks 33,000,000 and 42,999,999",
+        "examples": [
+          {
+            "token": "0xDFDf8ef239C89048ae87307Ad283989e699D6B8f",
+            "block": 33000099,
+            "tx": "0xa022af2a0e64664474bf3d5797678d85a56c92dd28744e65546029bf07999598"
+          },
+          {
+            "token": "0xA199e34a926bAe8F6caAa6Fe6bA30191c58c7089",
+            "block": 33026165,
+            "tx": "0xf0df6b39a1fc710ef2e67ed79bf7bc0a350e0e7d71478fdde8ccd4599fcc3cf8"
+          },
+          {
+            "token": "0x68B5a565862Ad9FFdCc8F8CC02fb5ACB194940e5",
+            "block": 33057498,
+            "tx": "0x4db1ab93e251178f9412b3468189d1fc65376a5d6a2e4b3a0940d658ca05109f"
+          }
+        ],
+        "source": "factory-logs-2026-12-08",
+        "verify": "code",
+        "erasNote": "matches every sampled factoryV1 token from block 13,676,926 to 30,021,932 (31 samples, template-samples-2026-12-09); earlier factoryV1 tokens use venue_1_v1_first_token or venue_1_v1_second_token"
+      },
+      {
+        "id": "venue_2_token",
+        "venue": "venue_2",
+        "factory": "0x000000e200088D55C39a11F609E5F667729ad49b",
+        "codeLength": 7154,
+        "immutableOffsets": [
+          717,
+          1473,
+          2996
+        ],
+        "immutableRoles": {
+          "717": "per-token hash",
+          "1473": "per-token hash, same value as 2996 (consistent with a cached signing domain)"
+        },
+        "maskedKeccak": "0x7fb119c0e37a5959697bf1f41f276cb3255fbceae70b85518c01177dacabd51e",
+        "sample": "40 of 1,187 token creations between blocks 123,023,599 and 133,023,599. An older token outside this window differed at a non-immutable offset, so older tokens may not match and then go through the full contract checks",
+        "examples": [
+          {
+            "token": "0x816F104870Bf28C335957809C0C6eB5915a93116",
+            "block": 123113089,
+            "tx": "0xf2f73161386a2899b684da71cc547837bce7a772625aa157a05e6b7f681182d9"
+          },
+          {
+            "token": "0x29dc171745551EeC3758E923108C963fc5166625",
+            "block": 124937114,
+            "tx": "0x59645f69d8eba817fbb40ae0120789d58dbe04591986888321f04bc9ad12497d"
+          },
+          {
+            "token": "0xA02B2e621fB33998E5b1beA61d032c8310dB8C01",
+            "block": 127885796,
+            "tx": "0x5c00275392204535a50409abf35d56f01b6268c48a1f02773726ffe56df99560"
+          }
+        ],
+        "source": "factory-logs-2026-12-08",
+        "verify": "code"
+      },
+      {
+        "id": "venue_1_v3_token",
+        "venue": "venue_1",
+        "factory": "0x134216dE473810945cD63d6c874e7a5c42E64ced",
+        "codeLength": 3248,
+        "immutableOffsets": [
+          379,
+          529
+        ],
+        "immutableRoles": {
+          "379": "creator, equals the launch event deployer",
+          "529": "creator, same value as 379"
+        },
+        "maskedKeccak": "0x45179af1173cdbf9c46cab593b02974661e3444147bc51a64b0ac519cc8a1aca",
+        "relation": "Same source as venue_1_v2_token with another compiler metadata tail: the words at 1094 (the V2 curve) and 1357 (the V2 factory) are fixed to factoryV3 here, so they are part of the hash and not immutables. The V2 mask does not match these tokens and this mask does not match V2 tokens.",
+        "proof": "a match passes only when factoryV3.hookOf(token) returns a non-zero hook",
+        "sample": "56 of 1,276 launches between blocks 123,312,336 (the first) and 133,740,183, spread evenly over the index: all matched, creator equalled the indexed deployer and hookOf returned the shared hookV3 for every one",
+        "examples": [
+          {
+            "token": "0x5e99e2b96477812aC6c39fB988DE2478C623071e",
+            "block": 123312336
+          },
+          {
+            "token": "0xA9C521f57a8b37700D61C2c2Ca07E1041Eca4b09",
+            "block": 133381472
+          },
+          {
+            "token": "0x901A0745b13678f09fdea70E8499F84978A670FF",
+            "block": 133740183
+          }
+        ],
+        "source": "factory-logs-2026-12-09",
+        "verify": "hook",
+        "creatorOffsets": [
+          379,
+          529
+        ]
+      },
+      {
+        "id": "venue_1_v1_early_token",
+        "venue": "venue_1",
+        "factory": "0x0c37a24F5D23A486FA692d1500881d698B1F77a4",
+        "codeLength": 5274,
+        "immutableOffsets": [
+          587,
+          646,
+          910,
+          2541,
+          4197,
+          4511
+        ],
+        "immutableRoles": {
+          "587": "creator, equals deployer(); same value as 910",
+          "646": "launch block number as block.number returns it on this chain (the parent-chain block number, equal to l1BlockNumber of the launch block); same value as 4197",
+          "910": "creator, same value as 587",
+          "2541": "launch block number plus 366 (end of the launch window); same value as 4511",
+          "4197": "launch block number, same value as 646",
+          "4511": "launch block number plus 366, same value as 2541"
+        },
+        "maskedKeccak": "0xe99844d31a8610a23f129f40ea0b3cf3646a6ff321dc03d5daf246a777d871fb",
+        "relation": "Same source family as venue_1_v1_token; the words at 1516 and 1875 hold factoryV1Early (part of the hash) and the compiler metadata differs, so the V1 masks do not match these tokens. Launch settings compiled in: 220 at 381/4008, 366 at 704, 200 at 2289/3952.",
+        "proof": "launchFactory() returned factoryV1Early and deployer() returned the listed creator for every sample",
+        "sample": "7 of the 7 tokens of this factory collected from the launchpad public data listing (pages crawled on 2026-12-09, not the full launch count), launch blocks 8,621,658 to 20,001,621; every sample matched, and every PUSH32 operand that differed between them is listed",
+        "examples": [
+          {
+            "token": "0xf4eaec43e22251547fbd2cb2f153e041c3aa4ea6",
+            "block": 8621658
+          },
+          {
+            "token": "0x960a27e14dd5488103108093433d16325595d4d4",
+            "block": 8979915
+          },
+          {
+            "token": "0x4fd6e5fb839e78926e14b2070fdf8d0a4722a635",
+            "block": 20001621
+          }
+        ],
+        "source": "template-samples-2026-12-09",
+        "verify": "launch_factory",
+        "creatorOffsets": [
+          587,
+          910
+        ]
+      },
+      {
+        "id": "venue_1_v1_first_token",
+        "venue": "venue_1",
+        "factory": "0xA5aAb3F0c6EeadF30Ef1D3Eb997108E976351feB",
+        "codeLength": 5274,
+        "immutableOffsets": [
+          587,
+          646,
+          910,
+          2541,
+          4197,
+          4511
+        ],
+        "immutableRoles": {
+          "587": "creator, equals deployer(); same value as 910",
+          "646": "launch block number as block.number returns it on this chain (the parent-chain block number, equal to l1BlockNumber of the launch block); same value as 4197",
+          "910": "creator, same value as 587",
+          "2541": "launch block number plus 366 (end of the launch window); same value as 4511",
+          "4197": "launch block number, same value as 646",
+          "4511": "launch block number plus 366, same value as 2541"
+        },
+        "maskedKeccak": "0x235ef6532274c4a1bc08998f70b2d901a8a88fbfdcce08d68d51977a033bea6a",
+        "relation": "First settings era of factoryV1: same code as venue_1_v1_token except the compiled launch settings (220 at 381/4008, 366 at 704, 200 at 2289/3952 instead of 550, 2, 500), which are part of the hash.",
+        "proof": "launchFactory() returned factoryV1 and deployer() returned the listed creator for every sample",
+        "sample": "28 of the 281 tokens of this factory collected from the launchpad public data listing (pages crawled on 2026-12-09, not the full launch count), launch blocks 9,019,252 to 10,208,259; every sample matched, and every PUSH32 operand that differed between them is listed",
+        "examples": [
+          {
+            "token": "0x055650555be80649397084cd3f8a09b4350e8612",
+            "block": 9019252
+          },
+          {
+            "token": "0xaca6d7ce0028c5105e4bf7b63c7401eacbdbdca6",
+            "block": 9227230
+          },
+          {
+            "token": "0x2f548288cbea6345fe449ad825de62fcb8f8700e",
+            "block": 10208259
+          }
+        ],
+        "source": "template-samples-2026-12-09",
+        "verify": "launch_factory",
+        "creatorOffsets": [
+          587,
+          910
+        ]
+      },
+      {
+        "id": "venue_1_v1_second_token",
+        "venue": "venue_1",
+        "factory": "0xA5aAb3F0c6EeadF30Ef1D3Eb997108E976351feB",
+        "codeLength": 5274,
+        "immutableOffsets": [
+          587,
+          646,
+          910,
+          2541,
+          4197,
+          4511
+        ],
+        "immutableRoles": {
+          "587": "creator, equals deployer(); same value as 910",
+          "646": "launch block number as block.number returns it on this chain (the parent-chain block number, equal to l1BlockNumber of the launch block); same value as 4197",
+          "910": "creator, same value as 587",
+          "2541": "launch block number plus 366 (end of the launch window); same value as 4511",
+          "4197": "launch block number, same value as 646",
+          "4511": "launch block number plus 366, same value as 2541"
+        },
+        "maskedKeccak": "0xae26897e0810a0716e2a78e49c69d95f67f2bdf7d34c122974159c180bf4bf00",
+        "relation": "Second settings era of factoryV1: 550 at 381/4008, 366 at 704, 500 at 2289/3952 (venue_1_v1_token has 2 at 704). All 39 samples come from one listing page around block 10,338,000, so the era boundaries are only bracketed: after 10,208,259 (last first-era sample) and before 13,676,926 (first sample matching venue_1_v1_token).",
+        "proof": "launchFactory() returned factoryV1 and deployer() returned the listed creator for every sample",
+        "sample": "39 of the 281 tokens of this factory collected from the launchpad public data listing (pages crawled on 2026-12-09, not the full launch count), launch blocks 10,338,191 to 10,339,263; every sample matched, and every PUSH32 operand that differed between them is listed",
+        "examples": [
+          {
+            "token": "0x5abee428a21bee232349a3d99e879a29966059ab",
+            "block": 10338191
+          },
+          {
+            "token": "0x0b206c04d2456b3b32118222edc59f1db1b85e2c",
+            "block": 10338660
+          },
+          {
+            "token": "0xbaed59298ab5b36a83be159f9489d1d3773937d0",
+            "block": 10339263
+          }
+        ],
+        "source": "template-samples-2026-12-09",
+        "verify": "launch_factory",
+        "creatorOffsets": [
+          587,
+          910
+        ]
+      },
+      {
+        "id": "venue_1_v1_late_token",
+        "venue": "venue_1",
+        "factory": "0xF4fC0CD27fC8EcF17E55eE4c3f7201897dF3eb75",
+        "codeLength": 5256,
+        "immutableOffsets": [
+          573,
+          643,
+          907,
+          2533,
+          4189,
+          4501
+        ],
+        "immutableRoles": {
+          "573": "creator, equals deployer(); same value as 907",
+          "643": "launch block number as block.number returns it on this chain (the parent-chain block number, equal to l1BlockNumber of the launch block); same value as 4189",
+          "907": "creator, same value as 573",
+          "2533": "launch block number plus 366 (end of the launch window); same value as 4501",
+          "4189": "launch block number, same value as 643",
+          "4501": "launch block number plus 366, same value as 2533"
+        },
+        "maskedKeccak": "0x009015e6308ec563e0002f8201a794a4b7a4218788c94ac41021110e0be2e0ad",
+        "relation": "18 bytes shorter than the factoryV1 tokens; factoryV1Late is compiled in at 1506 and 1861. Launch settings 550 at 381/4000, 366 at 701, 500 at 2281/3944.",
+        "proof": "launchFactory() returned factoryV1Late and deployer() returned the listed creator for every sample",
+        "sample": "30 of the 160 tokens of this factory collected from the launchpad public data listing (pages crawled on 2026-12-09, not the full launch count), launch blocks 39,497,847 to 127,518,361; every sample matched, and every PUSH32 operand that differed between them is listed",
+        "examples": [
+          {
+            "token": "0xbe9abde43520ca3e2fb2d3d72df47cd532295eb2",
+            "block": 39497847
+          },
+          {
+            "token": "0x141a27d043fd56989dae9b219cfac71954476d1d",
+            "block": 75561302
+          },
+          {
+            "token": "0xfef30b4c0b6992efbd158787eaef2e714d0c7938",
+            "block": 127518361
+          }
+        ],
+        "source": "template-samples-2026-12-09",
+        "verify": "launch_factory",
+        "creatorOffsets": [
+          573,
+          907
+        ]
+      },
+      {
+        "id": "venue_1_v2_early_token",
+        "venue": "venue_1",
+        "factory": "0x7E1EAbd52Ae29598e6483F72dCf1a70b14284dB8",
+        "codeLength": 3248,
+        "immutableOffsets": [
+          379,
+          529,
+          1094
+        ],
+        "immutableRoles": {
+          "379": "creator, equals deployer()",
+          "529": "creator, same value as 379",
+          "1094": "curve, equals curve()"
+        },
+        "maskedKeccak": "0xed76732465b0defaecc0e516270984401a83db9ad8d73bad146edd541cba3feb",
+        "relation": "Same code as venue_1_v2_token except the word at 1357, which holds factoryV2Early instead of factoryV2 (part of the hash); same compiler metadata.",
+        "proof": "launchFactory() returned factoryV2Early, curve() returned the listed curve, the curve's token() returned the token and deployer() returned the listed creator for every sample",
+        "sample": "30 of the 80 tokens of this factory collected from the launchpad public data listing (pages crawled on 2026-12-09, not the full launch count), launch blocks 24,364,906 to 24,672,736; every sample matched, and every PUSH32 operand that differed between them is listed",
+        "examples": [
+          {
+            "token": "0x91c4b7a5c655c2fcd7bc173c1e8e2469352695c2",
+            "block": 24364906
+          },
+          {
+            "token": "0xefbf6bbc8958c777b5cd70a849aefb365fa782cd",
+            "block": 24669157
+          },
+          {
+            "token": "0x0b6ebf6e9d2d9a7e1f4e9d1453138781fd81ba95",
+            "block": 24672736
+          }
+        ],
+        "source": "template-samples-2026-12-09",
+        "verify": "curve",
+        "creatorOffsets": [
+          379,
+          529
+        ],
+        "curveOffset": 1094,
+        "companions": [
+          {
+            "role": "curve",
+            "codeLength": 9193,
+            "immutableOffsets": [
+              994,
+              1294,
+              1721,
+              1919,
+              1955,
+              2475,
+              2851,
+              3349,
+              3460,
+              4948,
+              5016,
+              5659,
+              6340,
+              7093,
+              7258,
+              8712
+            ],
+            "immutableRoles": {
+              "994": "quote asset (zero for native ETH), same value as 4948, 7093, 7258, 8712",
+              "1294": "basis-points setting (0 or 800 in the samples), same value as 2475, 3460",
+              "1721": "launch economics amount (1.68e18 or 9.68e18), same value as 1919, 3349, 5659",
+              "1955": "graduation amount (4.2e18 or 24.2e18), same value as 2851",
+              "5016": "creator, same value as 6340"
+            },
+            "maskedKeccak": "0x568a984afb33d11fb925d516ab777ba00528ab7151a74c712f93894a570a5e12",
+            "note": "derived from the curves of the same 30 tokens; all 30 masked hashes identical, every curve answered token() = its token"
+          }
+        ]
+      },
+      {
+        "id": "venue_1_v2_direct_token",
+        "venue": "venue_1",
+        "factory": "0x332F85E7e323214B2D55286414B059ebB1F2A044",
+        "codeLength": 2645,
+        "immutableOffsets": [
+          322,
+          776,
+          816,
+          1037,
+          1088,
+          1315,
+          1998
+        ],
+        "immutableRoles": {
+          "322": "mintDeadline() (unix time), same value as 816, 1037 and 1998",
+          "776": "MAX_SUPPLY(), same value as 1088 and 1315 (1e27 or 1.2e27 in the samples)",
+          "816": "mintDeadline(), same value as 322",
+          "1037": "mintDeadline(), same value as 322",
+          "1088": "MAX_SUPPLY(), same value as 776",
+          "1315": "MAX_SUPPLY(), same value as 776",
+          "1998": "mintDeadline(), same value as 322"
+        },
+        "maskedKeccak": "0x587de4a73af71c4d8c0adf565801aac8108f3a8127726009a3d03a0166037d47",
+        "relation": "Mintable token: mint(address,uint256) by minter() up to MAX_SUPPLY until mintDeadline; minter is a separate 21,358-byte contract per token (not templated here). Only 5 samples exist in the listing, so this template rests on the minimum sample count.",
+        "proof": "the token has no launchFactory(), deployer() or curve(). What held for all 5: the pool id of the key (native ETH, token, fee 10000, tick spacing 200, hooks factoryV2Direct) equals the listed pool id, and StateView.getSlot0 of it returns a non-zero sqrtPriceX96. A simulated PoolManager.initialize of a fresh key with this hook from another sender reverts inside the hook's beforeInitialize (error 0x32cc7236), while the same key without a hook initializes, so only the factory can create such a pool. Also minter() returns a per-token contract whose token() is the token.",
+        "sample": "5 of the 5 tokens of this factory collected from the launchpad public data listing (pages crawled on 2026-12-09, not the full launch count), launch blocks 49,296,036 to 74,577,500; every sample matched, and every PUSH32 operand that differed between them is listed",
+        "examples": [
+          {
+            "token": "0x737054bd706cba68eaf4661411fede5f6c2952e5",
+            "block": 49296036
+          },
+          {
+            "token": "0xdb97b2aefd6816485a757ae49280d598a5c9c848",
+            "block": 49878889
+          },
+          {
+            "token": "0x2a13008cc2f5a853f6fb21cbd90841806c64b247",
+            "block": 74577500
+          }
+        ],
+        "source": "template-samples-2026-12-09",
+        "verify": "pool",
+        "pool": {
+          "pair": "native",
+          "fee": 10000,
+          "tickSpacing": 200,
+          "hook": "factory"
+        }
+      }
+    ]
+  },
+  "protocolHolders": {
+    "description": "Addresses excluded from holder concentration: the pool manager, launch factories, hooks, liquidity lockers, buyback vaults, routers and burn addresses. A token's own curve and concentrated-liquidity pools are added at runtime.",
+    "addresses": [
+      "0x8366a39CC670B4001A1121B8F6A443A643e40951",
+      "0x7eD598BcEf8bd9Edd8C97A195C6d13f40801EC7e",
+      "0xA5aAb3F0c6EeadF30Ef1D3Eb997108E976351feB",
+      "0x134216dE473810945cD63d6c874e7a5c42E64ced",
+      "0xe33E9E479dF8802cb0866d5d05258bEc4cF62948",
+      "0xE5e702641Ea86F4ae6cC3cDaeD2B886f976Be044",
+      "0x000000e200088D55C39a11F609E5F667729ad49b",
+      "0x0000FffFBE8efE702c8703aE3477FF5dE3d319C0",
+      "0x000000000022D473030F116dDEE9F6B43aC78BA3",
+      "0x0000000000000000000000000000000000000000",
+      "0x000000000000000000000000000000000000dEaD",
+      "0x0c37a24F5D23A486FA692d1500881d698B1F77a4",
+      "0xF4fC0CD27fC8EcF17E55eE4c3f7201897dF3eb75",
+      "0x7E1EAbd52Ae29598e6483F72dCf1a70b14284dB8",
+      "0x332F85E7e323214B2D55286414B059ebB1F2A044",
+      "0x8e99D2009D60A917e9B1c00C04C077b8c0c3a044",
+      "0xB496109611aAFb4F4B3792fff19F7bc80e5D65Cc",
+      "0xa147624fD91Da5586ED01506ddF598888e7a4631",
+      "0x267444d099b10fb5ed7c3cc7b7c767adca574952",
+      "0x28b6f0116c7f234951cf0e67319ed53863df2197",
+      "0x2d6e3aa895eda2603189c2a89679bd4279175fdb",
+      "0x42df2a798f82289e177311362e8f5ccc45c1219c",
+      "0x93a8bab31b77ea6a036bfb9284307eac8601e261",
+      "0x18cdff81e5ae2a3ea6833f4b67450c6fdce6e980",
+      "0x204FAca1764B154221e35c0d20aBb3c525710498",
+      "0x8876789976dEcBfCbBbe364623C63652db8C0904"
+    ],
+    "added": {
+      "date": "2026-12-09",
+      "source": "holder-balances-2026-12-09",
+      "labels": {
+        "0x0c37a24F5D23A486FA692d1500881d698B1F77a4": "factoryV1Early",
+        "0xF4fC0CD27fC8EcF17E55eE4c3f7201897dF3eb75": "factoryV1Late",
+        "0x7E1EAbd52Ae29598e6483F72dCf1a70b14284dB8": "factoryV2Early",
+        "0x332F85E7e323214B2D55286414B059ebB1F2A044": "factoryV2Direct (also the pool hook of its launches)",
+        "0x8e99D2009D60A917e9B1c00C04C077b8c0c3a044": "factoryV2Early pool hook",
+        "0xB496109611aAFb4F4B3792fff19F7bc80e5D65Cc": "factoryV3 launch hook",
+        "0xa147624fD91Da5586ED01506ddF598888e7a4631": "factoryV3 launch locker",
+        "0x267444d099b10fb5ed7c3cc7b7c767adca574952": "factoryV2.locker(): liquidity locker, held 8.16% of every sampled graduated factoryV2 token",
+        "0x28b6f0116c7f234951cf0e67319ed53863df2197": "factoryV2Early.locker(): liquidity locker, held 8.16% of sampled graduated factoryV2Early tokens",
+        "0x2d6e3aa895eda2603189c2a89679bd4279175fdb": "factoryV2Early.buybackVault()",
+        "0x42df2a798f82289e177311362e8f5ccc45c1219c": "factoryV2.buybackVault()",
+        "0x93a8bab31b77ea6a036bfb9284307eac8601e261": "factoryV2Direct.buybackVault()",
+        "0x18cdff81e5ae2a3ea6833f4b67450c6fdce6e980": "factoryV3.buybackVault()",
+        "0x204FAca1764B154221e35c0d20aBb3c525710498": "venues.venue_3.router: pass-through swap router, never an owner (added 2026-12-09 night)",
+        "0x8876789976dEcBfCbBbe364623C63652db8C0904": "venues.venue_3.routerPrevious: pass-through swap router, never an owner (added 2026-12-09 night)"
+      }
+    }
+  }
+}
