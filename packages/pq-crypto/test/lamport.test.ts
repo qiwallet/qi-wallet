@@ -172,11 +172,12 @@ describe("vault message hash", () => {
   it("uses the documented tag and encoding, matching an independent ABI encoder", () => {
     expect(VAULT_MESSAGE_TAG).toBe(hashOf("QI_QUANTUM_VAULT_V1"));
     expect(VAULT_MESSAGE_TAG).toBe("0xaf4ce5255f159b84666450113460309ff031d87e07909882aa2d4b6f563549f6");
-    expect(VAULT_ACTION).toEqual({ TRANSFER_TO_VAULT: 1, WITHDRAW: 2, CANCEL_EXIT: 3 });
+    expect(VAULT_ACTION).toEqual({ TRANSFER_TO_VAULT: 1, WITHDRAW: 2, CANCEL_EXIT: 3, ROTATE: 4 });
     const messages: VaultMessage[] = [
       BASE_MESSAGE,
       { ...BASE_MESSAGE, action: 1, to: "0x2000000000000000000000000000000000000002", nonce: 5n },
       { ...BASE_MESSAGE, action: 3, to: ZERO_ADDRESS, amount: 0n, expiry: 2n ** 64n - 1n },
+      { ...BASE_MESSAGE, action: 4, to: ZERO_ADDRESS, amount: 0n, nonce: 7n },
       { ...BASE_MESSAGE, chainId: 4663, amount: 2n ** 256n - 1n, nonce: 2n ** 256n - 1n },
     ];
     for (const m of messages) expect(vaultMessageHash(m)).toBe(referenceMessageHash(m));
@@ -202,9 +203,15 @@ describe("vault message hash", () => {
     const invalid: Array<[Partial<VaultMessage>, RegExp]> = [
       [{ nextCommitment: `0x${"0".repeat(64)}` }, /non-zero/],
       [{ nextCommitment: "0x1234" }, /32 bytes/],
-      [{ action: 4 as unknown as 1 }, /unknown vault action/],
+      [{ action: 0 as unknown as 1 }, /unknown vault action/],
+      [{ action: 5 as unknown as 1 }, /unknown vault action/],
       [{ action: VAULT_ACTION.CANCEL_EXIT }, /CANCEL_EXIT/],
       [{ action: VAULT_ACTION.CANCEL_EXIT, to: ZERO_ADDRESS, amount: 1n }, /CANCEL_EXIT/],
+      [{ action: VAULT_ACTION.ROTATE }, /ROTATE/],
+      [{ action: VAULT_ACTION.ROTATE, to: ZERO_ADDRESS, amount: 1n }, /ROTATE/],
+      [{ action: VAULT_ACTION.ROTATE, amount: 0n }, /ROTATE/],
+      [{ to: BASE_MESSAGE.vault }, /vault itself/],
+      [{ vault: "0xabcdef0000000000000000000000000000004663", to: "0xABCDEF0000000000000000000000000000004663" }, /vault itself/],
       [{ amount: 0n }, /non-zero amount/],
       [{ to: ZERO_ADDRESS }, /recipient/],
       [{ chainId: 0 }, /chainId/],
@@ -235,7 +242,7 @@ describe("shared vectors with the contract tests", () => {
         vault: v.message.vault as Hex,
         owner: v.message.owner as Hex,
         nonce: BigInt(v.message.nonce),
-        action: v.message.action as 1 | 2 | 3,
+        action: v.message.action as VaultMessage["action"],
         to: v.message.to as Hex,
         amount: BigInt(v.message.amount),
         nextCommitment: v.message.nextCommitment as Hex,

@@ -13,14 +13,14 @@ export interface LamportKey {
   sign(messageHash: Hex): LamportSignature;
 }
 
-export const VAULT_ACTION = { TRANSFER_TO_VAULT: 1, WITHDRAW: 2, CANCEL_EXIT: 3 } as const;
+export const VAULT_ACTION = { TRANSFER_TO_VAULT: 1, WITHDRAW: 2, CANCEL_EXIT: 3, ROTATE: 4 } as const;
 
 export type VaultMessage = {
   chainId: number;
   vault: Hex;
   owner: Hex;
   nonce: bigint;
-  action: 1 | 2 | 3;
+  action: 1 | 2 | 3 | 4;
   to: Hex;
   amount: bigint;
   nextCommitment: Hex;
@@ -149,18 +149,22 @@ export function lamportVerify(commitment: Hex, messageHash: Hex, sig: LamportSig
  * keccak256(abi.encode(tag, uint256 chainId, address vault, address owner, uint256 nonce, uint8 action,
  * address to, uint256 amount, bytes32 nextCommitment, uint64 expiry)).
  * Requests the contract would refuse throw here instead, because a request that reverts on chain
- * publishes its one-time signature.
+ * publishes its one-time signature. A withdrawal to the vault itself throws too: the vault refuses
+ * plain ETH, so the spend would only consume the key.
  */
 export function vaultMessageHash(p: VaultMessage): Hex {
   if (!Number.isSafeInteger(p.chainId) || p.chainId <= 0) throw new Error("chainId must be a positive safe integer");
-  if (p.action !== 1 && p.action !== 2 && p.action !== 3) throw new Error("unknown vault action");
+  if (p.action !== 1 && p.action !== 2 && p.action !== 3 && p.action !== 4) throw new Error("unknown vault action");
   const next = word32(p.nextCommitment, "nextCommitment");
   if (toHex(next) === ZERO_WORD) throw new Error("nextCommitment must be non-zero");
-  const toIsZero = typeof p.to === "string" && p.to.toLowerCase() === ZERO_ADDRESS;
-  if (p.action === VAULT_ACTION.CANCEL_EXIT) {
-    if (!toIsZero || p.amount !== 0n) throw new Error("CANCEL_EXIT needs a zero recipient and amount");
+  const to = typeof p.to === "string" ? p.to.toLowerCase() : "";
+  const toIsZero = to === ZERO_ADDRESS;
+  if (p.action === VAULT_ACTION.CANCEL_EXIT || p.action === VAULT_ACTION.ROTATE) {
+    if (!toIsZero || p.amount !== 0n) throw new Error("CANCEL_EXIT and ROTATE need a zero recipient and amount");
   } else if (toIsZero || p.amount === 0n) {
     throw new Error("transfers and withdrawals need a recipient and a non-zero amount");
+  } else if (p.action === VAULT_ACTION.WITHDRAW && typeof p.vault === "string" && to === p.vault.toLowerCase()) {
+    throw new Error("a withdrawal cannot pay the vault itself");
   }
   return toHex(
     keccak_256(
