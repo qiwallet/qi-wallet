@@ -279,6 +279,24 @@ html.native-mode body {
 .scr-body::-webkit-scrollbar {
   display: none;
 }
+.scr-body.has-footer {
+  padding-bottom: calc(var(--safe-bottom) + 102px + var(--footer-h, 56px));
+}
+.scr-footer {
+  position: absolute;
+  z-index: 20;
+  left: 12px;
+  right: 12px;
+  bottom: calc(var(--safe-bottom) + 86px);
+}
+.scr-footer::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: -28px -12px calc(-86px - var(--safe-bottom));
+  background: linear-gradient(to top, var(--bg) 62%, color-mix(in srgb, var(--bg) 0%, transparent));
+  pointer-events: none;
+}
 .scr-large {
   padding: 2px 2px 16px;
 }

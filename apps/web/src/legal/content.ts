@@ -145,6 +145,7 @@ export const DOCS: Record<LegalPath, LegalDoc> = {
           { list: [
             "Public blockchain data. When you check an address, open a token or view balances, our servers read public blockchain data for that address or token to answer the request. Addresses you check are not stored with any identifying data.",
             "Technical data. Our hosting provider processes your IP address to deliver the site and to apply rate limits. Our request logs record the route, status and duration of a request, never the address you checked.",
+            "Qi Mind. When you ask Qi Mind a question, the text of the open conversation is sent through our servers to an AI model provider to write the answer, together with public market data from our index. A pasted address or signing request is checked by our own services first. We do not store the conversation or write its text to our logs; it stays in your open browser tab until you close it or start a new chat. Do not paste a recovery phrase, private key or password into Qi Mind.",
             "Bridge requests. When you request a Quantum Swap quote, the amount, the networks and your wallet address are sent to the bridge service that prices and executes the transfer.",
             "Quantum Invite. If you join Quantum Invite, we store your invite code, a one-way digest of your wallet address and the code that invited you. The signature that proves you control the address is checked when you join and is not kept.",
             "Quantum Rewards. When a trade or bridge move made in Qi Wallet is reported for Quantum Rewards, we store its transaction hash or bridge request id, the address credited, the verified volume and the time. For each Quantum Swap quote we keep the request id, the recipient and the quoted amount for 48 hours so a completed move can be matched. The public leaderboard shows a shortened form of the address; full addresses are kept to send payouts and are not written to our request logs.",
@@ -158,7 +159,7 @@ export const DOCS: Record<LegalPath, LegalDoc> = {
       {
         h: "4. Third parties",
         body: [
-          "Qi Wallet relies on a hosting provider, blockchain node providers, a bridge service and the wallet you connect. Token logos are chosen by token creators and may load from third-party image hosts, which can see your IP address when your browser fetches them. Each of these parties handles data under its own policies.",
+          "Qi Wallet relies on a hosting provider, blockchain node providers, a bridge service, an AI model provider for Qi Mind and the wallet you connect. Token logos are chosen by token creators and may load from third-party image hosts, which can see your IP address when your browser fetches them. Each of these parties handles data under its own policies.",
         ],
       },
       {

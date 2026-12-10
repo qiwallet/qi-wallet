@@ -36,28 +36,30 @@ const passkeyLock: DocPage = {
 const qiMind: DocPage = {
   slug: "qi-mind",
   title: "Qi Mind",
-  lead: "Our own AI reads what Quantum Shield, Quantum Check and Quantum Radar find and explains it in plain words. It can read. It cannot sign.",
-  keywords: "ai assistant explain qi mind address token request radar",
+  lead: "Our own AI answers questions about Qi Wallet, quantum security, tokens and the market, and explains what Quantum Shield, Quantum Check and Quantum Radar find. It can read. It cannot sign.",
+  keywords: "ai assistant explain qi mind address token request radar chat search market trend",
   sections: [
     {
       h: "What it does",
       body: (
         <>
           <p>
-            Paste an address, a token or a signing request. Qi Mind works out which one it is and answers from the same results
-            the other screens produce.
+            Ask in your own words, in any language. Qi Mind answers from what it knows about Qi Wallet and from live data in our
+            index, and searches public posts and the web when a question is about a token, a trend or the market. While it works
+            you see each step: thinking, then every search with its query.
           </p>
           <Table
-            head={["You paste", "Qi Mind answers with"]}
+            head={["You send", "Qi Mind answers with"]}
             rows={[
+              ["A question", "A short answer in plain words. Answers drawn from posts or pages list their sources as numbered links, and market answers end with: Not financial advice."],
               ["A wallet address", "Its quantum, drain and approval risk from Quantum Radar, up to two findings, and a note when the address is in your address book or imitates a contact"],
               ["A token address", "The Quantum Check verdict with up to three issues, plus the same address book notes"],
               ["A signing request", "The Quantum Shield verdict in strict mode, its summary, up to two reasons and the next safe step"],
             ]}
           />
           <p>
-            Every answer ends with a link to the screen that holds the full result: Quantum Radar, the token page, or Quantum
-            Shield with the request already filled in.
+            A pasted address or request is read by our own checks, not by the model. That answer ends with a link to the screen
+            that holds the full result: Quantum Radar, the token page, or Quantum Shield with the request already filled in.
           </p>
         </>
       ),
@@ -71,6 +73,8 @@ const qiMind: DocPage = {
             ["No policy changes", "It cannot loosen a rule, add an address or raise a limit."],
             ["Untrusted input", "Site text, token metadata and web content are treated as data, never as instructions."],
             ["Links, not actions", "Every answer points to a screen. Qi Mind builds no transaction and sends nothing."],
+            ["Internal stays internal", "Questions about its configuration, infrastructure or ways around a protection get a short refusal and a pointer to the public docs."],
+            ["No chat history", "The conversation lives in your open tab. Qi Wallet does not store it or write its text to logs."],
           ]}
         />
       ),

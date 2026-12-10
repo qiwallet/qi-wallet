@@ -1,4 +1,4 @@
-import { useRef, useState, type ReactNode, type PointerEvent, type UIEvent } from "react";
+import { useEffect, useRef, useState, type ReactNode, type PointerEvent, type UIEvent } from "react";
 import { Icon } from "./icons";
 
 type Props = {
@@ -8,12 +8,28 @@ type Props = {
   backLabel?: string;
   accessory?: ReactNode;
   top?: ReactNode;
+  /** Pinned above the tab bar, outside the scroll area (a composer, for example). */
+  footer?: ReactNode;
   children: ReactNode;
 };
 
-export function Screen({ title, subtitle, back, backLabel, accessory, top, children }: Props): ReactNode {
+export function Screen({ title, subtitle, back, backLabel, accessory, top, footer, children }: Props): ReactNode {
   const [collapsed, setCollapsed] = useState(false);
   const shell = useRef<HTMLDivElement>(null);
+  const foot = useRef<HTMLDivElement>(null);
+  const hasFooter = footer !== undefined && footer !== null;
+
+  // The scroll area leaves room for the footer, whose height changes as it grows.
+  useEffect(() => {
+    const el = foot.current;
+    const root = shell.current;
+    if (!el || !root) return;
+    const sync = (): void => root.style.setProperty("--footer-h", `${el.offsetHeight}px`);
+    sync();
+    const ro = new ResizeObserver(sync);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [hasFooter]);
   const drag = useRef({ x: 0, active: false });
 
   const onScroll = (e: UIEvent<HTMLDivElement>): void => {
@@ -59,7 +75,7 @@ export function Screen({ title, subtitle, back, backLabel, accessory, top, child
         <span className="scr-bar-title">{title}</span>
         <span className="scr-accessory">{accessory}</span>
       </header>
-      <div className="scr-body" onScroll={onScroll}>
+      <div className={`scr-body ${hasFooter ? "has-footer" : ""}`} onScroll={onScroll}>
         {top ?? (
           <div className="scr-large">
             <h1 className="display">{title}</h1>
@@ -68,6 +84,7 @@ export function Screen({ title, subtitle, back, backLabel, accessory, top, child
         )}
         <div className="scr-content">{children}</div>
       </div>
+      {hasFooter && <div className="scr-footer" ref={foot}>{footer}</div>}
     </div>
   );
 }

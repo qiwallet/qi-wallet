@@ -2120,56 +2120,60 @@ button.tok:active {
   background: var(--bg-2);
   box-shadow: var(--edge);
 }
-.shield-text:focus,
-.mind-ask:focus-within {
+.shield-text:focus {
   box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--accent) 60%, transparent);
 }
 
-.mind-ask {
+.mind-thread {
+  display: grid;
+  gap: 14px;
+}
+.mind-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  min-width: 0;
+  animation: rise 0.4s var(--ease-out) both;
+}
+.mind-row.me {
+  justify-content: flex-end;
+}
+.mind-bubble {
+  min-width: 0;
+  max-width: 100%;
+  font-size: 15px;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+.mind-bubble.me {
+  max-width: 84%;
+  padding: 10px 14px;
+  border-radius: 20px 20px 6px 20px;
+  background: linear-gradient(160deg, color-mix(in srgb, var(--accent) 20%, var(--bg-3)), color-mix(in srgb, var(--accent) 8%, var(--bg-2)));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 26%, transparent), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  color: var(--text);
+  white-space: pre-wrap;
+}
+.mind-bubble.me.mono {
+  font-family: var(--f-mono);
+  font-size: 12.5px;
+}
+.mind-bubble.bot {
+  flex: 1;
   display: grid;
   gap: 10px;
-  padding: 14px;
-  border-radius: 22px;
+  padding: 12px 14px;
+  border-radius: 6px 20px 20px 20px;
   background: var(--surface);
   box-shadow: var(--edge);
 }
-.mind-ask textarea {
-  min-height: 66px;
-  padding: 0;
-  font-size: 15px;
-  background: none;
-}
-.mind-ask .row-actions > .btn {
-  flex: 0 0 auto;
-}
-.mind-ask .row-actions > .btn[type="submit"] {
-  margin-left: auto;
-}
-.mind-thread {
-  display: grid;
+.mind-bubble.mind-card {
   gap: 10px;
-}
-.mind-card {
-  display: grid;
-  gap: 10px;
-  padding: 16px;
-  border-radius: 22px;
+  padding: 14px;
   background:
     radial-gradient(90% 80% at 0% 0%, color-mix(in srgb, var(--tone, var(--faint)) 10%, transparent), transparent 60%),
     var(--surface);
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--tone, var(--faint)) 28%, transparent);
-  animation: rise 0.45s var(--ease-out) both;
-}
-.mind-card.v-quantum {
-  --tone: var(--accent);
-}
-.mind-q {
-  margin: 0;
-  overflow: hidden;
-  color: var(--faint);
-  font-size: 11.5px;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 .mind-head {
   display: flex;
@@ -2177,7 +2181,7 @@ button.tok:active {
   gap: 10px;
 }
 .mind-head b {
-  font-size: 16px;
+  font-size: 15.5px;
 }
 .mind-lines {
   display: grid;
@@ -2189,6 +2193,476 @@ button.tok:active {
 }
 .mind-lines li::marker {
   color: var(--tone, var(--faint));
+}
+
+.mind-orb {
+  flex: 0 0 auto;
+  display: grid;
+  place-items: center;
+  margin-top: 2px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 50% 38%, color-mix(in srgb, var(--accent) 16%, var(--bg-3)), var(--bg-2) 72%);
+  box-shadow: inset 0 0 0 1px var(--line);
+  color: var(--accent);
+  transition: box-shadow 0.3s ease;
+}
+.mind-orb svg {
+  width: 74%;
+  height: 74%;
+  overflow: visible;
+}
+.mind-orb .core {
+  fill: color-mix(in srgb, var(--accent) 88%, #fff);
+}
+.mind-orb ellipse {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.3;
+  opacity: 0.7;
+}
+.mind-orb .sat {
+  fill: currentColor;
+}
+.mind-orb .orbit,
+.mind-orb .core {
+  transform-box: view-box;
+  transform-origin: 50% 50%;
+}
+.mind-orb .orbit {
+  animation: orb-spin 14s linear infinite;
+}
+.mind-orb.on {
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 45%, transparent), 0 0 18px -4px var(--accent-glow);
+}
+.mind-orb.on .orbit {
+  animation-duration: 1.8s;
+}
+.mind-orb.on .core {
+  animation: orb-pulse 1.4s ease-in-out infinite;
+}
+@keyframes orb-spin { to { transform: rotate(360deg); } }
+@keyframes orb-pulse { 50% { transform: scale(0.8); opacity: 0.75; } }
+
+.mind-empty {
+  display: grid;
+  gap: 14px;
+}
+.mind-hero {
+  position: relative;
+  display: grid;
+  place-items: center;
+  padding: 18px 0 10px;
+}
+.mind-hero::before,
+.mind-hero::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 64px;
+  height: 64px;
+  margin: -54px 0 0 -32px;
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--accent) 30%, transparent);
+  animation: orb-ring 3.6s var(--ease-out) infinite;
+}
+.mind-hero::after {
+  animation-delay: 1.8s;
+}
+.mind-hero .mind-orb {
+  position: relative;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 40%, transparent), 0 0 60px -12px var(--accent-glow);
+}
+@keyframes orb-ring {
+  from { transform: scale(1); opacity: 0.9; }
+  to { transform: scale(2.3); opacity: 0; }
+}
+.mind-suggest {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.mind-suggest button {
+  min-height: 66px;
+  padding: 12px 14px;
+  border-radius: 18px;
+  background: var(--surface);
+  box-shadow: var(--edge);
+  color: var(--soft);
+  font-size: 13.5px;
+  line-height: 1.35;
+  text-align: left;
+  transition: transform 0.2s var(--ease-out), box-shadow 0.2s ease;
+}
+.mind-suggest button:hover {
+  box-shadow: var(--edge), inset 0 0 0 1px color-mix(in srgb, var(--accent) 35%, transparent);
+}
+.mind-suggest button:active,
+.mind-mine:active {
+  transform: scale(0.97);
+}
+.mind-mine {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: 18px;
+  background: var(--surface);
+  box-shadow: var(--edge);
+  color: var(--text);
+  font-size: 14px;
+  transition: transform 0.2s var(--ease-out);
+}
+.mind-mine svg {
+  color: var(--accent);
+}
+.mind-mine em {
+  margin-left: auto;
+  color: var(--faint);
+  font-size: 12px;
+  font-style: normal;
+}
+@media (max-width: 359px) {
+  .mind-suggest {
+    grid-template-columns: 1fr;
+  }
+}
+
+.mind-activity {
+  display: grid;
+  gap: 8px;
+}
+.mind-thinking {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  font-weight: 600;
+}
+.mind-thinking .shimmer {
+  background: linear-gradient(90deg, var(--muted) 0%, var(--muted) 30%, var(--text) 45%, var(--accent) 52%, var(--muted) 70%, var(--muted) 100%);
+  background-size: 240% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: mind-shimmer 1.9s linear infinite;
+}
+@keyframes mind-shimmer {
+  from { background-position: 120% 0; }
+  to { background-position: -120% 0; }
+}
+.mind-thinking .dots {
+  display: inline-flex;
+  gap: 3px;
+}
+.mind-thinking .dots i {
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: var(--accent);
+  animation: mind-dot 1.1s ease-in-out infinite;
+}
+.mind-thinking .dots i:nth-child(2) { animation-delay: 0.15s; }
+.mind-thinking .dots i:nth-child(3) { animation-delay: 0.3s; }
+@keyframes mind-dot {
+  0%, 80%, 100% { opacity: 0.25; transform: translate3d(0, 0, 0); }
+  40% { opacity: 1; transform: translate3d(0, -3px, 0); }
+}
+.mind-thought {
+  margin: 0;
+  color: var(--muted);
+  font-size: 13px;
+  font-style: italic;
+  line-height: 1.45;
+  animation: in-fade 0.4s ease both;
+}
+.mind-searches {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.mind-searches li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  padding: 7px 10px;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--bg-3) 80%, transparent);
+  box-shadow: inset 0 0 0 1px var(--line);
+  font-size: 12px;
+  animation: rise 0.35s var(--ease-out) both;
+}
+.mind-searches li.now {
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 42%, transparent);
+}
+.mind-searches .ico,
+.mind-searches .ok {
+  display: grid;
+  color: var(--accent);
+}
+.mind-searches .ico svg {
+  width: 15px;
+  height: 15px;
+}
+.mind-searches .ok svg {
+  width: 14px;
+  height: 14px;
+}
+.mind-searches .q {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--soft);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.mind-trace {
+  justify-self: start;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 8px 4px 10px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--bg-3) 80%, transparent);
+  box-shadow: inset 0 0 0 1px var(--line);
+  color: var(--muted);
+  font-size: 12px;
+}
+.mind-trace.static {
+  padding-right: 10px;
+}
+.mind-trace svg {
+  width: 14px;
+  height: 14px;
+  transition: transform 0.25s var(--ease-out);
+}
+.mind-activity.open .mind-trace svg {
+  transform: rotate(90deg);
+}
+.mind-trace-body {
+  display: grid;
+  gap: 8px;
+  padding-left: 10px;
+  border-left: 2px solid var(--line);
+  animation: in-fade 0.3s ease both;
+}
+
+.mind-rich {
+  display: grid;
+  gap: 10px;
+  color: var(--text);
+  font-size: 15px;
+  line-height: 1.6;
+}
+.mind-rich p,
+.mind-rich ul,
+.mind-rich ol {
+  margin: 0;
+}
+.mind-rich ul,
+.mind-rich ol {
+  display: grid;
+  gap: 6px;
+  padding-left: 20px;
+}
+.mind-rich li::marker {
+  color: var(--accent);
+}
+.mind-rich strong {
+  color: #fff;
+  font-weight: 700;
+}
+.mind-rich code {
+  padding: 1px 6px;
+  border-radius: 6px;
+  background: var(--bg-3);
+  box-shadow: inset 0 0 0 1px var(--line);
+  font: 12.5px var(--f-mono);
+}
+.mind-rich a {
+  color: var(--accent);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.mind-rich a.mind-cite {
+  display: inline-grid;
+  place-items: center;
+  min-width: 18px;
+  height: 18px;
+  margin: 0 2px;
+  padding: 0 4px;
+  border-radius: 6px;
+  background: var(--accent-soft);
+  font: 600 11px var(--f-mono);
+  text-decoration: none;
+  vertical-align: 2px;
+}
+.mind-rich.typing > p:last-child::after,
+.mind-rich.typing > :is(ul, ol):last-child > li:last-child::after {
+  content: "";
+  display: inline-block;
+  width: 7px;
+  height: 1.05em;
+  margin-left: 3px;
+  border-radius: 2px;
+  vertical-align: -2px;
+  background: var(--accent);
+  box-shadow: 0 0 10px var(--accent-glow);
+  animation: mind-caret 0.9s steps(2) infinite;
+}
+@keyframes mind-caret { 50% { opacity: 0; } }
+.mind-sources {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.mind-sources span {
+  margin-right: 2px;
+  color: var(--faint);
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.mind-sources a {
+  display: grid;
+  place-items: center;
+  min-width: 24px;
+  height: 24px;
+  padding: 0 6px;
+  border-radius: 8px;
+  background: var(--bg-3);
+  box-shadow: inset 0 0 0 1px var(--line);
+  color: var(--soft);
+  font: 600 11.5px var(--f-mono);
+  animation: rise 0.3s var(--ease-out) both;
+}
+.mind-sources a:hover {
+  color: var(--accent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 45%, transparent);
+}
+.mind-tools {
+  display: flex;
+  gap: 4px;
+  margin: -4px 0 -4px -6px;
+}
+.mind-tools button {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 28px;
+  padding: 0 8px;
+  border-radius: 10px;
+  color: var(--faint);
+  font-size: 12px;
+}
+.mind-tools button:hover {
+  background: var(--bg-3);
+  color: var(--text);
+}
+.mind-tools svg {
+  width: 15px;
+  height: 15px;
+}
+.mind-fail {
+  display: grid;
+  justify-items: start;
+  gap: 8px;
+}
+.mind-fail p,
+.mind-muted {
+  margin: 0;
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.mind-composer {
+  display: flex;
+  align-items: flex-end;
+  gap: 6px;
+  padding: 6px;
+  border-radius: 24px;
+  background: color-mix(in srgb, var(--bg-2) 88%, transparent);
+  -webkit-backdrop-filter: blur(18px) saturate(1.3);
+  backdrop-filter: blur(18px) saturate(1.3);
+  box-shadow: var(--edge), 0 18px 36px -16px rgba(0, 0, 0, 0.85);
+  transition: box-shadow 0.2s ease;
+}
+.mind-composer:focus-within {
+  box-shadow: var(--edge), inset 0 0 0 1.5px color-mix(in srgb, var(--accent) 55%, transparent), 0 18px 36px -16px rgba(0, 0, 0, 0.85);
+}
+.mind-composer textarea {
+  flex: 1;
+  min-width: 0;
+  min-height: 40px;
+  max-height: 132px;
+  padding: 10px 4px;
+  border: 0;
+  outline: 0;
+  resize: none;
+  background: none;
+  color: var(--text);
+  font: 15px/1.35 var(--f-body);
+}
+.mind-composer textarea::placeholder {
+  color: var(--faint);
+}
+.mind-tool,
+.mind-send {
+  flex: 0 0 40px;
+  height: 40px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+}
+.mind-tool {
+  color: var(--muted);
+}
+.mind-tool:active {
+  background: var(--bg-3);
+}
+.mind-send {
+  background: var(--accent);
+  color: var(--on-accent);
+  box-shadow: 0 6px 18px -6px var(--accent-glow), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+  transition: transform 0.2s var(--ease-spring), background 0.2s ease;
+}
+.mind-send:disabled {
+  background: var(--graphite);
+  box-shadow: none;
+  color: var(--faint);
+}
+.mind-send:not(:disabled):active {
+  transform: scale(0.9);
+}
+.mind-send.stop {
+  background: var(--text);
+}
+.mind-send.stop i {
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+  background: var(--bg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mind-orb .orbit,
+  .mind-orb.on .core,
+  .mind-hero::before,
+  .mind-hero::after,
+  .mind-thinking .dots i,
+  .mind-rich.typing > p:last-child::after,
+  .mind-rich.typing > :is(ul, ol):last-child > li:last-child::after {
+    animation: none;
+  }
+  .mind-thinking .shimmer {
+    animation: none;
+    background: none;
+    color: var(--text);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
