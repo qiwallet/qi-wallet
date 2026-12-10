@@ -1,30 +1,35 @@
 # Self-review: phase 1 contracts
 
 Internal security review written under the Security (red team) hat on 2026-12-08 and extended on
-2026-12-09 with the Quantum Vault (see its own section below). It is not an audit. An external
-audit is required before any mainnet deployment.
+2026-12-09 with the Quantum Vault (see its own section below). The Quantum Vault also has a
+dedicated internal audit (two-reviewer manual review, security patch check, reproduction tests):
+[`reviews/2026-12-09-quantum-vault.md`](reviews/2026-12-09-quantum-vault.md). Neither is an
+external audit, which is required before any mainnet deployment.
 
 ## Scope and build
 
 | Item | Value |
 |---|---|
 | Contracts | `HybridPQValidator`, `PolicyGuard`, `RecoveryEscapeHatch`, `SafeSwap`, `VerifiedRegistry`, `AlgorithmRegistry`, `QuantumVault`, libraries `CalldataReader`, `TypedDataClassifier`, `Lamport`, interfaces `IPQVerifier`, `IVenueAdapter` |
-| Commit | none: git is deliberately not initialised yet |
+| Commit | this review predates the repository; the Quantum Vault report names commit `03576fa` |
 | Compiler | Solidity 0.8.39, optimizer 200 runs, `via_ir` off, EVM target Cancun |
 | Toolchain | forge 1.8.3 |
 | Dependencies | `@openzeppelin/contracts` 5.7.0 (npm, exact pin, lockfile in this folder); `forge-std` 1.17.0 vendored in `lib/` from the release archive (sha256 `f104cf27931254c647377aa46e308189a694dbd207f9af2e891c2547e8c03300`) |
 | Runtime sizes | validator 18,888 B, policy hook 14,902 B, swap 7,588 B, escape hatch 6,142 B, Quantum Vault 4,816 B, registries 3,022 B and 2,373 B: all under the 24,576 B limit |
 
-Notes on versions: 0.8.39 is the 0.8 release with the fewest known compiler bugs; the one listed
-(`ABIDecodeStaticArrayMemoryAliasing`) affects only ABI coder v1, which is not used. The npm
+Notes on versions: 0.8.39 is the newest 0.8 release. Its two listed compiler bugs are
+`ABIDecodeStaticArrayMemoryAliasing` (ABI coder v1 only, not used) and
+`UnusedStoreEliminatorStaleOverlap` (low, disclosed after this review was first written, fixed only
+in the unreleased 0.9.1); the Quantum Vault audit explains why the second is not triggered there
+(finding I-9), and the account modules must be checked the same way before they are deployed. The npm
 `latest` tag of the library still points at 5.6.1; 5.7.0 is the newest final release on the
 project's release page (2026-07-29) and is pinned exactly.
 
 ## Results
 
-- 247 tests, all passing: 47 validator, 19 ERC-1271 policy, 40 policy hook, 25 swap, 12 escape
+- 255 tests, all passing: 47 validator, 19 ERC-1271 policy, 40 policy hook, 25 swap, 12 escape
   hatch, 10 registry, 6 library, 23 end-to-end attack tests, 57 Quantum Vault (37 unit, 15 attack,
-  5 fuzz), 5 Quantum Vault vector tests, and 3 invariant suites (strict mode and escape hatch with
+  5 fuzz), 5 Quantum Vault vector tests, 8 Quantum Vault review reproductions, and 3 invariant suites (strict mode and escape hatch with
   3 invariants each, Quantum Vault with 5).
 - Fuzz: 256 runs per fuzz test. Invariants: 64 runs at depth 48 (3,072 calls per suite).
 
@@ -238,7 +243,9 @@ framework, and the tests rerun against it:
 Standalone contract `src/quantum/QuantumVault.sol` with the library `src/quantum/Lamport.sol`. It
 mirrors the December 2026 approach of pairing a hash-based one-time signature with an ordinary
 ECDSA signature, so funds stay safe as long as either key holds. Users opt in by moving ETH into a
-vault. No owner, no admin, no upgrade, no fees.
+vault. No owner, no admin, no upgrade, no fees. Findings of the internal audit (0 critical, 0
+high, 2 medium, 5 low, 9 informational) are in
+[`reviews/2026-12-09-quantum-vault.md`](reviews/2026-12-09-quantum-vault.md).
 
 ### Scheme
 
@@ -327,7 +334,9 @@ arbitrary-send-eth (destinations chosen by the owner). Included in the table abo
   vault owned by a fresh wallet.
 - The sequencer can filter transactions; a cancel that is not included before the exit matures
   does not protect the funds. No safety path relies on forced inclusion.
-- ETH only. Not audited. The Lamport verifier is code written in this repository and needs review
+- A signed spend that reverts leaves its key current, and every rescue needs gas from the owner's
+  wallet (review findings M-1 and M-2). Both need the next vault version.
+- ETH only. No external audit. The Lamport verifier is code written in this repository and needs review
   by a cryptographer before it holds user funds (rules section 3).
 
 ## Not done yet
@@ -336,8 +345,8 @@ arbitrary-send-eth (destinations chosen by the owner). Included in the table abo
 - Tests against the chosen account framework and a real EntryPoint, on a fork or the testnet.
 - Gas benchmarks on chain 4663 for passkey and post-quantum validation.
 - Session-key executor (phase 2) and an oracle-based USD cap.
-- Deploy scripts for the account modules and verified source publication.
-  `script/DeployQuantumVault.s.sol` exists and was only simulated locally; nothing is deployed.
+- Deploy scripts for the account modules. The Quantum Vault is deployed on testnet 46630 only,
+  with source verified on the testnet explorer (`config/contracts/46630.json`).
 - Cryptographer review of `Lamport.sol` and testnet gas measurements for the Quantum Vault.
 - Confirmation of the chain's EVM version before targeting anything newer than Cancun, and of its
   contract size limit (every contract here is under 24 KB).

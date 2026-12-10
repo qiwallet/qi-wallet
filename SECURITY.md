@@ -7,8 +7,11 @@ time to look.
 
 Read this first. It is the honest state of the project today.
 
-- **The contracts are not audited.** No external audit has been done. `contracts/AUDIT.md` is an
-  internal self-review against our threat model; it is not an audit.
+- **No external audit yet.** The Quantum Vault (`QuantumVault.sol`, `Lamport.sol`, commit `03576fa`)
+  has an internal audit: a manual review by two reviewers and a security patch check,
+  `contracts/reviews/2026-12-09-quantum-vault.md`. It lists 2 medium findings that the next vault
+  version fixes. `contracts/AUDIT.md` is an internal self-review of the account modules against our
+  threat model. Neither replaces an external audit by an independent firm.
 - **The Quantum Vault is on testnet only.** It is deployed on testnet 46630 at
   `0x0b3e713f00Ef4c75dc87e7abD6a8Ac2D0DfcFb76`, with source verified on the testnet explorer. No
   Quantum Vault is deployed on mainnet (chain 4663), and the app runs Quantum Transfer in rehearsal

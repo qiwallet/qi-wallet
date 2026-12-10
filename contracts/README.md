@@ -12,8 +12,11 @@ one-time key.
 
 ## Status
 
-Phase 1, development only. **Not audited. Not deployed on mainnet.** `AUDIT.md` is an internal
-self-review, not an audit.
+Phase 1, development only. **No external audit. Not deployed on mainnet.** `AUDIT.md` is an
+internal self-review of the account modules. The Quantum Vault has an internal audit (manual review
+and security patch check, commit `03576fa`) in
+[`reviews/2026-12-09-quantum-vault.md`](reviews/2026-12-09-quantum-vault.md), with reproduction
+tests in `test/QuantumVaultReview.t.sol`.
 
 | Contract | Where it runs |
 |---|---|
@@ -172,7 +175,7 @@ Honest limits:
 - The one-time key is as strong as the preimage resistance of keccak256 (about 2^128 work for a
   quantum search). The wallet signature and the outer transaction are still ECDSA, and the chain's
   sequencer can filter transactions.
-- ETH only. Not audited, and the verifier has not been reviewed by a cryptographer.
+- ETH only. No external audit, and the verifier has not been reviewed by a cryptographer.
 
 ## Timelocks
 
