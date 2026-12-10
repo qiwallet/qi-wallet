@@ -6,6 +6,7 @@ import { fmtEth, fmtNum, fmtUnits, money, safeBig, shortAddr } from "../lib/form
 import { history } from "../lib/history";
 import { ALLOCATION, campaignStore, qiw } from "../lib/rewards";
 import { seedStore } from "../lib/keystore";
+import { useEthPrice, usd } from "../lib/ethPrice";
 import { balancesFailed, refreshBalances } from "../lib/session";
 import { accountStore, balancesStore, market, ownRadarStore, setSetting, settings } from "../lib/state";
 import { useStore } from "../lib/store";
@@ -28,6 +29,18 @@ import { Chip, Empty, Section, Skeleton, Spinner, Switch, TokenLogo } from "./ui
 type SheetName = "receive" | "swap" | "eth" | null;
 
 const HIDDEN = "••••••";
+
+/** Live ETH/USD; the reading also prices the balances below. */
+function EthLive(): ReactNode {
+  const { price, move } = useEthPrice();
+  return (
+    <span className={`w-eth ${move ?? ""}`} role="status" aria-label={price === null ? "ETH price loading" : `ETH price ${usd(price)}`}>
+      <i className="live-dot" aria-hidden="true" />
+      <small>ETH</small>
+      <b className="mono">{price === null ? <Skeleton w={64} h={12} r={4} /> : usd(price)}</b>
+    </span>
+  );
+}
 
 export function WalletScreen(): ReactNode {
   const account = useStore(accountStore);
@@ -95,11 +108,14 @@ export function WalletScreen(): ReactNode {
         <i className="balance-lattice" aria-hidden="true" />
         <div className="balance-head">
           <span className="balance-label">Total value</span>
-          {account && (
-            <button className="icon-btn sm" onClick={() => setSetting("hideBalances", !hideBalances)} aria-label={hideBalances ? "Show balances" : "Hide balances"} aria-pressed={hideBalances}>
-              {hideBalances ? Icon.eyeOff : Icon.eye}
-            </button>
-          )}
+          <span className="balance-tools">
+            <EthLive />
+            {account && (
+              <button className="icon-btn sm" onClick={() => setSetting("hideBalances", !hideBalances)} aria-label={hideBalances ? "Show balances" : "Hide balances"} aria-pressed={hideBalances}>
+                {hideBalances ? Icon.eyeOff : Icon.eye}
+              </button>
+            )}
+          </span>
         </div>
         {account ? (
           <>

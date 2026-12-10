@@ -3,7 +3,6 @@ import { gsap, SplitText, flyInChars, reducedMotion, scrollToTarget, DESKTOP } f
 import { launchApp } from "../lib/launch";
 import { Phone } from "../components/Phone";
 import { QubitButton } from "../components/QubitButton";
-import { EthTicker } from "./EthPrice";
 
 export function Hero(): ReactNode {
   const root = useRef<HTMLElement>(null);
@@ -18,7 +17,7 @@ export function Hero(): ReactNode {
         const intro = gsap.timeline({ defaults: { ease: "expo.out" } });
         intro
           .add(flyInChars(split.chars, { delay: 0.15 }), 0)
-          .from(".hero-lead, .hero-cta > *, .hero-ticker", { y: 40, opacity: 0, duration: 1.2, stagger: 0.08, clearProps: "transform" }, 0.9)
+          .from(".hero-lead, .hero-cta > *", { y: 40, opacity: 0, duration: 1.2, stagger: 0.08, clearProps: "transform" }, 0.9)
           .from(".hero-visual .phone-stage", { y: 260, rotateX: 40, opacity: 0, duration: 1.8 }, 0.35)
           .from(".float-card", { scale: 0.4, opacity: 0, duration: 1.1, stagger: 0.12, ease: "back.out(1.8)" }, 1.1)
           .from(".hero-mega", { scale: 0.7, opacity: 0, duration: 2.2 }, 0);
@@ -33,7 +32,7 @@ export function Hero(): ReactNode {
           });
           tl.to(".hero-mega", { yPercent: -18, scale: 1.25, opacity: 0.5, ease: "none" }, 0)
             .to(split.chars, { y: () => gsap.utils.random(-420, 120), x: () => gsap.utils.random(-260, 260), rotation: () => gsap.utils.random(-90, 90), opacity: 0, stagger: { each: 0.004, from: "edges" }, ease: "power2.in" }, 0.05)
-            .to(".hero-lead, .hero-cta, .hero-ticker", { y: -80, opacity: 0, ease: "power1.in" }, 0)
+            .to(".hero-lead, .hero-cta", { y: -80, opacity: 0, ease: "power1.in" }, 0)
             .to(".hero-visual", { y: -40, scale: 1.06, ease: "power1.inOut" }, 0)
             .to(".hero-visual .phone", { rotateY: 160, rotateX: 4, ease: "power1.inOut" }, 0)
             .to(".float-card", { z: 400, opacity: 0, stagger: 0.05, ease: "power2.in" }, 0.05)
@@ -84,9 +83,6 @@ export function Hero(): ReactNode {
           <div className="hero-cta">
             <QubitButton href="/app" onClick={(e) => launchApp(e.currentTarget, "/app")}>Open Qi Wallet</QubitButton>
             <QubitButton variant="glass" onClick={() => scrollToTarget("#tech")}>See the technology</QubitButton>
-          </div>
-          <div className="hero-ticker">
-            <EthTicker />
           </div>
         </div>
         <div className="hero-visual">
