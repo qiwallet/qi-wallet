@@ -382,6 +382,66 @@ Response:
   `spender`, `amount`); reason params carry what the reason names (`recipient`, `imitates`,
   `maturesAt`, `expected`, `got`, `label`).
 
+## POST /api/rpc/:chainId
+
+A narrow JSON-RPC proxy for the Qi Wallet app and extension, so a browser never talks to a public RPC
+endpoint directly. Chains: `4663` and testnet `46630`. One request per call; a JSON array (batch)
+answers 400.
+
+Request: `{ "jsonrpc": "2.0", "id": 1, "method": "eth_getBalance", "params": ["0x...", "latest"] }`.
+The answer is the upstream JSON-RPC answer with the client's `id`; a node error (for example a
+reverted `eth_call`) passes through unchanged.
+
+| Rule | Detail |
+|---|---|
+| Methods | reads (`eth_blockNumber`, `eth_call`, `eth_estimateGas`, `eth_feeHistory`, `eth_gasPrice`, `eth_getBalance`, `eth_getBlockByHash`, `eth_getBlockByNumber`, `eth_getCode`, `eth_getLogs`, `eth_getStorageAt`, `eth_getTransactionByHash`, `eth_getTransactionCount`, `eth_getTransactionReceipt`, `eth_maxPriorityFeePerGas`) and `eth_sendRawTransaction`; `eth_chainId` and `net_version` are answered by the API. Anything else: error `-32601`. |
+| `eth_getLogs` | a `blockHash`, or a numeric `fromBlock` and `toBlock` at most 5000 blocks apart; otherwise `-32602` |
+| Upstreams | 4663: `RPC_URL_4663` then `LOGS_RPC_URLS_4663`; 46630: `RPC_URL_46630`. Each endpoint's chain id is checked before first use; an endpoint that fails or answers for another chain is skipped for a minute. |
+| Errors | unknown chain 404 `-32601`; malformed body 400 `-32600`; no endpoint reachable 502 `-32603` |
+| Privacy | the API logs only the route, status and duration, never the body (addresses, calldata, signed transactions) |
+
+## Qi Mind
+
+Added 2026-12-10. Chat with Qi Mind. The model endpoint, key, model and search tools come from the
+environment (`MIND_API_URL`, `MIND_API_KEY`, `MIND_MODEL`, `MIND_TOOLS`); without the first three
+the chat route is not registered.
+
+### GET /api/mind
+
+`{ "chat": true }` when chat is on, `{ "chat": false }` otherwise.
+
+### POST /api/mind/chat
+
+Request: `{ "messages": [{ "role": "user" | "assistant", "text": "..." }] }`, oldest first, at most 24
+turns of 8000 characters; the last turn is the question (`user`, at most 2000 characters). The API
+sends the latest turns that fit 16,000 characters (at most 12), after the standing brief and a
+context block from its own index: the time, the ETH price, the top launchpad tokens by market cap,
+the biggest 1h movers, and a Quantum Check summary for up to two addresses in the question.
+
+Response: `text/event-stream`. Each `data:` line is one JSON event; `: ping` comments keep the
+connection open every 15 s.
+
+| Event | Meaning |
+|---|---|
+| `{ "type": "think" }` | The model finished a reasoning step. Its text never leaves the server. |
+| `{ "type": "search", "source": "social" \| "web", "query": "..." }` | A search the model ran, query cut to 120 characters |
+| `{ "type": "text", "delta": "..." }` | Answer text, in order |
+| `{ "type": "source", "url": "https://..." }` | A cited source, https only, deduplicated, at most 12 |
+| `{ "type": "done" }` | The answer is complete |
+| `{ "type": "error", "code": "error_upstream_unavailable" }` | No answer could be produced |
+
+When the model endpoint refuses a request (HTTP 403 from its safety filter), the stream carries the
+standard refusal for internal details as text, in Indonesian when the question reads Indonesian and
+in English otherwise, then `done`.
+
+| Rule | Detail |
+|---|---|
+| Limits | `MIND_RATE_LIMIT_PER_MINUTE` (6) per client, `MIND_DAILY_PER_CLIENT` (60) per client per UTC day: 429 `error_rate_limited`; at most 8 answers at once: 429 |
+| Spend cap | `MIND_DAILY_BUDGET_USD` (15) across all clients per UTC day, from the cost the endpoint reports; past it 503 `error_upstream_unavailable` until 00:00 UTC |
+| Errors | malformed body, a last turn that is not a question, or a question over 2000 characters: 400 `error_invalid_request` |
+| Timeout | 120 s per answer; a client that disconnects cancels the upstream request |
+| Privacy | the API never logs or stores the conversation; its log line holds the route, the number of searches and the cost. Upstream requests set `store: false`. |
+
 ## GET /api/price/eth
 
 Added 2026-12-09. Live ETH price in USD from the deepest WETH/USDG pool on chain 4663, refreshed
@@ -551,6 +611,8 @@ token and decode limits come from the environment; the others are `DEFAULT_FEATU
 | `GET /api/radar/:address` | 30 (`RADAR_RATE_LIMIT_PER_MINUTE`) |
 | `GET /api/token/:address` | 30 (`RADAR_RATE_LIMIT_PER_MINUTE`) |
 | `POST /api/decode` | 120 (`DECODE_RATE_LIMIT_PER_MINUTE`) |
+| `POST /api/rpc/:chainId` | 300 (`RPC_PROXY_RATE_LIMIT_PER_MINUTE`) |
+| `POST /api/mind/chat` | 6 (`MIND_RATE_LIMIT_PER_MINUTE`), plus 60 per UTC day (`MIND_DAILY_PER_CLIENT`) |
 | `GET /api/launchpad/tokens`, `/token/:address`, `/token/:address/candles` | 120 |
 | `GET /api/launchpad/logo/:address` | 600 |
 | `GET /api/launchpad/quote` | 60 |

@@ -12,6 +12,8 @@ import { TtlCache } from "./cache";
 import { registerCampaignRoutes } from "./campaign/routes";
 import { registerFeatureRoutes } from "./feature-routes";
 import { registerLaunchpadRoutes } from "./launchpad/routes";
+import { registerMindRoutes, type MindOptions } from "./mind/routes";
+import { registerRpcProxy, type RpcProxyOptions } from "./rpc-proxy";
 import { ADDRESS, ApiFailure, apiError, DEFAULT_FEATURE_LIMITS, limited, type FeatureRateLimits } from "./routing";
 import type { Services } from "./services";
 
@@ -27,6 +29,10 @@ export interface AppOptions {
   campaignAdminToken?: string | null;
   /** Public host name; requests for www.<host> or a *.up.railway.app address redirect to it. */
   canonicalHost?: string | null;
+  /** Wallet JSON-RPC proxy at POST /api/rpc/:chainId; off when unset. */
+  rpcProxy?: RpcProxyOptions;
+  /** Qi Mind chat at POST /api/mind/chat; off when unset. */
+  mind?: MindOptions | null;
 }
 
 const AddressParams = z.object({ address: z.string().regex(ADDRESS) });
@@ -199,10 +205,13 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
     return evaluateRequest(body.data as FirewallRequest);
   });
 
+  if (options.rpcProxy) registerRpcProxy(app, options.rpcProxy);
+
   const featureLimits: FeatureRateLimits = { ...DEFAULT_FEATURE_LIMITS, ...options.featureRateLimits };
   registerLaunchpadRoutes(app, options.services.launchpad, featureLimits);
   registerFeatureRoutes(app, options.services, featureLimits);
   registerCampaignRoutes(app, options.services.campaign, featureLimits, options.campaignAdminToken ?? null);
+  registerMindRoutes(app, options.mind ?? null, options.services);
 
   const webDist = options.webDist;
   const hasWeb = webDist !== null && existsSync(join(webDist, "index.html"));

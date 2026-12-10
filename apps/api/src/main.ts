@@ -22,6 +22,8 @@ const app = await buildApp({
   logger,
   campaignAdminToken: config.campaignAdminToken,
   canonicalHost: config.canonicalHost,
+  rpcProxy: config.rpcProxy,
+  mind: config.mind,
 });
 
 const shutdown = (signal: string): void => {

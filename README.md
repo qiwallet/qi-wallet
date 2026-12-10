@@ -62,8 +62,9 @@ hashes, so a derived wallet key alone cannot spend. The one wallet-only path, th
 waits 7 days in public and a one-time signature can cancel it. The Qi account is designed to be
 post-quantum ready: it can switch to ML-DSA signatures behind a timelock without moving funds.
 
-**Extra: Qi Mind and privacy.** Qi Mind, our own AI, explains what Quantum Shield, Quantum Check and
-Quantum Radar found. It can read; it cannot sign or change a rule. Private from us: the API never
+**Extra: Qi Mind and privacy.** Qi Mind, our own AI, answers questions about Qi Wallet and the market
+and explains what Quantum Shield, Quantum Check and Quantum Radar found. It can read; it cannot sign or
+change a rule. Private from us: the API never
 stores or logs an address you check, and Quantum Radar needs no connection and no signature. Not
 private from the chain: anything you sign on chain 4663 is public.
 
@@ -161,6 +162,8 @@ shell or your deployment platform, never in the repository. The ones you will re
 | `QUANTUM_VAULT_ADDRESS` | Quantum Vault address; unset until a vault is live |
 | `CAMPAIGN_ADMIN_TOKEN` | Opens the campaign payout export; unset keeps it closed |
 | `CANONICAL_HOST` | Public host name (`qiwallet.tech`); www and the platform address redirect to it with a 301 |
+| `MIND_API_URL`, `MIND_API_KEY`, `MIND_MODEL`, `MIND_TOOLS` | Qi Mind chat: model endpoint, key, model and search tools; chat is off unless the first three are set |
+| `MIND_RATE_LIMIT_PER_MINUTE`, `MIND_DAILY_PER_CLIENT`, `MIND_DAILY_BUDGET_USD` | Qi Mind limits per client and the daily spend cap (defaults 6, 60 and 15) |
 
 To load a local file, use Node's flag: `node --env-file=.env apps/api/dist/server.mjs`.
 
