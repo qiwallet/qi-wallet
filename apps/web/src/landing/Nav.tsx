@@ -2,7 +2,6 @@ import { useEffect, useRef, type ReactNode } from "react";
 import { scrollToTarget } from "../lib/motion";
 import { launchApp } from "../lib/launch";
 import { navigate } from "../lib/router";
-import { EthPrice } from "./EthPrice";
 
 const LINKS: [string, string][] = [
   ["Features", "#app"],
@@ -73,7 +72,6 @@ export function Nav(): ReactNode {
           ))}
         </nav>
         <div className="nav-actions">
-          <EthPrice />
           <a className="nav-social" href={X_URL} target="_blank" rel="noopener noreferrer" aria-label="Qi Wallet on X">
             <XGlyph />
           </a>
