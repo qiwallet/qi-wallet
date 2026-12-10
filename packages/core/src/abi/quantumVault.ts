@@ -44,6 +44,58 @@ export const QUANTUM_VAULT_ABI = [
   },
   {
     type: "function",
+    name: "EXIT_EXECUTABLE",
+    inputs: [],
+    outputs: [
+      {
+        name: "",
+        type: "uint8",
+        internalType: "uint8"
+      }
+    ],
+    stateMutability: "view"
+  },
+  {
+    type: "function",
+    name: "EXIT_EXPIRED",
+    inputs: [],
+    outputs: [
+      {
+        name: "",
+        type: "uint8",
+        internalType: "uint8"
+      }
+    ],
+    stateMutability: "view"
+  },
+  {
+    type: "function",
+    name: "EXIT_NONE",
+    inputs: [],
+    outputs: [
+      {
+        name: "",
+        type: "uint8",
+        internalType: "uint8"
+      }
+    ],
+    stateMutability: "view"
+  },
+  {
+    type: "function",
+    name: "EXIT_WAITING",
+    inputs: [],
+    outputs: [
+      {
+        name: "",
+        type: "uint8",
+        internalType: "uint8"
+      }
+    ],
+    stateMutability: "view"
+  },
+  {
+    type: "function",
     name: "EXIT_WINDOW",
     inputs: [],
     outputs: [
@@ -51,6 +103,32 @@ export const QUANTUM_VAULT_ABI = [
         name: "",
         type: "uint256",
         internalType: "uint256"
+      }
+    ],
+    stateMutability: "view"
+  },
+  {
+    type: "function",
+    name: "EXPIRED",
+    inputs: [],
+    outputs: [
+      {
+        name: "",
+        type: "uint8",
+        internalType: "uint8"
+      }
+    ],
+    stateMutability: "view"
+  },
+  {
+    type: "function",
+    name: "INSUFFICIENT_BALANCE",
+    inputs: [],
+    outputs: [
+      {
+        name: "",
+        type: "uint8",
+        internalType: "uint8"
       }
     ],
     stateMutability: "view"
@@ -109,6 +187,97 @@ export const QUANTUM_VAULT_ABI = [
   },
   {
     type: "function",
+    name: "NO_EXIT",
+    inputs: [],
+    outputs: [
+      {
+        name: "",
+        type: "uint8",
+        internalType: "uint8"
+      }
+    ],
+    stateMutability: "view"
+  },
+  {
+    type: "function",
+    name: "NO_RECEIVER",
+    inputs: [],
+    outputs: [
+      {
+        name: "",
+        type: "uint8",
+        internalType: "uint8"
+      }
+    ],
+    stateMutability: "view"
+  },
+  {
+    type: "function",
+    name: "PAYOUT_FAILED",
+    inputs: [],
+    outputs: [
+      {
+        name: "",
+        type: "uint8",
+        internalType: "uint8"
+      }
+    ],
+    stateMutability: "view"
+  },
+  {
+    type: "function",
+    name: "QUANTUM_SEND_TYPEHASH",
+    inputs: [],
+    outputs: [
+      {
+        name: "",
+        type: "bytes32",
+        internalType: "bytes32"
+      }
+    ],
+    stateMutability: "view"
+  },
+  {
+    type: "function",
+    name: "RECEIVER_CAP",
+    inputs: [],
+    outputs: [
+      {
+        name: "",
+        type: "uint8",
+        internalType: "uint8"
+      }
+    ],
+    stateMutability: "view"
+  },
+  {
+    type: "function",
+    name: "RECEIVER_EXITING",
+    inputs: [],
+    outputs: [
+      {
+        name: "",
+        type: "uint8",
+        internalType: "uint8"
+      }
+    ],
+    stateMutability: "view"
+  },
+  {
+    type: "function",
+    name: "ROTATE",
+    inputs: [],
+    outputs: [
+      {
+        name: "",
+        type: "uint8",
+        internalType: "uint8"
+      }
+    ],
+    stateMutability: "view"
+  },
+  {
+    type: "function",
     name: "TRANSFER_TO_VAULT",
     inputs: [],
     outputs: [
@@ -155,10 +324,72 @@ export const QUANTUM_VAULT_ABI = [
   },
   {
     type: "function",
+    name: "eip712Domain",
+    inputs: [],
+    outputs: [
+      {
+        name: "fields",
+        type: "bytes1",
+        internalType: "bytes1"
+      },
+      {
+        name: "name",
+        type: "string",
+        internalType: "string"
+      },
+      {
+        name: "version",
+        type: "string",
+        internalType: "string"
+      },
+      {
+        name: "chainId",
+        type: "uint256",
+        internalType: "uint256"
+      },
+      {
+        name: "verifyingContract",
+        type: "address",
+        internalType: "address"
+      },
+      {
+        name: "salt",
+        type: "bytes32",
+        internalType: "bytes32"
+      },
+      {
+        name: "extensions",
+        type: "uint256[]",
+        internalType: "uint256[]"
+      }
+    ],
+    stateMutability: "view"
+  },
+  {
+    type: "function",
     name: "executeClassicalExit",
     inputs: [],
     outputs: [],
     stateMutability: "nonpayable"
+  },
+  {
+    type: "function",
+    name: "exitState",
+    inputs: [
+      {
+        name: "owner",
+        type: "address",
+        internalType: "address"
+      }
+    ],
+    outputs: [
+      {
+        name: "",
+        type: "uint8",
+        internalType: "uint8"
+      }
+    ],
+    stateMutability: "view"
   },
   {
     type: "function",
@@ -248,6 +479,50 @@ export const QUANTUM_VAULT_ABI = [
   },
   {
     type: "function",
+    name: "previewSend",
+    inputs: [
+      {
+        name: "owner",
+        type: "address",
+        internalType: "address"
+      },
+      {
+        name: "action",
+        type: "uint8",
+        internalType: "uint8"
+      },
+      {
+        name: "to",
+        type: "address",
+        internalType: "address"
+      },
+      {
+        name: "amount",
+        type: "uint256",
+        internalType: "uint256"
+      },
+      {
+        name: "nextCommitment",
+        type: "bytes32",
+        internalType: "bytes32"
+      },
+      {
+        name: "expiry",
+        type: "uint64",
+        internalType: "uint64"
+      }
+    ],
+    outputs: [
+      {
+        name: "reason",
+        type: "uint8",
+        internalType: "uint8"
+      }
+    ],
+    stateMutability: "view"
+  },
+  {
+    type: "function",
     name: "quantumSend",
     inputs: [
       {
@@ -291,6 +566,59 @@ export const QUANTUM_VAULT_ABI = [
   },
   {
     type: "function",
+    name: "quantumSendFor",
+    inputs: [
+      {
+        name: "owner",
+        type: "address",
+        internalType: "address"
+      },
+      {
+        name: "action",
+        type: "uint8",
+        internalType: "uint8"
+      },
+      {
+        name: "to",
+        type: "address",
+        internalType: "address"
+      },
+      {
+        name: "amount",
+        type: "uint256",
+        internalType: "uint256"
+      },
+      {
+        name: "nextCommitment",
+        type: "bytes32",
+        internalType: "bytes32"
+      },
+      {
+        name: "expiry",
+        type: "uint64",
+        internalType: "uint64"
+      },
+      {
+        name: "ownerSignature",
+        type: "bytes",
+        internalType: "bytes"
+      },
+      {
+        name: "revealed",
+        type: "bytes32[256]",
+        internalType: "bytes32[256]"
+      },
+      {
+        name: "others",
+        type: "bytes32[256]",
+        internalType: "bytes32[256]"
+      }
+    ],
+    outputs: [],
+    stateMutability: "nonpayable"
+  },
+  {
+    type: "function",
     name: "requestClassicalExit",
     inputs: [
       {
@@ -301,6 +629,55 @@ export const QUANTUM_VAULT_ABI = [
     ],
     outputs: [],
     stateMutability: "nonpayable"
+  },
+  {
+    type: "function",
+    name: "sendTypedDataHash",
+    inputs: [
+      {
+        name: "owner",
+        type: "address",
+        internalType: "address"
+      },
+      {
+        name: "nonce",
+        type: "uint256",
+        internalType: "uint256"
+      },
+      {
+        name: "action",
+        type: "uint8",
+        internalType: "uint8"
+      },
+      {
+        name: "to",
+        type: "address",
+        internalType: "address"
+      },
+      {
+        name: "amount",
+        type: "uint256",
+        internalType: "uint256"
+      },
+      {
+        name: "nextCommitment",
+        type: "bytes32",
+        internalType: "bytes32"
+      },
+      {
+        name: "expiry",
+        type: "uint64",
+        internalType: "uint64"
+      }
+    ],
+    outputs: [
+      {
+        name: "",
+        type: "bytes32",
+        internalType: "bytes32"
+      }
+    ],
+    stateMutability: "view"
   },
   {
     type: "function",
@@ -438,6 +815,12 @@ export const QUANTUM_VAULT_ABI = [
   },
   {
     type: "event",
+    name: "EIP712DomainChanged",
+    inputs: [],
+    anonymous: false
+  },
+  {
+    type: "event",
     name: "KeyRotated",
     inputs: [
       {
@@ -457,6 +840,31 @@ export const QUANTUM_VAULT_ABI = [
         type: "bytes32",
         indexed: false,
         internalType: "bytes32"
+      }
+    ],
+    anonymous: false
+  },
+  {
+    type: "event",
+    name: "SpendSkipped",
+    inputs: [
+      {
+        name: "owner",
+        type: "address",
+        indexed: true,
+        internalType: "address"
+      },
+      {
+        name: "nonce",
+        type: "uint256",
+        indexed: false,
+        internalType: "uint256"
+      },
+      {
+        name: "reason",
+        type: "uint8",
+        indexed: false,
+        internalType: "uint8"
       }
     ],
     anonymous: false
@@ -581,14 +989,8 @@ export const QUANTUM_VAULT_ABI = [
   },
   {
     type: "error",
-    name: "Expired",
-    inputs: [
-      {
-        name: "expiry",
-        type: "uint64",
-        internalType: "uint64"
-      }
-    ]
+    name: "ExitPending",
+    inputs: []
   },
   {
     type: "error",
@@ -613,19 +1015,8 @@ export const QUANTUM_VAULT_ABI = [
   },
   {
     type: "error",
-    name: "InsufficientBalance",
-    inputs: [
-      {
-        name: "balance",
-        type: "uint256",
-        internalType: "uint256"
-      },
-      {
-        name: "amount",
-        type: "uint256",
-        internalType: "uint256"
-      }
-    ]
+    name: "InsufficientGas",
+    inputs: []
   },
   {
     type: "error",
@@ -644,7 +1035,17 @@ export const QUANTUM_VAULT_ABI = [
   },
   {
     type: "error",
+    name: "InvalidOwnerSignature",
+    inputs: []
+  },
+  {
+    type: "error",
     name: "InvalidRecipient",
+    inputs: []
+  },
+  {
+    type: "error",
+    name: "InvalidShortString",
     inputs: []
   },
   {
@@ -672,6 +1073,17 @@ export const QUANTUM_VAULT_ABI = [
     type: "error",
     name: "ReentrancyGuardReentrantCall",
     inputs: []
+  },
+  {
+    type: "error",
+    name: "StringTooLong",
+    inputs: [
+      {
+        name: "str",
+        type: "string",
+        internalType: "string"
+      }
+    ]
   },
   {
     type: "error",
