@@ -9,6 +9,7 @@ import { Screen } from "../native/Screen";
 import { Empty, Section } from "../native/ui";
 import { ActivityList } from "./Activity";
 import { TransferFlow } from "./TransferFlow";
+import { TransferGuide, transferGuideSeen } from "./TransferGuide";
 import { useVault, VaultCard } from "./VaultCard";
 
 export function QuantumScreen({ startNew }: { startNew: boolean }): ReactNode {
@@ -16,7 +17,10 @@ export function QuantumScreen({ startNew }: { startNew: boolean }): ReactNode {
   const items = useStore(history);
   const transfers = useMemo(() => items.filter((i) => i.kind === "transfer"), [items]);
   const { vault, reload } = useVault(account);
-  const [flow, setFlow] = useState(startNew);
+  // The guide opens on every visit until the user opts out; a requested transfer waits for it.
+  const [guide, setGuide] = useState(() => !transferGuideSeen.get());
+  const [flow, setFlow] = useState(() => startNew && transferGuideSeen.get());
+  const [pendingFlow, setPendingFlow] = useState(() => startNew && !transferGuideSeen.get());
   const [vaultFocus, setVaultFocus] = useState(0);
 
   useEffect(() => {
@@ -27,16 +31,25 @@ export function QuantumScreen({ startNew }: { startNew: boolean }): ReactNode {
     setFlow(false);
     reload();
   };
+  const closeGuide = (): void => {
+    setGuide(false);
+    if (pendingFlow) {
+      setPendingFlow(false);
+      window.setTimeout(() => setFlow(true), 340);
+    }
+  };
 
   return (
     <Screen title="Quantum Transfer">
       <VaultCard vault={vault} reload={reload} receipts={transfers.length} openSignal={vaultFocus} />
       <div className="cta">
         <QubitButton icon={Icon.quantum} onClick={() => setFlow(true)}>New Quantum Transfer</QubitButton>
+        <button className="link-btn cta-help" onClick={() => setGuide(true)}>{Icon.info}How it works</button>
       </div>
       <Section title="Quantum Receipts">
         <ActivityList items={transfers} empty={<Empty icon={Icon.quantum} title="No transfers yet" />} />
       </Section>
+      <TransferGuide open={guide} onClose={closeGuide} />
       <TransferFlow
         open={flow}
         onClose={close}

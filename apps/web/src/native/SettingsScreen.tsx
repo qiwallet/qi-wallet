@@ -6,7 +6,9 @@ import { installState, promptInstall } from "../lib/install";
 import { createPasskey, passkeySupported, verifyPasskey } from "../lib/passkey";
 import { navigate } from "../lib/router";
 import { disconnectWallet } from "../lib/session";
+import { seedStore } from "../lib/keystore";
 import { accountStore, addressBook, passkeyStore, resetAppData, setSetting, settings, type AutoLock } from "../lib/state";
+import { shieldOn } from "../app/shield";
 import { useStore } from "../lib/store";
 import { CHAIN } from "../lib/wallet";
 import { connectOrHelp } from "./Connect";
@@ -31,6 +33,8 @@ export function SettingsScreen(): ReactNode {
   const passkey = useStore(passkeyStore);
   const book = useStore(addressBook);
   const install = useStore(installState);
+  const seed = useStore(seedStore);
+  const guarded = useStore(shieldOn);
   const { holdToSign, hideBalances, currency, appLock, autoLockMinutes } = useStore(settings);
   const [sheet, setSheet] = useState<SheetName>(null);
   const [busy, setBusy] = useState(false);
@@ -133,10 +137,11 @@ export function SettingsScreen(): ReactNode {
           )}
           <Row icon={Icon.hold} label="Hold to sign" value={<Switch label="Hold to sign" checked={holdToSign} onChange={(v) => setSetting("holdToSign", v)} />} />
           <Row icon={Icon.eyeOff} label="Hide balances" value={<Switch label="Hide balances" checked={hideBalances} onChange={(v) => setSetting("hideBalances", v)} />} />
-          <Row icon={Icon.key} label="Quantum Keys" onClick={() => navigate("/app/keys")} />
+          <Row icon={Icon.shield} label="Quantum Shield" value={<Switch label="Quantum Shield" checked={guarded} onChange={(v) => shieldOn.set(v)} />} />
+          <Row icon={Icon.key} label="Quantum Keys" value={seed ? <Chip tone="accent">Ready</Chip> : "Set up"} onClick={() => navigate("/app/keys")} />
           <Row icon={Icon.second} label="Second Key" value={<Chip tone="muted">Planned</Chip>} />
           <Row icon={Icon.book} label="Address book" value={book.length > 0 ? String(book.length) : undefined} onClick={() => navigate("/app/address-book")} />
-          <Row icon={Icon.shield} label="Quantum Shield" onClick={() => navigate("/app/shield")} />
+          <Row icon={Icon.search} label="Read a request" onClick={() => navigate("/app/shield")} />
         </div>
       </Section>
 

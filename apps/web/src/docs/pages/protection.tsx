@@ -75,7 +75,7 @@ const quantumShield: DocPage = {
       body: (
         <>
           <p>
-            Quantum Shield is on by default. One switch, on the wallet card and on the Shield screen, turns it off and on again.
+            Quantum Shield is on by default. One switch, in Settings and on the Shield screen, turns it off and on again.
             The choice stays on your device.
           </p>
           <Table

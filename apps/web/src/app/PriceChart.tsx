@@ -101,7 +101,10 @@ export function PriceChart({ address }: { address: string }): ReactNode {
             </>
           ) : first && last ? (
             <>
-              <b className={`mono ${change === null ? "" : change >= 0 ? "up" : "down"}`}>{change === null ? "-" : fmtPct(change)}</b>
+              <span className="pchart-now">
+                <b className="mono">{fmtPrice(last.c, ethUsd, currency)}</b>
+                <em className={`mono ${change === null ? "" : change >= 0 ? "up" : "down"}`}>{change === null ? "-" : fmtPct(change)}</em>
+              </span>
               <small className="mono">past {spanLabel(Math.max(last.t - first.t, 0) + BUCKET_S[tf])}</small>
             </>
           ) : candles ? (

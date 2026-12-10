@@ -2,10 +2,10 @@ import { useMemo, useState, type ReactNode } from "react";
 import { formatEther } from "viem";
 import { navigate } from "../lib/router";
 import { copyText } from "../lib/feedback";
-import { fmtEth, fmtNum, fmtUnits, money, safeBig, shortAddr } from "../lib/format";
+import { fmtEth, fmtNum, fmtPct, fmtUnits, money, safeBig, shortAddr } from "../lib/format";
+import { useChange24h } from "../lib/change24h";
 import { history } from "../lib/history";
 import { ALLOCATION, campaignStore, qiw } from "../lib/rewards";
-import { seedStore } from "../lib/keystore";
 import { useEthPrice, usd } from "../lib/ethPrice";
 import { balancesFailed, refreshBalances } from "../lib/session";
 import { accountStore, balancesStore, market, ownRadarStore, setSetting, settings } from "../lib/state";
@@ -19,12 +19,11 @@ import { RewardsCard } from "../app/RewardsCard";
 import { ReceiveSheet } from "../app/ReceiveSheet";
 import { SwapSheet } from "../app/SwapSheet";
 import { radarScores, ScoreChips } from "../app/parts";
-import { shieldOn } from "../app/shield";
 import { connectOrHelp } from "./Connect";
 import { Identicon } from "./Identicon";
 import { Icon } from "./icons";
 import { Screen } from "./Screen";
-import { Chip, Empty, Section, Skeleton, Spinner, Switch, TokenLogo } from "./ui";
+import { Chip, Empty, Section, Skeleton, Spinner, TokenLogo } from "./ui";
 
 type SheetName = "receive" | "swap" | "eth" | null;
 
@@ -48,9 +47,7 @@ export function WalletScreen(): ReactNode {
   const radar = useStore(ownRadarStore);
   const { ethUsd } = useStore(market);
   const { hideBalances, currency } = useStore(settings);
-  const seed = useStore(seedStore);
   const items = useStore(history);
-  const guarded = useStore(shieldOn);
   const stakingPool = useStore(campaignStore).data?.allocation.staking ?? ALLOCATION.staking;
   const failedFor = useStore(balancesFailed);
   const [sheet, setSheet] = useState<SheetName>(null);
@@ -130,11 +127,6 @@ export function WalletScreen(): ReactNode {
             <QubitButton size="sm" onClick={() => void connectOrHelp()}>Connect wallet</QubitButton>
           </div>
         )}
-        <div className="balance-status">
-          <i className={`live-dot ${guarded ? "" : "off"}`} aria-hidden="true" />
-          <span>Quantum Shield {guarded ? "on" : "off"}{seed ? " · Quantum Key ready" : ""}</span>
-          <Switch label="Quantum Shield" checked={guarded} onChange={(v) => shieldOn.set(v)} />
-        </div>
         {account && <ScoreChips scores={scores} onClick={() => navigate(`/app/radar?address=${account}`)} />}
       </section>
 
@@ -211,10 +203,17 @@ export function WalletScreen(): ReactNode {
 }
 
 function TokenRow({ token: t, mask, ethUsd, usd }: { token: WalletToken; mask: (s: string) => string; ethUsd: number | null; usd: boolean }): ReactNode {
+  const change = useChange24h(t.address, t.valueEth !== null);
   return (
     <button className="asset" onClick={() => navigate(`/app/token?address=${t.address}`)}>
       <TokenLogo src={logoSrc(t.address, t.logo)} fallback={logoFallback(t.logo)} symbol={t.symbol} />
-      <span className="asset-text"><b>{t.symbol}</b><small>{t.name}</small></span>
+      <span className="asset-text">
+        <b>{t.symbol}</b>
+        <small className="asset-sub">
+          {change !== null && <em className={`asset-chg mono ${change >= 0 ? "up" : "down"}`} aria-label={`${fmtPct(change)} in 24 hours`}>{fmtPct(change)}</em>}
+          <span>{t.name}</span>
+        </small>
+      </span>
       <span className="asset-right">
         <b className="mono">{mask(fmtUnits(t.balance, t.decimals, 4))}</b>
         <small className="mono">{t.valueEth === null ? "" : mask(money(t.valueEth, ethUsd, usd ? "USD" : "ETH"))}</small>
