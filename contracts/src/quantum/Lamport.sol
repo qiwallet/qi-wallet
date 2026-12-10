@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: UNLICENSED
-pragma solidity ^0.8.28;
+pragma solidity 0.8.39;
 
 /// @title Lamport one-time signatures over keccak256
 /// @notice Textbook Lamport scheme for a 256-bit digest.

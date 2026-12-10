@@ -97,4 +97,45 @@ abstract contract QuantumVaultBase is Test {
         Request memory r = _request(owner, seed, action, to, amount);
         _submit(owner, r, _sign(owner, seed, r));
     }
+
+    /// @dev Submits a correctly signed spend that the vault skips with `reason`, and checks that
+    /// the key was consumed anyway.
+    function _expectSkip(address owner, bytes32 seed, uint8 action, address to, uint256 amount, uint8 reason)
+        internal
+    {
+        Request memory r = _request(owner, seed, action, to, amount);
+        Signature memory s = _sign(owner, seed, r);
+        uint256 nonce = vault.vaultOf(owner).nonce;
+        vm.expectEmit(address(vault));
+        emit QuantumVault.SpendSkipped(owner, nonce, reason);
+        _submit(owner, r, s);
+        assertEq(vault.vaultOf(owner).nonce, nonce + 1, "the key is consumed");
+        assertEq(vault.vaultOf(owner).commitment, r.next);
+    }
+
+    /// @dev The owner's EIP-712 authorization for a relayed spend, as a 65-byte ECDSA signature.
+    function _ownerSig(uint256 ownerKey, address owner, Request memory r)
+        internal
+        view
+        returns (bytes memory)
+    {
+        bytes32 hash = vault.sendTypedDataHash(
+            owner, vault.vaultOf(owner).nonce, r.action, r.to, r.amount, r.next, r.expiry
+        );
+        (uint8 v, bytes32 rr, bytes32 ss) = vm.sign(ownerKey, hash);
+        return abi.encodePacked(rr, ss, v);
+    }
+
+    function _submitFor(
+        address relayer,
+        address owner,
+        Request memory r,
+        bytes memory ownerSig,
+        Signature memory s
+    ) internal {
+        vm.prank(relayer);
+        vault.quantumSendFor(
+            owner, r.action, r.to, r.amount, r.next, r.expiry, ownerSig, s.revealed, s.others
+        );
+    }
 }

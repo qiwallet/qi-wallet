@@ -3,7 +3,6 @@ pragma solidity ^0.8.28;
 
 import {console2} from "forge-std/console2.sol";
 import {ReentrancyGuard} from "@openzeppelin/contracts/utils/ReentrancyGuard.sol";
-import {Errors} from "@openzeppelin/contracts/utils/Errors.sol";
 
 import {QuantumVault} from "../src/quantum/QuantumVault.sol";
 import {QuantumVaultBase} from "./utils/QuantumVaultBase.sol";
@@ -14,6 +13,7 @@ contract QuantumVaultTest is QuantumVaultBase {
     uint8 internal constant TRANSFER = 1;
     uint8 internal constant WITHDRAW = 2;
     uint8 internal constant CANCEL = 3;
+    uint8 internal constant ROTATE = 4;
 
     function test_constructor_storesConfigAndAcceptsEdgeValues() public {
         assertEq(vault.MAX_VAULT_BALANCE(), CAP);
@@ -201,52 +201,56 @@ contract QuantumVaultTest is QuantumVaultBase {
         assertEq(payee.balance, 0.4 ether);
     }
 
-    function test_send_transferRefusesMissingReceiverSelfAndReceiverCap() public {
+    function test_send_transferSkipsMissingReceiverSelfAndFullReceiver() public {
         _open(alice, aliceSeed, 0.5 ether);
-        Request memory r = _request(alice, aliceSeed, TRANSFER, bob, 0.1 ether);
-        Signature memory s = _sign(alice, aliceSeed, r);
-        vm.expectRevert(abi.encodeWithSelector(QuantumVault.NoVault.selector, bob));
-        _submit(alice, r, s);
-
-        r = _request(alice, aliceSeed, TRANSFER, alice, 0.1 ether);
-        s = _sign(alice, aliceSeed, r);
-        vm.expectRevert(QuantumVault.InvalidRecipient.selector);
-        _submit(alice, r, s);
-
+        _expectSkip(alice, aliceSeed, TRANSFER, bob, 0.1 ether, vault.NO_RECEIVER());
+        _expectSkip(alice, aliceSeed, TRANSFER, alice, 0.1 ether, vault.NO_RECEIVER());
         _open(bob, bobSeed, 0.95 ether);
-        r = _request(alice, aliceSeed, TRANSFER, bob, 0.1 ether);
-        s = _sign(alice, aliceSeed, r);
-        vm.expectRevert(abi.encodeWithSelector(QuantumVault.CapExceeded.selector, 1.05 ether, CAP));
-        _submit(alice, r, s);
+        _expectSkip(alice, aliceSeed, TRANSFER, bob, 0.1 ether, vault.RECEIVER_CAP());
+        assertEq(vault.vaultOf(alice).balance, 0.5 ether);
+        assertEq(vault.vaultOf(bob).balance, 0.95 ether);
 
-        r = _request(alice, aliceSeed, TRANSFER, bob, 0.05 ether);
-        _submit(alice, r, _sign(alice, aliceSeed, r));
+        _spend(alice, aliceSeed, TRANSFER, bob, 0.05 ether);
         assertEq(vault.vaultOf(bob).balance, CAP);
+        assertEq(vault.vaultOf(alice).nonce, 4);
     }
 
-    function test_send_refusesBadAmountsAndRecipients() public {
+    function test_send_refusesMalformedRequestsAndSkipsAnOverdraft() public {
         _open(alice, aliceSeed, 0.5 ether);
         Request memory r = _request(alice, aliceSeed, WITHDRAW, payee, 0);
         Signature memory s = _sign(alice, aliceSeed, r);
         vm.expectRevert(QuantumVault.InvalidAmount.selector);
         _submit(alice, r, s);
 
-        r = _request(alice, aliceSeed, WITHDRAW, payee, 0.5 ether + 1);
-        s = _sign(alice, aliceSeed, r);
-        vm.expectRevert(
-            abi.encodeWithSelector(QuantumVault.InsufficientBalance.selector, 0.5 ether, 0.5 ether + 1)
-        );
-        _submit(alice, r, s);
-
         r = _request(alice, aliceSeed, WITHDRAW, address(0), 0.1 ether);
         s = _sign(alice, aliceSeed, r);
         vm.expectRevert(QuantumVault.InvalidRecipient.selector);
         _submit(alice, r, s);
+
+        r = _request(alice, aliceSeed, TRANSFER, address(0), 0.1 ether);
+        s = _sign(alice, aliceSeed, r);
+        vm.expectRevert(QuantumVault.InvalidRecipient.selector);
+        _submit(alice, r, s);
+
+        r = _request(alice, aliceSeed, ROTATE, payee, 0);
+        s = _sign(alice, aliceSeed, r);
+        vm.expectRevert(QuantumVault.InvalidAmount.selector);
+        _submit(alice, r, s);
+
+        r = _request(alice, aliceSeed, ROTATE, address(0), 1);
+        s = _sign(alice, aliceSeed, r);
+        vm.expectRevert(QuantumVault.InvalidAmount.selector);
+        _submit(alice, r, s);
+        assertEq(vault.vaultOf(alice).nonce, 0, "malformed requests revert before the signature check");
+
+        _expectSkip(alice, aliceSeed, WITHDRAW, payee, 0.5 ether + 1, vault.INSUFFICIENT_BALANCE());
+        assertEq(vault.vaultOf(alice).balance, 0.5 ether);
+        assertEq(payee.balance, 0);
     }
 
     function test_send_refusesUnknownActions() public {
         _open(alice, aliceSeed, 0.5 ether);
-        uint8[2] memory bad = [uint8(0), uint8(4)];
+        uint8[2] memory bad = [uint8(0), uint8(5)];
         for (uint256 i; i < bad.length; ++i) {
             Request memory r = _request(alice, aliceSeed, bad[i], payee, 0.1 ether);
             Signature memory s = _sign(alice, aliceSeed, r);
@@ -280,15 +284,14 @@ contract QuantumVaultTest is QuantumVaultBase {
         assertEq(payee.balance, 0.1 ether);
     }
 
-    function test_send_withdrawToContractWithoutReceiveReverts() public {
+    function test_send_payoutRefusedByTheRecipientSkipsAndKeepsTheFunds() public {
         _open(alice, aliceSeed, 0.5 ether);
         address sink = address(new NoReceive());
-        Request memory r = _request(alice, aliceSeed, WITHDRAW, sink, 0.1 ether);
-        Signature memory s = _sign(alice, aliceSeed, r);
-        vm.expectRevert(Errors.FailedCall.selector);
-        _submit(alice, r, s);
-        assertEq(vault.vaultOf(alice).nonce, 0, "a failed spend rotates nothing");
+        _expectSkip(alice, aliceSeed, WITHDRAW, sink, 0.1 ether, vault.PAYOUT_FAILED());
+        _expectSkip(alice, aliceSeed, WITHDRAW, address(vault), 0.1 ether, vault.PAYOUT_FAILED());
         assertEq(vault.vaultOf(alice).balance, 0.5 ether);
+        assertEq(address(vault).balance, 0.5 ether);
+        assertEq(sink.balance, 0);
     }
 
     function test_send_updatesStateBeforePaying() public {
@@ -338,6 +341,7 @@ contract QuantumVaultTest is QuantumVaultBase {
         assertEq(info.balance, 0);
         assertEq(info.exitTo, address(0));
         assertEq(info.exitExecutableAt, 0);
+        assertEq(info.nonce, 1, "the exit retires the key that was current");
         assertEq(address(vault).balance, 0);
 
         vm.prank(bob);
@@ -439,17 +443,14 @@ contract QuantumVaultTest is QuantumVaultBase {
         assertEq(vault.vaultOf(alice).exitTo, address(0));
     }
 
-    function test_exit_cancelRefusesNonZeroFieldsAndMissingExit() public {
+    function test_exit_cancelRefusesNonZeroFieldsAndSkipsWithoutAnExit() public {
         _open(alice, aliceSeed, 0.6 ether);
-        Request memory r = _request(alice, aliceSeed, CANCEL, address(0), 0);
-        Signature memory s = _sign(alice, aliceSeed, r);
-        vm.expectRevert(QuantumVault.NoExitPending.selector);
-        _submit(alice, r, s);
+        _expectSkip(alice, aliceSeed, CANCEL, address(0), 0, vault.NO_EXIT());
 
         vm.prank(alice);
         vault.requestClassicalExit(payee);
-        r = _request(alice, aliceSeed, CANCEL, address(0), 1);
-        s = _sign(alice, aliceSeed, r);
+        Request memory r = _request(alice, aliceSeed, CANCEL, address(0), 1);
+        Signature memory s = _sign(alice, aliceSeed, r);
         vm.expectRevert(QuantumVault.InvalidAmount.selector);
         _submit(alice, r, s);
 
@@ -471,7 +472,7 @@ contract QuantumVaultTest is QuantumVaultBase {
         assertEq(bob.balance, 10.5 ether);
     }
 
-    function test_exit_reopenKeepsTheNonceAndRefusesOldCommitments() public {
+    function test_exit_reopenUsesKeyIndexEqualToTheNonceAndRefusesOldCommitments() public {
         _open(alice, aliceSeed, 0.6 ether);
         _spend(alice, aliceSeed, WITHDRAW, payee, 0.1 ether);
         vm.prank(alice);
@@ -489,15 +490,13 @@ contract QuantumVaultTest is QuantumVaultBase {
 
         bytes32 fresh = LamportSigner.commitment(aliceSeed, 2);
         vm.expectEmit(address(vault));
-        emit QuantumVault.VaultOpened(alice, fresh, 1);
+        emit QuantumVault.VaultOpened(alice, fresh, 2);
         vm.prank(alice);
         vault.open{value: 0.2 ether}(fresh);
-        assertEq(vault.vaultOf(alice).nonce, 1);
+        assertEq(vault.vaultOf(alice).nonce, 2, "one spend plus the exit");
 
-        Request memory r = _request(alice, aliceSeed, WITHDRAW, payee, 0.1 ether);
-        r.next = LamportSigner.commitment(aliceSeed, 3);
-        _submit(alice, r, _sign(vault, alice, aliceSeed, 2, r));
-        assertEq(vault.vaultOf(alice).nonce, 2);
+        _spend(alice, aliceSeed, WITHDRAW, payee, 0.1 ether);
+        assertEq(vault.vaultOf(alice).nonce, 3);
         assertEq(vault.vaultOf(alice).balance, 0.1 ether);
     }
 
@@ -556,7 +555,7 @@ contract QuantumVaultTest is QuantumVaultBase {
         Signature memory s = _sign(alice, aliceSeed, r);
         _submit(alice, r, s);
 
-        vm.expectRevert(QuantumVault.InvalidSignature.selector);
+        vm.expectRevert(QuantumVault.CommitmentReused.selector);
         _submit(alice, r, s);
         assertEq(payee.balance, 0.1 ether);
     }
@@ -616,12 +615,19 @@ contract QuantumVaultTest is QuantumVaultBase {
         _submit(bob, r, s);
     }
 
-    function test_attack_expiredSignature() public {
+    function test_attack_expiredSignatureOnlyRotates() public {
         _open(alice, aliceSeed, 0.5 ether);
         Request memory r = _request(alice, aliceSeed, WITHDRAW, payee, 0.1 ether);
         Signature memory s = _sign(alice, aliceSeed, r);
         vm.warp(uint256(r.expiry) + 1);
-        vm.expectRevert(abi.encodeWithSelector(QuantumVault.Expired.selector, r.expiry));
+        vm.expectEmit(address(vault));
+        emit QuantumVault.SpendSkipped(alice, 0, vault.EXPIRED());
+        _submit(alice, r, s);
+        assertEq(payee.balance, 0);
+        assertEq(vault.vaultOf(alice).balance, 0.5 ether);
+        assertEq(vault.vaultOf(alice).commitment, r.next);
+
+        vm.expectRevert(QuantumVault.CommitmentReused.selector);
         _submit(alice, r, s);
     }
 
@@ -692,7 +698,10 @@ contract QuantumVaultTest is QuantumVaultBase {
             )
         );
 
-        vm.expectRevert(ReentrancyGuard.ReentrancyGuardReentrantCall.selector);
+        // The guard makes the reentrant spend revert inside the payout, so the payout fails and is
+        // skipped: the outer key is consumed and nothing leaves the vault.
+        vm.expectEmit(address(vault));
+        emit QuantumVault.SpendSkipped(o, 0, vault.PAYOUT_FAILED());
         owner.execute(
             abi.encodeCall(
                 QuantumVault.quantumSend,
@@ -700,7 +709,8 @@ contract QuantumVaultTest is QuantumVaultBase {
             )
         );
         assertEq(vault.vaultOf(o).balance, 0.5 ether);
-        assertEq(vault.vaultOf(o).nonce, 0);
+        assertEq(vault.vaultOf(o).nonce, 1);
+        assertEq(o.balance, 0);
     }
 
     function test_attack_reentrancyOnClassicalExit() public {
@@ -802,8 +812,9 @@ contract QuantumVaultTest is QuantumVaultBase {
         r.expiry = expiry;
         Signature memory s = _sign(alice, aliceSeed, r);
         vm.warp(when);
-        if (when > expiry) vm.expectRevert(abi.encodeWithSelector(QuantumVault.Expired.selector, expiry));
         _submit(alice, r, s);
+        assertEq(vault.vaultOf(alice).nonce, 1, "a valid signature always consumes its key");
+        assertEq(payee.balance, when > expiry ? 0 : 0.1 ether);
     }
 
     /// @dev Tests run isolated (`isolate = true`), so each top-level call is metered as its own
@@ -819,6 +830,21 @@ contract QuantumVaultTest is QuantumVaultBase {
         vm.prank(alice);
         vault.requestClassicalExit(payee);
         _measure("CANCEL_EXIT", _request(alice, aliceSeed, CANCEL, address(0), 0));
+        _measure("ROTATE", _request(alice, aliceSeed, ROTATE, address(0), 0));
+
+        (address carol, uint256 carolKey) = makeAddrAndKey("carol");
+        vm.deal(carol, 1 ether);
+        bytes32 carolSeed = keccak256("carol seed");
+        _open(carol, carolSeed, 0.5 ether);
+        Request memory r = _request(carol, carolSeed, WITHDRAW, payee, 0.1 ether);
+        Signature memory s = _sign(carol, carolSeed, r);
+        bytes memory ownerSig = _ownerSig(carolKey, carol, r);
+        bytes memory data = abi.encodeCall(
+            QuantumVault.quantumSendFor,
+            (carol, r.action, r.to, r.amount, r.next, r.expiry, ownerSig, s.revealed, s.others)
+        );
+        _submitFor(bob, carol, r, ownerSig, s);
+        _log("relayed WITHDRAW", data);
     }
 
     function _measure(string memory label, Request memory r) internal {
@@ -826,11 +852,15 @@ contract QuantumVaultTest is QuantumVaultBase {
         bytes memory data = abi.encodeCall(
             QuantumVault.quantumSend, (r.action, r.to, r.amount, r.next, r.expiry, s.revealed, s.others)
         );
+        _submit(alice, r, s);
+        _log(label, data);
+    }
+
+    function _log(string memory label, bytes memory data) internal view {
         uint256 calldataGas;
         for (uint256 i; i < data.length; ++i) {
             calldataGas += data[i] == 0 ? 4 : 16;
         }
-        _submit(alice, r, s);
         uint256 total = vm.lastFrameGas().gasTotalUsed;
         uint256 execution = total - 21_000 - calldataGas;
         console2.log(label);
