@@ -141,7 +141,7 @@ function savedV2(): string {
 }
 
 function feedItem(address: string, factory: string, priceQuote: number | null, extra: Partial<FeedItem> = {}): FeedItem {
-  return { address: getAddress(address), factory: getAddress(factory), launchedBlock: null, pairToken: ZERO, priceQuote, pairUsd: null, circulating: null, lastTradeAt: null, logo: null, createdAt: null, ...extra };
+  return { address: getAddress(address), factory: getAddress(factory), launchedBlock: null, pairToken: ZERO, priceQuote, pairUsd: null, circulating: null, lastTradeAt: null, logo: null, createdAt: null, socials: null, ...extra };
 }
 
 function summary(idx: LaunchpadIndexer, address: string) {
@@ -226,12 +226,17 @@ describe("launchpad index", () => {
       symbol: "BBB",
       decimals: 18,
       totalSupply: SUPPLY,
-      socials: { website: "https://example.org/" },
+      socials: {},
       poolKey: { currency0: ZERO, currency1: B, fee: 0, tickSpacing: 200, hooks: HOOK },
       poolId: "0xc9c8d8c67466a28c09f9a049a62322046df4c951ad54b73ab1af33797bb151dc",
       hook: HOOK,
     });
     expect(idx.detail("0xf5dc4931a86fd209e11c63257f5683ff116f6b9c")).toBeNull();
+    // Links come only from the feed, and a later item without the field keeps them.
+    idx.applyFeed([feedItem(B, FACTORY.instant, null, { socials: { twitter: "https://x.com/bbb" } })]);
+    expect(idx.detail(B)!.socials).toEqual({ twitter: "https://x.com/bbb" });
+    idx.applyFeed([feedItem(B, FACTORY.instant, null)]);
+    expect(idx.detail(B)!.socials).toEqual({ twitter: "https://x.com/bbb" });
     expect(idx.tradable(B)?.key.currency1).toBe(B);
     expect(idx.tradable("0x0000000000000000000000000000000000000001")).toBeNull();
   });

@@ -51,6 +51,11 @@ export function normalizeLogo(raw: string | undefined): string | null {
 }
 
 /** Only non-empty https links; a bare domain such as example.org is read as https. */
+/** Social links from a keyed map, such as the launchpad feed's `socials` object, under the same rules. */
+export function normalizeSocialMap(map: Readonly<Record<string, unknown>>): Socials {
+  return normalizeSocials(SOCIAL_KEYS.map((key) => (typeof map[key] === "string" ? (map[key] as string) : undefined)));
+}
+
 export function normalizeSocials(values: readonly (string | undefined)[]): Socials {
   const out: Socials = {};
   SOCIAL_KEYS.forEach((key, i) => {

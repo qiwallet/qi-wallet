@@ -40,6 +40,7 @@ describe("feed parsing", () => {
       lastTradeAt: 1_765_300_000,
       logo: null,
       createdAt: null,
+      socials: null,
     });
     const sparse = parseItems([rawItem(TOKEN, { priceQuote: null, quoteUsd: null, circulatingSupply: null, lastTradeAt: null, launchedBlock: null })]);
     expect(sparse[0]).toMatchObject({ priceQuote: null, pairUsd: null, circulating: null, lastTradeAt: null, launchedBlock: null });
@@ -55,6 +56,15 @@ describe("feed parsing", () => {
     expect(ipfs).toMatchObject({ logo: `https://ipfs.io/ipfs/${cid}`, createdAt: 1_787_100_252 });
     expect(plain).toMatchObject({ logo: "https://images.example/a.png", createdAt: null });
     expect(bad).toMatchObject({ logo: null, createdAt: null, priceQuote: 2e-9 });
+  });
+
+  it("reads the launch page links as https URLs and drops anything else", () => {
+    const [full, bad] = parseItems([
+      rawItem(TOKEN, { socials: { twitter: "https://x.com/qi", telegram: "t.me/qi", website: null, discord: "javascript:alert(1)", farcaster: "not a link" } }),
+      rawItem(TOKEN, { socials: "nope" }),
+    ]);
+    expect(full!.socials).toEqual({ twitter: "https://x.com/qi", telegram: "https://t.me/qi" });
+    expect(bad).toMatchObject({ socials: null, priceQuote: 2e-9 });
   });
 
   it("sorts candles by time and drops invalid ones", () => {

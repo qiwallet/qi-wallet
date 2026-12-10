@@ -1,6 +1,6 @@
 import { getAddress, type Address } from "viem";
 import { z } from "zod";
-import { normalizeLogo } from "./metadata";
+import { normalizeLogo, normalizeSocialMap, type Socials } from "./metadata";
 
 /** One token as the launchpad's public data service reports it; prices are live, not verified on chain. */
 export interface FeedItem {
@@ -21,6 +21,8 @@ export interface FeedItem {
   logo: string | null;
   /** Unix seconds of the launch. */
   createdAt: number | null;
+  /** Links the launch page lists, https only; null when the item carries no socials field. */
+  socials: Socials | null;
 }
 
 /** OHLC in whole pair units per whole token, bucket start in unix seconds. */
@@ -65,6 +67,7 @@ const ItemSchema = z.object({
   lastTradeAt: z.number().int().nonnegative().nullish(),
   artwork: z.string().max(4096).nullish().catch(null),
   createdAt: z.number().int().positive().nullish().catch(null),
+  socials: z.record(z.string(), z.string().max(512).nullable()).nullish().catch(null),
 });
 
 const PageSchema = z.object({ items: z.array(z.unknown()).max(500), nextCursor: z.string().max(200).nullish() });
@@ -98,6 +101,7 @@ export function parseItems(raw: readonly unknown[]): FeedItem[] {
       lastTradeAt: item.lastTradeAt ?? null,
       logo: normalizeLogo(item.artwork ?? undefined),
       createdAt: item.createdAt ?? null,
+      socials: item.socials ? normalizeSocialMap(item.socials) : null,
     });
   }
   return out;

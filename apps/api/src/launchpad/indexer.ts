@@ -64,6 +64,7 @@ interface FeedQuote {
   priceEth: number | null;
   circulating: number | null;
   lastTradeAt: number | null;
+  socials: Socials | null;
   at: number;
 }
 
@@ -360,7 +361,9 @@ export class LaunchpadIndexer {
     return {
       ...summary,
       description: token.meta.description,
-      socials: token.meta.socials,
+      // Links come from the launch page the feed mirrors; the strings in the token contract can be
+      // stale or stored in another order by older launchpad versions.
+      socials: token.feed?.socials ?? {},
       poolKey: key,
       poolId: key ? token.poolId : null,
       hook: key?.hooks ?? null,
@@ -448,6 +451,7 @@ export class LaunchpadIndexer {
         priceEth: item.priceQuote !== null && pairEth !== null ? item.priceQuote * pairEth : null,
         circulating: item.circulating,
         lastTradeAt: item.lastTradeAt,
+        socials: item.socials ?? token.feed?.socials ?? null,
         at,
       };
       // The chain stays the first source; the feed fills only what the chain did not give.
