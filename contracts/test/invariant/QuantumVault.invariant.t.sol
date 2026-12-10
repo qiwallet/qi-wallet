@@ -11,8 +11,19 @@ contract QuantumVaultHandler is Test {
 
     QuantumVault public immutable VAULT;
     address public immutable PAYEE = makeAddr("vault-payee");
+    address internal immutable RELAYER = makeAddr("vault-relayer");
+
+    struct Req {
+        address owner;
+        uint8 action;
+        address to;
+        uint256 amount;
+        bytes32 next;
+        uint64 expiry;
+    }
 
     address[OWNERS] public owners;
+    uint256[OWNERS] internal ownerKeys;
     bytes32[OWNERS] internal seeds;
     uint32[OWNERS] internal currentKey;
     uint32[OWNERS] internal nextKey;
@@ -25,7 +36,7 @@ contract QuantumVaultHandler is Test {
     constructor(QuantumVault vault) {
         VAULT = vault;
         for (uint256 i; i < OWNERS; ++i) {
-            owners[i] = makeAddr(string.concat("vault-owner-", vm.toString(i)));
+            (owners[i], ownerKeys[i]) = makeAddrAndKey(string.concat("vault-owner-", vm.toString(i)));
             seeds[i] = keccak256(abi.encode("vault seed", i));
             vm.deal(owners[i], 100 ether);
         }
@@ -49,6 +60,8 @@ contract QuantumVaultHandler is Test {
         who = bound(who, 0, OWNERS - 1);
         QuantumVault.VaultInfo memory info = VAULT.vaultOf(owners[who]);
         if (info.commitment == bytes32(0) || info.balance == VAULT.MAX_VAULT_BALANCE()) return;
+        uint8 exit = VAULT.exitState(owners[who]);
+        if (exit == VAULT.EXIT_WAITING() || exit == VAULT.EXIT_EXECUTABLE()) return;
         amount = bound(amount, 1, VAULT.MAX_VAULT_BALANCE() - info.balance);
         vm.prank(owners[from]);
         if (from == who) VAULT.deposit{value: amount}();
@@ -61,8 +74,23 @@ contract QuantumVaultHandler is Test {
         QuantumVault.VaultInfo memory info = VAULT.vaultOf(owners[who]);
         if (info.commitment == bytes32(0) || info.balance == 0) return;
         amount = bound(amount, 1, info.balance);
-        _spend(who, VAULT.WITHDRAW(), PAYEE, amount);
+        _spend(who, VAULT.WITHDRAW(), PAYEE, amount, false);
         ghostOut += amount;
+    }
+
+    function relayWithdraw(uint256 who, uint256 amount) external {
+        who = bound(who, 0, OWNERS - 1);
+        QuantumVault.VaultInfo memory info = VAULT.vaultOf(owners[who]);
+        if (info.commitment == bytes32(0) || info.balance == 0) return;
+        amount = bound(amount, 1, info.balance);
+        _spend(who, VAULT.WITHDRAW(), PAYEE, amount, true);
+        ghostOut += amount;
+    }
+
+    function rotate(uint256 who) external {
+        who = bound(who, 0, OWNERS - 1);
+        if (VAULT.vaultOf(owners[who]).commitment == bytes32(0)) return;
+        _spend(who, VAULT.ROTATE(), address(0), 0, false);
     }
 
     function transfer(uint256 who, uint256 to, uint256 amount) external {
@@ -75,7 +103,7 @@ contract QuantumVaultHandler is Test {
         uint256 room = VAULT.MAX_VAULT_BALANCE() - dest.balance;
         uint256 most = info.balance < room ? info.balance : room;
         if (most == 0) return;
-        _spend(who, VAULT.TRANSFER_TO_VAULT(), owners[to], bound(amount, 1, most));
+        _spend(who, VAULT.TRANSFER_TO_VAULT(), owners[to], bound(amount, 1, most), false);
     }
 
     function requestExit(uint256 who) external {
@@ -89,7 +117,7 @@ contract QuantumVaultHandler is Test {
         who = bound(who, 0, OWNERS - 1);
         QuantumVault.VaultInfo memory info = VAULT.vaultOf(owners[who]);
         if (info.commitment == bytes32(0) || info.exitTo == address(0)) return;
-        _spend(who, VAULT.CANCEL_EXIT(), address(0), 0);
+        _spend(who, VAULT.CANCEL_EXIT(), address(0), 0, false);
     }
 
     function executeExit(uint256 who) external {
@@ -112,20 +140,38 @@ contract QuantumVaultHandler is Test {
         vm.warp(block.timestamp + bound(by, 1, 10 days));
     }
 
-    function _spend(uint256 who, uint8 action, address to, uint256 amount) internal {
-        address owner = owners[who];
-        uint256 nonce = VAULT.vaultOf(owner).nonce;
-        uint32 key = currentKey[who];
+    function _spend(uint256 who, uint8 action, address to, uint256 amount, bool relay) internal {
         uint32 next = nextKey[who]++;
-        bytes32 nextCommitment = LamportSigner.commitment(seeds[who], next);
-        uint64 expiry = uint64(block.timestamp);
-        bytes32 digest = VAULT.messageHash(owner, nonce, action, to, amount, nextCommitment, expiry);
+        Req memory q = Req(
+            owners[who],
+            action,
+            to,
+            amount,
+            LamportSigner.commitment(seeds[who], next),
+            uint64(block.timestamp)
+        );
+        uint256 nonce = VAULT.vaultOf(q.owner).nonce;
+        bytes32 digest = VAULT.messageHash(q.owner, nonce, q.action, q.to, q.amount, q.next, q.expiry);
         (bytes32[256] memory revealed, bytes32[256] memory others) =
-            LamportSigner.sign(seeds[who], key, digest);
-        vm.prank(owner);
-        VAULT.quantumSend(action, to, amount, nextCommitment, expiry, revealed, others);
+            LamportSigner.sign(seeds[who], currentKey[who], digest);
+        if (relay) {
+            bytes memory ownerSig = _ownerSig(who, nonce, q);
+            vm.prank(RELAYER);
+            VAULT.quantumSendFor(
+                q.owner, q.action, q.to, q.amount, q.next, q.expiry, ownerSig, revealed, others
+            );
+        } else {
+            vm.prank(q.owner);
+            VAULT.quantumSend(q.action, q.to, q.amount, q.next, q.expiry, revealed, others);
+        }
         currentKey[who] = next;
         _track(who);
+    }
+
+    function _ownerSig(uint256 who, uint256 nonce, Req memory q) internal view returns (bytes memory) {
+        bytes32 hash = VAULT.sendTypedDataHash(q.owner, nonce, q.action, q.to, q.amount, q.next, q.expiry);
+        (uint8 v, bytes32 r, bytes32 s) = vm.sign(ownerKeys[who], hash);
+        return abi.encodePacked(r, s, v);
     }
 
     function _track(uint256 who) internal {
@@ -143,7 +189,7 @@ contract QuantumVaultInvariantTest is Test {
         vm.warp(1_800_000_000);
         vault = new QuantumVault(1 ether, 7 days);
         handler = new QuantumVaultHandler(vault);
-        bytes4[] memory selectors = new bytes4[](8);
+        bytes4[] memory selectors = new bytes4[](10);
         selectors[0] = QuantumVaultHandler.open.selector;
         selectors[1] = QuantumVaultHandler.deposit.selector;
         selectors[2] = QuantumVaultHandler.withdraw.selector;
@@ -152,6 +198,8 @@ contract QuantumVaultInvariantTest is Test {
         selectors[5] = QuantumVaultHandler.cancelExit.selector;
         selectors[6] = QuantumVaultHandler.executeExit.selector;
         selectors[7] = QuantumVaultHandler.warp.selector;
+        selectors[8] = QuantumVaultHandler.relayWithdraw.selector;
+        selectors[9] = QuantumVaultHandler.rotate.selector;
         targetContract(address(handler));
         targetSelector(FuzzSelector({addr: address(handler), selectors: selectors}));
     }
