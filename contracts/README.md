@@ -20,7 +20,7 @@ tests in `test/QuantumVaultReview.t.sol`.
 
 | Contract | Where it runs |
 |---|---|
-| `QuantumVault` | Testnet 46630 only, at `0x0b3e713f00Ef4c75dc87e7abD6a8Ac2D0DfcFb76`, source verified on the testnet explorer (record in `config/contracts/46630.json`) |
+| `QuantumVault` | v2 on testnet 46630 only, at `0x8CC131857864c84b87300De4b711a4C7582585d4`, source verified on the testnet explorer (record in `config/contracts/46630.json`; v1 at `0x0b3e713f00Ef4c75dc87e7abD6a8Ac2D0DfcFb76` is retired) |
 | Account modules, registries, `SafeSwap` | Nowhere; built and tested only |
 
 The account framework that will host the modules is still being chosen; until then the tests run

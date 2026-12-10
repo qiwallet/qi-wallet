@@ -27,10 +27,10 @@ project's release page (2026-07-29) and is pinned exactly.
 
 ## Results
 
-- 255 tests, all passing: 47 validator, 19 ERC-1271 policy, 40 policy hook, 25 swap, 12 escape
-  hatch, 10 registry, 6 library, 23 end-to-end attack tests, 57 Quantum Vault (37 unit, 15 attack,
-  5 fuzz), 5 Quantum Vault vector tests, 8 Quantum Vault review reproductions, and 3 invariant suites (strict mode and escape hatch with
-  3 invariants each, Quantum Vault with 5).
+- 283 tests, all passing: 47 validator, 19 ERC-1271 policy, 40 policy hook, 25 swap, 12 escape
+  hatch, 10 registry, 6 library, 23 end-to-end attack tests, 57 Quantum Vault, 25 Quantum Vault v2,
+  5 Quantum Vault vector tests, 11 Quantum Vault review regressions, and 3 invariant suites (strict
+  mode and escape hatch with 3 invariants each, Quantum Vault with 5).
 - Fuzz: 256 runs per fuzz test. Invariants: 64 runs at depth 48 (3,072 calls per suite).
 
 Coverage (`forge coverage --ir-minimum --report summary`, tests, scripts and dependencies
@@ -334,8 +334,10 @@ arbitrary-send-eth (destinations chosen by the owner). Included in the table abo
   vault owned by a fresh wallet.
 - The sequencer can filter transactions; a cancel that is not included before the exit matures
   does not protect the funds. No safety path relies on forced inclusion.
-- A signed spend that reverts leaves its key current, and every rescue needs gas from the owner's
-  wallet (review findings M-1 and M-2). Both need the next vault version.
+- Review findings M-1 (a reverted signed spend left its key current) and M-2 (every rescue needed
+  gas from the owner's wallet) are fixed in vault v2: a verified key is always consumed, and spends
+  can be relayed with the owner's EIP-712 signature. The client changes listed in the review are
+  still needed before the app points at a vault.
 - ETH only. No external audit. The Lamport verifier is code written in this repository and needs review
   by a cryptographer before it holds user funds (rules section 3).
 

@@ -5,10 +5,43 @@
     "deploy-2026-12-09": "forge script contracts/script/DeployQuantumVault.s.sol:DeployQuantumVault broadcast from the project deployer 0x0EE1281BD75D0225E04Bc7d708D60BCC265a6A2B through https://robinhood-sepolia-rpc.publicnode.com on 2026-12-09 (eth_chainId 46630); receipt status 1, no constructor events",
     "reread-2026-12-09": "eth_getCode through the publicnode and drpc testnet endpoints on 2026-12-09: 4,816 bytes on both, identical to the runtime code of contracts/out/QuantumVault.sol/QuantumVault.json once the immutables are filled; MAX_VAULT_BALANCE, EXIT_DELAY, EXIT_WINDOW and MESSAGE_TAG read with eth_call; owner() reverts (the contract has no owner or admin)",
     "e2e-2026-12-09": "end-to-end run with @qi/pq-crypto (lamportKey, vaultMessageHash, lamportVerify) and QUANTUM_VAULT_ABI from @qi/core on 2026-12-09: open with deposit, Lamport-signed withdraw, replay refused, wallet-only exit request, Lamport-signed exit cancel, final withdraw; hashes in internal/SESSION-CONTEXT.md",
-    "explorer-2026-12-09": "Source verified on the testnet explorer (explorer.testnet.chain.robinhood.com) on 2026-12-09 10:24 UTC through its standard-input verification API: compiler v0.8.39+commit.ce47f2c8, constructor args (50000000000000000, 604800). The explorer reports a partial match, expected with bytecode_hash none (no metadata hash to compare)"
+    "explorer-2026-12-09": "Source verified on the testnet explorer (explorer.testnet.chain.robinhood.com) on 2026-12-09 10:24 UTC through its standard-input verification API: compiler v0.8.39+commit.ce47f2c8, constructor args (50000000000000000, 604800). The explorer reports a partial match, expected with bytecode_hash none (no metadata hash to compare)",
+    "deploy-2026-12-10": "forge script contracts/script/DeployQuantumVault.s.sol:DeployQuantumVault (vault v2, commit 2c4afce) broadcast from the project deployer 0x0EE1281BD75D0225E04Bc7d708D60BCC265a6A2B through https://robinhood-sepolia-rpc.publicnode.com on 2026-12-10 (eth_chainId 46630); receipt status 1",
+    "reread-2026-12-10": "eth_getCode through the publicnode testnet endpoint on 2026-12-10: 8,595 bytes, identical to the runtime code of contracts/out/QuantumVault.sol/QuantumVault.json with the 13 immutable slots masked; MAX_VAULT_BALANCE, EXIT_DELAY, EXIT_WINDOW, MESSAGE_TAG, ROTATE, QUANTUM_SEND_TYPEHASH and eip712Domain read with eth_call",
+    "e2e-2026-12-10": "end-to-end run with @qi/pq-crypto and QUANTUM_VAULT_ABI from @qi/core on 2026-12-10, 40 checks: open with deposit, Lamport-signed withdraw, an expired request skipped with SpendSkipped while its key rotated and the ETH stayed, a withdraw relayed by another address with the owner's EIP-712 signature (owner paid no gas), ROTATE, wallet-only exit request with depositTo refused (ExitPending) and exitState WAITING, Lamport-signed exit cancel, final withdraw; hashes in internal/SESSION-CONTEXT.md",
+    "explorer-2026-12-10": "Source verified on the testnet explorer (explorer.testnet.chain.robinhood.com) on 2026-12-10 03:39 UTC through its standard-input verification API: compiler v0.8.39+commit.ce47f2c8, optimizer 200 runs, constructor args (50000000000000000, 604800). Partial match, expected with bytecode_hash none"
   },
   "contracts": {
     "quantumVault": {
+      "version": 2,
+      "address": "0x8CC131857864c84b87300De4b711a4C7582585d4",
+      "deployTx": "0xd17f70ce5c4eb0b0b29b03bb7812e76bd6e053ef7f63bfa9e95d4bab5eeec0fb",
+      "block": 163217699,
+      "deployer": "0x0EE1281BD75D0225E04Bc7d708D60BCC265a6A2B",
+      "codeSize": 8595,
+      "codeHash": "0x7d869a813382961d349e2ebe0fc487e70026d907508706f5a810b63cb52ae9aa",
+      "constructorArgs": {
+        "maxVaultBalance": "50000000000000000",
+        "exitDelay": 604800
+      },
+      "constants": {
+        "exitWindow": 604800,
+        "messageTag": "0xaf4ce5255f159b84666450113460309ff031d87e07909882aa2d4b6f563549f6",
+        "eip712Domain": {
+          "name": "Qi Quantum Vault",
+          "version": "2"
+        },
+        "quantumSendTypehash": "0x9fce03559764962972f0b8e8863925cf6d084e1c082d76de2fd5df106d33db49"
+      },
+      "compiler": "solc 0.8.39+commit.ce47f2c8, optimizer 200 runs, evm cancun, bytecode hash none",
+      "sourceCommit": "2c4afce",
+      "explorerSourceVerified": true,
+      "source": "deploy-2026-12-10",
+      "verifiedAt": "2026-12-10",
+      "explorerMatch": "partial (bytecode_hash none)",
+      "explorerSource": "explorer-2026-12-10"
+    },
+    "quantumVaultV1": {
       "address": "0x0b3e713f00Ef4c75dc87e7abD6a8Ac2D0DfcFb76",
       "deployTx": "0x98ca1aa3ce27d5ac062ff2733b8c63de8f66219839d7419c9e1f86fd4ca71e63",
       "block": 162948717,
@@ -28,7 +61,10 @@
       "source": "deploy-2026-12-09",
       "verifiedAt": "2026-12-09",
       "explorerMatch": "partial (bytecode_hash none)",
-      "explorerSource": "explorer-2026-12-09"
+      "explorerSource": "explorer-2026-12-09",
+      "version": 1,
+      "retired": "2026-12-10, replaced by version 2; holds no funds",
+      "sourceCommit": "03576fa"
     }
   }
 }

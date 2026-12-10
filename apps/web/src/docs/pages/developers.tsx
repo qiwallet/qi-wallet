@@ -1,7 +1,7 @@
 import type { DocPage } from "../types";
 import { Code, KeyIdea, Table } from "../ui";
 
-const VAULT_TESTNET = "0x0b3e713f00Ef4c75dc87e7abD6a8Ac2D0DfcFb76";
+const VAULT_TESTNET = "0x8CC131857864c84b87300De4b711a4C7582585d4";
 const VAULT_TESTNET_EXPLORER = `https://explorer.testnet.chain.robinhood.com/address/${VAULT_TESTNET}`;
 
 const api: DocPage = {

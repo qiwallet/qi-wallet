@@ -24,7 +24,7 @@ one-time signature made on your device.
 [![Solidity](https://img.shields.io/badge/Solidity-0.8.39-C5F536?labelColor=070908)](contracts/foundry.toml)
 <br>
 [![security](https://img.shields.io/badge/security-private%20disclosure-C5F536?labelColor=070908)](SECURITY.md)
-[![audited](https://img.shields.io/badge/audited-internal%20manual%20review%20%C2%B7%20commit%2003576fa-C5F536?labelColor=070908)](contracts/reviews/2026-12-09-quantum-vault.md)
+[![audited](https://img.shields.io/badge/audited-internal%20manual%20review%20%C2%B7%20v2%20commit%202c4afce-C5F536?labelColor=070908)](contracts/reviews/2026-12-09-quantum-vault.md)
 [![external audit](https://img.shields.io/badge/external%20audit-before%20mainnet-E8A33D?labelColor=070908)](contracts/AUDIT.md)
 [![commits](https://img.shields.io/badge/commits-conventional-C5F536?labelColor=070908)](CONTRIBUTING.md#commits)
 [![dependencies](https://img.shields.io/badge/dependencies-updated%20weekly-C5F536?labelColor=070908)](.github/dependabot.yml)
@@ -228,10 +228,11 @@ safe harbor and the current status:
 - **Audited (internal):** `QuantumVault.sol` and `Lamport.sol` at commit `03576fa`, by manual review
   from two reviewers and a check against the latest compiler and dependency security patches
   ([report](contracts/reviews/2026-12-09-quantum-vault.md), with reproduction tests): 0 critical,
-  0 high, 2 medium, 5 low and 9 informational findings, with fixes planned for the next vault version.
+  0 high, 2 medium, 5 low and 9 informational findings. Vault v2 (commit `2c4afce`) fixes both medium
+  findings and the contract side of four low ones; its fix review is in the same report.
 - No external audit has been done yet; one is required before any mainnet deployment.
   [`contracts/AUDIT.md`](contracts/AUDIT.md) is the internal self-review of the account modules.
-- The Quantum Vault runs on testnet 46630 only, at `0x0b3e713f00Ef4c75dc87e7abD6a8Ac2D0DfcFb76`,
+- The Quantum Vault (v2) runs on testnet 46630 only, at `0x8CC131857864c84b87300De4b711a4C7582585d4`,
   with source verified on the testnet explorer. No mainnet vault exists.
 - The account modules are built and tested, and not deployed anywhere.
 - Our services run on a standard cloud host and are not TEE-attested.

@@ -52,14 +52,22 @@ const quantumTransfer: DocPage = {
     {
       h: "What a transfer can do",
       body: (
-        <Table
-          head={["Action", "Id", "Effect"]}
-          rows={[
-            [<code>TRANSFER_TO_VAULT</code>, "1", "Moves ETH into another owner's vault, so it stays behind quantum keys end to end."],
-            [<code>WITHDRAW</code>, "2", "Sends ETH from the vault to any address."],
-            [<code>CANCEL_EXIT</code>, "3", "Stops a pending classical exit. Recipient and amount must be zero."],
-          ]}
-        />
+        <>
+          <Table
+            head={["Action", "Id", "Effect"]}
+            rows={[
+              [<code>TRANSFER_TO_VAULT</code>, "1", "Moves ETH into another owner's vault, so it stays behind quantum keys end to end."],
+              [<code>WITHDRAW</code>, "2", "Sends ETH from the vault to any address."],
+              [<code>CANCEL_EXIT</code>, "3", "Stops a pending classical exit. Recipient and amount must be zero."],
+              [<code>ROTATE</code>, "4", "Retires the current key and arms the next one without moving ETH. Recipient and amount must be zero."],
+            ]}
+          />
+          <p>
+            Once a one-time signature verifies, its key is retired whatever happens next. An action that cannot run when it lands,
+            for example an expired request or a short balance, is skipped with <code>SpendSkipped</code> and a reason, and the ETH
+            stays in the vault. A published signature never leaves its key current.
+          </p>
+        </>
       ),
     },
   ],
@@ -142,7 +150,7 @@ floor  = 21,000 + 10 × 65,688 = 677,880 gas`}</Code>
             items={[
               ["On the device", "The signing object is bound to one digest. Asked to sign a different one, it refuses."],
               ["On the chain", "A commitment can be installed only once per owner. A key that was ever used is refused forever."],
-              ["After a failure", "If a send fails, the app resends the same signature while it is unexpired instead of signing anew."],
+              ["After a failure", "A verified signature always retires its key, even when the action is skipped. A send that never reached the chain is resent with the same signature."],
             ]}
           />
         </>
@@ -280,8 +288,8 @@ const quantumVault: DocPage = {
         <Steps
           items={[
             ["Open", <p><code>open(commitment)</code> installs key #0, with an optional deposit in the same call.</p>],
-            ["Fund", <p><code>deposit()</code> or <code>depositTo(owner)</code>. Anyone may fund an existing vault.</p>],
-            ["Spend", <p><code>quantumSend(...)</code> verifies the current key, installs the next one and runs the action.</p>],
+            ["Fund", <p><code>deposit()</code> or <code>depositTo(owner)</code>. Anyone may fund an open vault, except while a classical exit is waiting or executable.</p>],
+            ["Spend", <p><code>quantumSend(...)</code> from your wallet, or <code>quantumSendFor(...)</code> with your wallet's EIP-712 signature through any relayer, verifies the current key, installs the next one and runs the action or skips it with a reason.</p>],
             ["Exit", <p><code>requestClassicalExit</code> and <code>executeClassicalExit</code>, the guarded way out.</p>],
           ]}
         />
@@ -304,6 +312,18 @@ function quantumSend(
     bytes32[256] calldata others
 ) external;
 
+function quantumSendFor(
+    address owner,
+    uint8 action,
+    address to,
+    uint256 amount,
+    bytes32 nextCommitment,
+    uint64 expiry,
+    bytes calldata ownerSignature,
+    bytes32[256] calldata revealed,
+    bytes32[256] calldata others
+) external;
+
 function requestClassicalExit(address to) external;
 function executeClassicalExit() external;
 
@@ -311,7 +331,16 @@ function messageHash(
     address owner, uint256 nonce, uint8 action, address to,
     uint256 amount, bytes32 nextCommitment, uint64 expiry
 ) external view returns (bytes32);
+function sendTypedDataHash(
+    address owner, uint256 nonce, uint8 action, address to,
+    uint256 amount, bytes32 nextCommitment, uint64 expiry
+) external view returns (bytes32);
+function previewSend(
+    address owner, uint8 action, address to,
+    uint256 amount, bytes32 nextCommitment, uint64 expiry
+) external view returns (uint8 reason);
 function vaultOf(address owner) external view returns (VaultInfo memory);
+function exitState(address owner) external view returns (uint8);
 function isCommitmentUsed(address owner, bytes32 commitment) external view returns (bool);`}</Code>
       ),
     },
@@ -326,6 +355,7 @@ function isCommitmentUsed(address owner, bytes32 commitment) external view retur
             [<code>KeyRotated(owner, nonce, commitment)</code>, "A quantum signature retires a key and arms the next"],
             [<code>TransferredToVault(from, to, amount)</code>, "ETH moves vault to vault"],
             [<code>Withdrawn(owner, to, amount)</code>, "ETH leaves the vault"],
+            [<code>SpendSkipped(owner, nonce, reason)</code>, "A verified request could not run: its key is retired and the ETH stays"],
             [<code>ClassicalExitRequested(owner, to, executableAt)</code>, "The wallet key alone asks for an exit"],
             [<code>ClassicalExitCancelled(owner)</code>, "A quantum signature stops that exit"],
             [<code>ClassicalExitExecuted(owner, to, amount)</code>, "The exit completes and the vault closes"],
@@ -343,6 +373,9 @@ function isCommitmentUsed(address owner, bytes32 commitment) external view retur
             [<code>EXIT_WINDOW</code>, "7 days to execute a matured exit"],
             [<code>MAX_VAULT_BALANCE</code>, "0.05 ETH per vault"],
             [<code>MESSAGE_TAG</code>, <code>keccak256("QI_QUANTUM_VAULT_V1")</code>],
+            ["EIP-712 domain", <span><code>Qi Quantum Vault</code>, version <code>2</code>, for relayed requests</span>],
+            ["Skip reasons", "1 expired, 2 insufficient balance, 3 no receiver, 4 receiver exiting, 5 receiver cap, 6 no exit, 7 payout failed"],
+            ["Exit states", "0 none, 1 waiting, 2 executable, 3 expired"],
           ]}
         />
       ),
@@ -355,9 +388,13 @@ function isCommitmentUsed(address owner, bytes32 commitment) external view retur
           rows={[
             [<code>InvalidSignature()</code>, "The rebuilt public key does not hash to the commitment"],
             [<code>CommitmentReused()</code>, "This key was installed for the owner before"],
-            [<code>Expired(expiry)</code>, "The signature's expiry has passed"],
+            [<code>InvalidOwnerSignature()</code>, "A relayed request lacks a valid wallet signature"],
             [<code>CapExceeded(balance, cap)</code>, "The deposit would lift the vault above its cap"],
-            [<code>InsufficientBalance(balance, amount)</code>, "The vault holds less than the amount"],
+            [<code>ExitPending()</code>, "A deposit while a classical exit is waiting or executable"],
+            [<code>InvalidRecipient()</code>, "A transfer or withdrawal to the zero address"],
+            [<code>InvalidAmount()</code>, "A zero amount, or a recipient or amount on an action that takes none"],
+            [<code>UnknownAction(action)</code>, "An action id other than 1 to 4"],
+            [<code>InsufficientGas()</code>, "The payout was starved of gas; the same request can be sent again"],
             [<code>ExitNotReady(executableAt)</code>, "The exit delay has not passed yet"],
             [<code>ExitExpired(expiredAt)</code>, "The execution window has closed"],
             [<code>NoVault(owner)</code>, "The owner has no open vault"],
@@ -403,7 +440,8 @@ const classicalExit: DocPage = {
           Because a request needs only the wallet key, the exit is watched. Every device alerts on{" "}
           <code>ClassicalExitRequested</code>, and a <code>CANCEL_EXIT</code> signed with the one-time key stops it. An attacker
           holding only the wallet key cannot cancel your cancel and cannot spend before the delay ends. A new request replaces
-          the pending one and restarts the clock.
+          the pending one and restarts the clock. While an exit is waiting or executable, deposits are refused, so nothing new
+          leaves with it. <code>exitState</code> tells a waiting exit from an executable or expired one.
         </KeyIdea>
       ),
     },
@@ -411,8 +449,9 @@ const classicalExit: DocPage = {
       h: "Opening again",
       body: (
         <p>
-          After an exit, <code>open()</code> works again for the same owner. The nonce continues from where it stopped and every
-          earlier commitment stays refused, so no retired key ever comes back.
+          After an exit, <code>open()</code> works again for the same owner. The exit moves the nonce past the key that was
+          current, so the new vault starts at the key index equal to the nonce, and every earlier commitment stays refused. No
+          retired key ever comes back.
         </p>
       ),
     },

@@ -6,6 +6,29 @@ under Added, Changed, Fixed and Security. Dates are UTC. Quantum Check keeps its
 
 ## [Unreleased]
 
+### Added
+
+- **Qi Mind chat.** Ask in your own words: Qi Mind answers about Qi Wallet, quantum security, tokens and
+  the market, shows each step while it works (thinking, every search with its query), types the answer
+  out and lists numbered sources. Pasted addresses and requests still go to our own checks first.
+- **Quantum Vault v2 on testnet 46630** at `0x8CC131857864c84b87300De4b711a4C7582585d4`, source verified on the testnet explorer. A
+  verified one-time signature always retires its key (an action that cannot run is skipped with a
+  reason and the ETH stays), spends can be relayed with the owner's EIP-712 signature, deposits are
+  refused during a classical exit, and `previewSend`, `exitState` and `ROTATE` are new.
+- **Held tokens show their 24h move**, and the token chart shows the price next to the change.
+- **Quantum Transfer guide**, a short step-by-step the first time, with "Do not show this again".
+
+### Changed
+
+- Token links on Quantum Trade come from the launchpad feed.
+- The Quantum Shield switch and the Quantum Keys status moved to Settings.
+- The live ETH price moved from the landing page to the wallet dashboard.
+
+### Security
+
+- Internal audit of the Quantum Vault with a fix review for v2 in
+  [`contracts/reviews/2026-12-09-quantum-vault.md`](contracts/reviews/2026-12-09-quantum-vault.md).
+
 ## [0.1.0] - 2026-12-09
 
 First tagged release: what is live at qiwallet.tech today.

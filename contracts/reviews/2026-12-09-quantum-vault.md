@@ -2,11 +2,11 @@
 
 | | |
 |---|---|
-| Date | 2026-12-09 (manual review), 2026-12-10 (security patch check) |
+| Date | 2026-12-09 (manual review), 2026-12-10 (security patch check, vault v2 fix review) |
 | Kind | Internal audit by the project's Security role: a manual line-by-line review by two reviewers who worked separately and then checked each other's findings, plus a check of the compiler and dependencies against the latest security patches and advisories. **It is not an external audit by an independent firm**, which is still required before any mainnet deployment. |
 | Scope | `src/quantum/QuantumVault.sol` (283 lines) and `src/quantum/Lamport.sol` (38 lines). The web client and `@qi/pq-crypto` were read for context; client findings are marked as such. |
 | Source | commit `03576fa`; sha256 `1a59f3626b8456bd040a0793f1ac3eb3dfd001ef73a48e053bfcbf671b41b966` (vault) and `ff56dc7929801124689be9a7b80809e271741e1535a3f791be3fbe975905d4ef` (library) |
-| Deployed instance | testnet 46630 only, `0x0b3e713f00Ef4c75dc87e7abD6a8Ac2D0DfcFb76`, code hash `0x7e59b66a4b205037b51bc2cc1fd98623b8a85b6303113955a28ff4a3cd6257c1`, cap 0.05 ETH per vault, exit delay 7 days ([address book](../../config/contracts/46630.json)). No mainnet vault exists. |
+| Deployed instance | v1 (reviewed): testnet 46630 only, `0x0b3e713f00Ef4c75dc87e7abD6a8Ac2D0DfcFb76`, retired on 2026-12-10 with no funds; v2 (fix review below): `0x8CC131857864c84b87300De4b711a4C7582585d4`. v1 code hash `0x7e59b66a4b205037b51bc2cc1fd98623b8a85b6303113955a28ff4a3cd6257c1`, cap 0.05 ETH per vault, exit delay 7 days ([address book](../../config/contracts/46630.json)). No mainnet vault exists. |
 | Toolchain | solc 0.8.39, optimizer 200 runs, EVM Cancun, forge 1.8.3, OpenZeppelin Contracts 5.7.0 |
 
 ## Summary
@@ -15,9 +15,9 @@
 |---|---|---|
 | Critical | 0 | |
 | High | 0 | |
-| Medium | 2 | open: contract change needed, planned for the next vault version |
-| Low | 5 | open: 2 in the contract, 3 in the client |
-| Informational | 9 | acknowledged |
+| Medium | 2 | fixed in vault v2 (commit `2c4afce`, testnet); the client's "resend or rotate" flow is still to build |
+| Low | 5 | contract side fixed in v2 (L-1, L-3, L-4, L-5); client side and L-2 open |
+| Informational | 9, plus 4 from the v2 review | acknowledged; I-5 and I-8 resolved in v2 |
 
 **The cryptography and the accounting hold.** The signed message is fully domain-separated, the
 Lamport verifier is correct, a one-time key is never accepted twice for an owner, effects come
@@ -35,6 +35,10 @@ No user is exposed today. The vault runs only on testnet with a 0.05 ETH cap, an
 point at any vault (`QUANTUM_VAULT.address` is unset in `apps/web/src/lib/quantum.ts`); it runs
 Quantum Transfer in rehearsal mode. The deployed testnet contract is the code in scope and is not
 changed by this review.
+
+**Update 2026-12-10:** vault v2 fixes both medium findings and the contract side of L-1, L-3, L-4 and
+L-5. It runs on testnet 46630 at `0x8CC131857864c84b87300De4b711a4C7582585d4`; see
+[Fix review: vault v2](#fix-review-vault-v2-2026-12-10). The app still points at no vault.
 
 Reproduction tests for every finding with on-chain behavior are in
 [`test/QuantumVaultReview.t.sol`](../test/QuantumVaultReview.t.sol). They pass against the code in
@@ -126,7 +130,7 @@ ETH), skip it, keep the funds in the vault and emit an event such as
 recipient and amount that cannot fail after the signature check, which the client sends right after
 any failure.
 
-**Status:** open. Contract change for the next vault version; the client must offer "resend or
+**Status:** fixed in v2 (contract). The client must still offer "resend or
 rotate" instead of `key_spent` before it points at a vault.
 
 ### M-2. Every rescue needs gas from the owner's wallet, which a wallet-key thief can drain
@@ -153,7 +157,7 @@ any address can submit and pay gas while both keys are still required. If M-1's 
 fix is adopted, add a minimum-gas check so a relayer cannot starve the inner call and consume the
 key without paying out.
 
-**Status:** open. Contract change for the next vault version.
+**Status:** fixed in v2 (`quantumSendFor`).
 
 ### L-1. Deposits are accepted while a classical exit is pending, and leave with the exit
 
@@ -171,7 +175,7 @@ the exit, anything that arrives in the next 7 days (the owner's top-ups, a third
 at the balance recorded when it was requested. The client must refuse to deposit into a vault with
 a pending exit, and must not show the deposit link for it.
 
-**Status:** open. Contract change for the next vault version; client rule before the app points at
+**Status:** fixed in v2 (contract); client rule before the app points at
 a vault.
 
 ### L-2. Client: every vault's keys come from one seed, with no chain, vault or owner input
@@ -190,7 +194,7 @@ second account after the first broadcasts, and disables its one-time path.
 by all four values. A global used-commitment list on chain is possible later, but only after M-1 is
 fixed.
 
-**Status:** open. Client fix before the app points at a vault.
+**Status:** open. Client fix before the app points at a vault (v2 does not change it).
 
 ### L-3. A spend can only be simulated with the real signature
 
@@ -206,7 +210,7 @@ and sees these payloads, so a few retries give it what M-1's forgery needs.
 runs every check except the signature, used by the client before signing; and a client rule never to
 sign a second message for a key index whose signature has left the device.
 
-**Status:** open. View in the next vault version; client rule before the app points at a vault.
+**Status:** fixed in v2 (`previewSend`); client rule before the app points at a vault.
 
 ### L-4. An expired exit still looks pending
 
@@ -223,7 +227,7 @@ about 680,000 gas cancelling an exit that can no longer run.
 **Recommendation:** an `exitState(owner)` view (none, waiting, executable, expired) and a corrected
 comment. Clients compare the time with `exitExecutableAt + EXIT_WINDOW`.
 
-**Status:** open. Next vault version and client.
+**Status:** fixed in v2 (`exitState`); client still to read it.
 
 ### L-5. Client: a closed vault cannot be re-opened
 
@@ -237,7 +241,7 @@ are at risk: a closed vault holds nothing.
 **Recommendation:** in the contract, raise the nonce on exit so the never-used key is skipped and a
 re-open uses key `nonce`; in the client, open with `lamportKey(seed, nonce)`.
 
-**Status:** open.
+**Status:** contract side fixed in v2 (the exit raises the nonce); client still open.
 
 ### I-1. The classical exit is the quantum-weak path
 
@@ -341,13 +345,66 @@ Yul optimizer turned off.
 - **Front-running.** The chain has no public mempool and orders first come, first served; signatures
   are bound to the sender, so the sequencer or an RPC provider can delay or filter, not redirect.
 
+## Fix review: vault v2 (2026-12-10)
+
+| | |
+|---|---|
+| Kind | Manual review of the whole v2 contract by the Security role, plus the reproduction tests above turned into regression tests and new tests for every fix. Not an external audit. |
+| Source | commit `2c4afce` (`QuantumVault.sol` v2; `Lamport.sol` pragma only), tests `0f90c3f` and the exact-bytes ERC-1271 test added with this review |
+| Deployed instance | testnet 46630 only, `0x8CC131857864c84b87300De4b711a4C7582585d4`, deploy tx `0xd17f70ce5c4eb0b0b29b03bb7812e76bd6e053ef7f63bfa9e95d4bab5eeec0fb`, block 163,217,699. Runtime code (8,595 bytes) equals the build artifact with the 13 immutable slots masked; source verified on the testnet explorer (partial match, expected with `bytecode_hash = "none"`) |
+| Tests | forge: vault suites 98 (incl. 11 review regressions and 25 v2 tests), invariant suite 5 invariants, 283 in total; `@qi/pq-crypto` 28, `@qi/core` 80; an end-to-end run on testnet with 40 checks ([address book](../../config/contracts/46630.json)) |
+
+| Finding | Change in v2 | Status |
+|---|---|---|
+| M-1 | Once the one-time signature verifies, the key is consumed whatever happens next. An action that cannot run (expired, low balance, no receiver, receiver exiting or full, no exit, payout refused) emits `SpendSkipped(owner, nonce, reason)` and the ETH stays. Expiry is checked after verification. The reverts left before verification depend only on the request and the owner's own vault, and `previewSend` runs the same checks. | Fixed (contract). Client "resend or rotate" to build. |
+| M-2 | `quantumSendFor` lets any address submit a spend the owner authorized with an EIP-712 signature (ECDSA, or ERC-1271 for a contract account). Both keys are still required; the nonce in the typed data stops replay after rotation. | Fixed. The testnet run relayed a withdraw with no gas from the owner. |
+| L-1 | Deposits revert with `ExitPending` while an exit is waiting or executable; transfers in are skipped with `RECEIVER_EXITING`. | Fixed (contract). |
+| L-3 | `previewSend` runs every check of the spend except the signatures. | Fixed (contract); the client must call it before signing. |
+| L-4 | `exitState` returns none, waiting, executable or expired. | Fixed (contract). |
+| L-5 | The exit raises the nonce, so a re-open uses key index equal to the nonce. | Fixed (contract); client open. |
+| I-5 | `ROTATE` (action 4) changes only the key. | Resolved. |
+| I-8 | Pragma pinned to `0.8.39`; the TypeScript signer refuses a withdrawal to the vault. | Resolved. A transfer to the owner's own vault is still signable and is skipped on chain (`NO_RECEIVER`). |
+| I-9 | Still solc 0.8.39 with the optimizer (0.9.1 is not released). See below. | Acknowledged; not triggered in the deployed code. |
+
+**I-9 in v2.** v2 reaches more OpenZeppelin assembly. The blocks in `ECDSA`, `MessageHashUtils`,
+`LowLevelCall` and `ShortStrings` have no loops and assign each variable once. The ERC-1271 block
+in `SignatureChecker` (calldata variant) writes memory that depends on `length` and then reassigns
+`length`, which is the textual trigger pattern of SOL-2026-10. It was checked on the optimized
+build, the same settings as the deployed code: `test_relay_erc1271ReceivesTheExactSignatureBytes`
+sends signatures of 65, 97 and 128 bytes through a contract owner that accepts only the exact bytes,
+and a one-bit change is refused. All three pass, so the copy and its padding survive optimization.
+The functional vault tests also pass with the optimizer turned off. Only contract-account owners
+use that path; the app's owners are ordinary wallets (the ECDSA path, with no memory writes).
+
+**New observations in v2.**
+
+- **V2-1 (informational). Relayed spends take the account's word for the wallet half.** For an
+  ERC-1271 owner or an EIP-7702 delegated wallet, the wallet half of a relayed spend is whatever
+  the account's `isValidSignature` accepts, which can be looser than what the account allows for
+  its own transactions (session keys, for example). The one-time key is still required.
+- **V2-2 (informational). A failed payout restores the balance after the external call.** This
+  departs from "external call last". It is safe because a failed call is rolled back entirely and
+  spends run under `nonReentrant`; a reentrant spend during a payout becomes a `PAYOUT_FAILED`
+  skip.
+- **V2-3 (informational). The submitter picks the gas.** A payout starved directly reverts with
+  `InsufficientGas` so the same request can be resent. A gas-sensitive recipient that fails inside
+  its own calls under a chosen gas limit is skipped instead: the key is consumed and nothing moves.
+  That is griefing, not theft; the owner signs again with the next key. A recipient that burns all
+  gas blocks the request until it expires, after which it only rotates the key.
+- **V2-4 (informational). Replays and pre-checks.** A replayed signature now reverts with
+  `CommitmentReused`, because commitments are checked before verification. A request that fails a
+  pre-verification check still publishes its signature without consuming the key, which is why
+  `previewSend` covers those checks and the client must call it.
+
+`MESSAGE_TAG` stays `QI_QUANTUM_VAULT_V1`: every digest also binds the vault address, so a v1
+signature cannot be replayed on v2. Keys must still be derived per vault in the client (L-2).
+
 ## Next steps
 
-1. A spec for the next vault version: consume the key on any failure after the signature check
-   (M-1), a relayable entry point (M-2), refuse incoming funds during a pending exit (L-1),
-   `previewSend` (L-3), `exitState` (L-4), nonce raise on exit (L-5), `ROTATE` (I-5), a pinned
-   compiler with the SOL-2026-10 fix (I-9). Then the same test suites plus these reproductions inverted, and a testnet deployment with the
-   owner's approval.
-2. Client fixes L-1 to L-5 and the "resend or rotate" flow, before the app points at any vault.
+1. Done 2026-12-10: vault v2 with the contract fixes, regression tests and a testnet deployment
+   (see the fix review). Compile with solc 0.9.1 or later once released (I-9).
+2. Client fixes before the app points at the v2 vault: per-vault key derivation (L-2), `previewSend`
+   before signing (L-3), `exitState` (L-4), open with `lamportKey(seed, nonce)` (L-5), no deposit
+   link during an exit (L-1), the "resend or rotate" flow and an optional relayer.
 3. Cryptographer review of `Lamport.sol`, the Python-based static analyzer in CI, then an external
    audit before any mainnet deployment.
