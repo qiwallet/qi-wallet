@@ -100,3 +100,34 @@ contract ContractOwner {
 
     receive() external payable {}
 }
+
+/// @dev A contract wallet that accepts exactly one signature byte string for one hash, so a test
+/// can show the vault forwards the caller's signature bytes unchanged through ERC-1271.
+contract ByteCheckingOwner {
+    QuantumVault public immutable VAULT;
+    bytes32 public expectedHash;
+    bytes32 public expectedSignature;
+    uint256 public expectedLength;
+
+    constructor(QuantumVault vault) {
+        VAULT = vault;
+    }
+
+    function open(bytes32 commitment) external payable {
+        VAULT.open{value: msg.value}(commitment);
+    }
+
+    function expect(bytes32 hash, bytes calldata signature) external {
+        expectedHash = hash;
+        expectedSignature = keccak256(signature);
+        expectedLength = signature.length;
+    }
+
+    function isValidSignature(bytes32 hash, bytes calldata signature) external view returns (bytes4) {
+        bool ok = hash == expectedHash && signature.length == expectedLength
+            && keccak256(signature) == expectedSignature;
+        return ok ? this.isValidSignature.selector : bytes4(0xffffffff);
+    }
+
+    receive() external payable {}
+}

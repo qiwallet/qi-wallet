@@ -6,7 +6,7 @@ import {Vm} from "forge-std/Vm.sol";
 import {QuantumVault} from "../src/quantum/QuantumVault.sol";
 import {QuantumVaultBase} from "./utils/QuantumVaultBase.sol";
 import {LamportSigner} from "./utils/LamportSigner.sol";
-import {ContractOwner, GasHungryReceiver, NoReceive} from "./mocks/VaultActors.sol";
+import {ByteCheckingOwner, ContractOwner, GasHungryReceiver, NoReceive} from "./mocks/VaultActors.sol";
 
 /// @dev Behavior added in the second vault version: skips instead of reverts, ROTATE, relayed
 /// spends, deposits refused during an exit, exit states and the preview.
@@ -157,6 +157,37 @@ contract QuantumVaultV2Test is QuantumVaultBase {
         _submitFor(mallory, w, r, "", s);
         assertEq(payee.balance, 0.1 ether);
         assertEq(vault.vaultOf(w).nonce, 1);
+    }
+
+    /// @dev I-9 differential check on the optimized build: the ERC-1271 call must carry the exact
+    /// signature bytes, including lengths that are not a multiple of 32 (padding) and one that is.
+    function test_relay_erc1271ReceivesTheExactSignatureBytes() public {
+        uint256[3] memory lengths = [uint256(65), 97, 128];
+        for (uint256 k; k < lengths.length; ++k) {
+            ByteCheckingOwner wallet = new ByteCheckingOwner(vault);
+            address w = address(wallet);
+            bytes32 seed = keccak256(abi.encode("erc1271-bytes", k));
+            wallet.open{value: 0.2 ether}(LamportSigner.commitment(seed, 0));
+            Request memory r = _request(w, seed, WITHDRAW, payee, 0.01 ether);
+            Signature memory s = _sign(w, seed, r);
+            bytes32 typed = vault.sendTypedDataHash(w, 0, r.action, r.to, r.amount, r.next, r.expiry);
+
+            bytes memory sig = new bytes(lengths[k]);
+            for (uint256 i; i < sig.length; ++i) {
+                sig[i] = bytes1(uint8(uint256(keccak256(abi.encode(k, i)))));
+            }
+            wallet.expect(typed, sig);
+
+            bytes memory tampered = bytes.concat(sig);
+            tampered[tampered.length - 1] ^= 0x01;
+            vm.expectRevert(QuantumVault.InvalidOwnerSignature.selector);
+            _submitFor(mallory, w, r, tampered, s);
+
+            uint256 before = payee.balance;
+            _submitFor(mallory, w, r, sig, s);
+            assertEq(payee.balance - before, 0.01 ether);
+            assertEq(vault.vaultOf(w).nonce, 1);
+        }
     }
 
     function test_relay_refusesAWrongSigner() public {
