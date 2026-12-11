@@ -385,7 +385,8 @@ Response:
 ## POST /api/rpc/:chainId
 
 A narrow JSON-RPC proxy for the Qi Wallet app and extension, so a browser never talks to a public RPC
-endpoint directly. Chains: `4663` and testnet `46630`. One request per call; a JSON array (batch)
+endpoint directly. Chains: `4663`, testnet `46630`, and the Quantum Swap origins `1`, `8453` and
+`42161` (the radar chains). One request per call; a JSON array (batch)
 answers 400.
 
 Request: `{ "jsonrpc": "2.0", "id": 1, "method": "eth_getBalance", "params": ["0x...", "latest"] }`.
@@ -396,7 +397,7 @@ reverted `eth_call`) passes through unchanged.
 |---|---|
 | Methods | reads (`eth_blockNumber`, `eth_call`, `eth_estimateGas`, `eth_feeHistory`, `eth_gasPrice`, `eth_getBalance`, `eth_getBlockByHash`, `eth_getBlockByNumber`, `eth_getCode`, `eth_getLogs`, `eth_getStorageAt`, `eth_getTransactionByHash`, `eth_getTransactionCount`, `eth_getTransactionReceipt`, `eth_maxPriorityFeePerGas`) and `eth_sendRawTransaction`; `eth_chainId` and `net_version` are answered by the API. Anything else: error `-32601`. |
 | `eth_getLogs` | a `blockHash`, or a numeric `fromBlock` and `toBlock` at most 5000 blocks apart; otherwise `-32602` |
-| Upstreams | 4663: `RPC_URL_4663` then `LOGS_RPC_URLS_4663`; 46630: `RPC_URL_46630`. Each endpoint's chain id is checked before first use; an endpoint that fails or answers for another chain is skipped for a minute. |
+| Upstreams | 4663: `RPC_URL_4663` then `LOGS_RPC_URLS_4663`; 46630: `RPC_URL_46630`; 1, 8453, 42161: their `RPC_URL_<id>` (the radar chain settings). Each endpoint's chain id is checked before first use; an endpoint that fails or answers for another chain is skipped for a minute. |
 | Errors | unknown chain 404 `-32601`; malformed body 400 `-32600`; no endpoint reachable 502 `-32603` |
 | Privacy | the API logs only the route, status and duration, never the body (addresses, calldata, signed transactions) |
 

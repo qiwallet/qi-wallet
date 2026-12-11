@@ -383,6 +383,9 @@ describe("environment", () => {
     expect(cfg.primary).toMatchObject({ rpcUrl: "https://rpc.example/4663", archiveRpcUrl: "https://archive.example", archiveMaxRange: 10_000_000n });
     expect(cfg.radarChains[1]?.explorerApiUrl).toBeNull();
     expect(cfg.radarChains[2]?.rpcUrl).toBe("https://base-rpc.publicnode.com");
+    // The wallet RPC proxy serves chain 4663, its testnet and the bridge origin chains.
+    expect([...cfg.rpcProxy.upstreams.keys()].sort((x, y) => x - y)).toEqual([1, 4663, 8453, 42161, 46630]);
+    expect(cfg.rpcProxy.upstreams.get(8453)).toEqual(["https://base-rpc.publicnode.com"]);
   });
 
   it("accepts several chain RPC URLs, tried in order", () => {

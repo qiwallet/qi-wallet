@@ -178,7 +178,10 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
     canonicalHost: base.CANONICAL_HOST ?? null,
     rpcProxy: {
       rateLimit: base.RPC_PROXY_RATE_LIMIT_PER_MINUTE,
+      // The radar chains double as the networks Quantum Swap bridges from, so the built-in
+      // wallet can send there too.
       upstreams: new Map([
+        ...radarChains.filter((c) => c.chain.chainId !== primaryChain.chainId).map((c): [number, string[]] => [c.chain.chainId, [...c.rpcUrls]]),
         [primaryChain.chainId, [...new Set([...primary.rpcUrls, ...logsRpcUrls])]],
         [TESTNET_CHAIN_ID, testnetRpcUrls],
       ]),
