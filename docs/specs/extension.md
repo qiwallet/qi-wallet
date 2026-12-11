@@ -58,8 +58,9 @@ addresses or calldata from it.
 **Key storage.** A 32-byte secp256k1 key from the browser's random source, encrypted at rest with a
 key derived from the user's password (scrypt) and AES-GCM. The plain key lives only in the service
 worker's memory while unlocked; it is cleared on lock, after 15 minutes idle by default, and when the
-browser closes. Backup uses the same encrypted file format as Quantum Keys. Nothing ever asks for a
-seed phrase.
+browser closes. Backup uses the same encrypted file format as the web app's built-in wallet
+(`docs/specs/web-wallet.md`), so a wallet moves between them with one file. Importing a recovery
+phrase follows the same rules as the web app's import screen.
 
 **Code.** `apps/extension`, built with WXT, React and TypeScript, reusing `@qi/core` (decoder,
 policy, domain and look-alike checks) and `@qi/pq-crypto` (backup format). Signing uses the
