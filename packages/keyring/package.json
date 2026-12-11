@@ -1,0 +1,23 @@
+{
+  "name": "@qi/keyring",
+  "private": true,
+  "version": "0.1.0",
+  "license": "UNLICENSED",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@qi/pq-crypto": "*",
+    "@scure/bip32": "^1.7.0",
+    "@scure/bip39": "^1.6.0",
+    "viem": "^2.58.10"
+  },
+  "devDependencies": {
+    "vitest": "^5.1.2"
+  }
+}
