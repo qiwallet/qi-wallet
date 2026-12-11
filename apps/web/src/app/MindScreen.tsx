@@ -9,6 +9,7 @@ import { store, useStore } from "../lib/store";
 import { Icon } from "../native/icons";
 import { Screen } from "../native/Screen";
 import { Glyph, Spinner, VERDICT_WORD, type Tone } from "../native/ui";
+import { toast } from "../lib/feedback";
 import { describe } from "./codes";
 import { radarScores, scoreWord, tokenVerdict } from "./parts";
 import { classify, evaluate, shieldDraft } from "./shield";
@@ -145,6 +146,22 @@ function addCard(question: string, work: () => Promise<Omit<CardMsg, "id" | "rol
   Promise.resolve()
     .then(work)
     .then(done, (e: unknown) => done({ tone: "info", title: "Could not read this address", lines: [errorMessage(e)], actions: [] }));
+}
+
+type SecretCheck = (text: string) => "phrase" | "key" | null;
+
+/** A bare 64-hex private key; used until the keyring's phrase check has loaded. */
+const KEY_ONLY: SecretCheck = (t) => (/(^|[^0-9a-fA-Fx])[0-9a-fA-F]{64}($|[^0-9a-fA-F])/.test(t) ? "key" : null);
+
+let secretCheck: SecretCheck = KEY_ONLY;
+void import("@qi/keyring").then((m) => { secretCheck = m.secretIn; }).catch(() => undefined);
+
+/** Refuses to send or show a recovery phrase or a private key. */
+function holdsSecret(text: string): boolean {
+  const found = secretCheck(text);
+  if (!found) return false;
+  toast(found === "phrase" ? "Keep your recovery phrase private. Qi Mind never needs it." : "Keep your private key private. Qi Mind never needs it.", "bad");
+  return true;
 }
 
 function chat(question: string): void {
@@ -491,6 +508,10 @@ export function MindScreen({ back, backLabel }: Props): ReactNode {
     const value = raw.trim();
     if (!value || busy) return;
     setText("");
+    if (holdsSecret(value)) {
+      window.requestAnimationFrame(resize);
+      return;
+    }
     window.requestAnimationFrame(resize);
     stick.current = true;
     if (ADDRESS_ONLY.test(value)) return addCard(value, () => readAddress(value));
@@ -514,7 +535,7 @@ export function MindScreen({ back, backLabel }: Props): ReactNode {
   const paste = async (): Promise<void> => {
     try {
       const clip = await navigator.clipboard.readText();
-      if (clip) {
+      if (clip && !holdsSecret(clip)) {
         setText(clip);
         window.requestAnimationFrame(resize);
       }
