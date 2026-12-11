@@ -4,8 +4,8 @@ import { accountStore, balancesStore, market, ownRadarStore } from "./state";
 import { store } from "./store";
 import { connect, connectedAccounts, onAccountsChanged, revoke, type Hex } from "./wallet";
 
-export async function connectWallet(): Promise<Hex> {
-  const account = await connect();
+export async function connectWallet(walletId?: string): Promise<Hex> {
+  const account = await connect(walletId);
   accountStore.set(account);
   return account;
 }

@@ -1,3 +1,5 @@
+import { store } from "./store";
+
 export type Hex = `0x${string}`;
 
 type RequestArgs = { method: string; params?: unknown[] | Record<string, unknown> };
@@ -30,19 +32,70 @@ export const ORIGINS = [
 
 export type OriginId = (typeof ORIGINS)[number]["id"];
 
-const announced: Eip1193[] = [];
+/** A wallet that announced itself in this browser (EIP-6963). */
+export type DetectedWallet = { id: string; name: string; provider: Eip1193 };
+
+/** Wallets announced in this browser, in the order they answered. */
+export const detectedWallets = store<DetectedWallet[]>([]);
+
+const CHOSEN_KEY = "qi-wallet-choice";
+
+function readChoice(): string | null {
+  try {
+    return localStorage.getItem(CHOSEN_KEY);
+  } catch {
+    return null;
+  }
+}
+
+let chosen: string | null = typeof window === "undefined" ? null : readChoice();
+
+const accountListeners = new Set<(accounts: Hex[]) => void>();
+let attached: Eip1193 | null = null;
+
+const relayAccounts = (...args: unknown[]): void => {
+  const list = ((args[0] as string[] | undefined) ?? []).map((a) => a.toLowerCase() as Hex);
+  for (const fn of accountListeners) fn(list);
+};
+
+/** Keeps one accountsChanged listener on whichever wallet is current. */
+function attachAccounts(): void {
+  const p = accountListeners.size > 0 ? provider() : null;
+  if (p === attached) return;
+  attached?.removeListener?.("accountsChanged", relayAccounts);
+  attached = p;
+  p?.on?.("accountsChanged", relayAccounts);
+}
 
 if (typeof window !== "undefined") {
   window.addEventListener("eip6963:announceProvider", (e) => {
-    const detail = (e as CustomEvent<{ provider?: Eip1193 }>).detail;
-    if (detail?.provider && !announced.includes(detail.provider)) announced.push(detail.provider);
+    const detail = (e as CustomEvent<{ provider?: Eip1193; info?: { rdns?: unknown; uuid?: unknown; name?: unknown } }>).detail;
+    const p = detail?.provider;
+    if (!p || detectedWallets.get().some((w) => w.provider === p)) return;
+    const rawName = typeof detail.info?.name === "string" ? detail.info.name.replace(/[^\p{L}\p{N} .\-]/gu, "").trim().slice(0, 32) : "";
+    const id = typeof detail.info?.rdns === "string" && detail.info.rdns ? detail.info.rdns : typeof detail.info?.uuid === "string" ? detail.info.uuid : `wallet-${detectedWallets.get().length}`;
+    detectedWallets.set([...detectedWallets.get(), { id, name: rawName || "Browser wallet", provider: p }]);
+    attachAccounts();
   });
   window.dispatchEvent(new Event("eip6963:requestProvider"));
 }
 
 export function provider(): Eip1193 | null {
   if (typeof window === "undefined") return null;
-  return window.ethereum ?? announced[0] ?? null;
+  const list = detectedWallets.get();
+  return list.find((w) => w.id === chosen)?.provider ?? window.ethereum ?? list[0]?.provider ?? null;
+}
+
+/** Makes the given announced wallet the one every later request goes to. */
+export function chooseWallet(id: string | null): void {
+  chosen = id;
+  try {
+    if (id) localStorage.setItem(CHOSEN_KEY, id);
+    else localStorage.removeItem(CHOSEN_KEY);
+  } catch {
+    // Private mode: the choice lasts for this page only.
+  }
+  attachAccounts();
 }
 
 function need(): Eip1193 {
@@ -53,7 +106,8 @@ function need(): Eip1193 {
 
 const toHexQty = (v: bigint): Hex => `0x${v.toString(16)}`;
 
-export async function connect(): Promise<Hex> {
+export async function connect(walletId?: string): Promise<Hex> {
+  if (walletId !== undefined) chooseWallet(walletId);
   const p = need();
   const accounts = (await p.request({ method: "eth_requestAccounts" })) as string[];
   const first = accounts[0];
@@ -80,11 +134,12 @@ export async function revoke(): Promise<void> {
 }
 
 export function onAccountsChanged(fn: (accounts: Hex[]) => void): () => void {
-  const p = provider();
-  if (!p?.on) return () => undefined;
-  const handler = (...args: unknown[]): void => fn(((args[0] as string[] | undefined) ?? []).map((a) => a.toLowerCase() as Hex));
-  p.on("accountsChanged", handler);
-  return () => p.removeListener?.("accountsChanged", handler);
+  accountListeners.add(fn);
+  attachAccounts();
+  return () => {
+    accountListeners.delete(fn);
+    attachAccounts();
+  };
 }
 
 async function currentChainId(): Promise<number> {
