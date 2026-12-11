@@ -4,7 +4,7 @@ export type Block = string | { list: string[] } | { table: string[][] };
 export type Section = { h: string; body: Block[] };
 export type LegalDoc = { title: string; short: string; intro: string; sections: Section[] };
 
-export const UPDATED = "December 9, 2026";
+export const UPDATED = "December 11, 2026";
 
 export const DOCS: Record<LegalPath, LegalDoc> = {
   "/legal/terms": {
@@ -16,7 +16,7 @@ export const DOCS: Record<LegalPath, LegalDoc> = {
       {
         h: "1. What Qi Wallet is",
         body: [
-          "Qi Wallet is non-custodial software. It helps you read, check and sign blockchain transactions from a wallet you control. We never hold your private keys, recovery phrases, quantum keys, passkeys or funds, and we cannot move, freeze or recover them.",
+          "Qi Wallet is non-custodial software. It helps you read, check and sign blockchain transactions from a wallet you control. We never hold your private keys, recovery phrases, quantum keys, passkeys or funds, and we cannot move, freeze or recover them. A wallet you create or import in the app is sealed with your password and stays in your browser on that device; our servers never receive it.",
           "Transactions you approve are executed by smart contracts on public blockchains that no one, including us, can reverse.",
         ],
       },
@@ -154,7 +154,7 @@ export const DOCS: Record<LegalPath, LegalDoc> = {
       },
       {
         h: "3. What we never do",
-        body: [{ list: ["Sell or rent your data.", "Show ads or use advertising trackers.", "Use third-party analytics or tracking pixels.", "Ask for your recovery phrase or private key."] }],
+        body: [{ list: ["Sell or rent your data.", "Show ads or use advertising trackers.", "Use third-party analytics or tracking pixels.", "Ask for your recovery phrase or private key, or receive it. What you type on the app's import screen stays on your device."] }],
       },
       {
         h: "4. Third parties",
@@ -251,26 +251,30 @@ export const DOCS: Record<LegalPath, LegalDoc> = {
       },
       {
         h: "4. Key loss",
-        body: ["If you lose your wallet keys, your recovery phrase or your quantum key backup, we cannot recover them. A vault without its quantum key can only be emptied through the classical exit after its timelock."],
+        body: ["If you lose your wallet keys, your recovery phrase or your quantum key backup, we cannot recover them. A vault without its quantum key can only be emptied through the classical exit after its timelock. Clearing your browser data or using Reset app data removes a wallet created or imported in the app; only its recovery phrase, private key or backup file brings it back."],
       },
       {
-        h: "5. Network risk",
+        h: "5. Wallet in the browser",
+        body: ["A wallet created or imported in the app keeps its key in your browser, sealed with your password, and holds it in memory only while unlocked. Malware on your device, a malicious browser extension or a compromised copy of the site could still reach it. Use a strong password, lock the wallet when you are done, and keep larger amounts in a hardware wallet or a dedicated wallet extension."],
+      },
+      {
+        h: "6. Network risk",
         body: ["Blockchains and their operators can experience outages, congestion, reorganizations and fee spikes. The network's sequencer can delay or filter transactions. Bridges between networks add their own technical and counterparty risks."],
       },
       {
-        h: "6. Information risk",
+        h: "7. Information risk",
         body: ["Quantum Check, Quantum Radar, Quantum Shield and Qi Mind are automated tools. They catch many known patterns but cannot detect every scam, cannot stop a developer from selling and cannot stop a price from falling."],
       },
       {
-        h: "7. Phishing",
-        body: ["Only use Qi Wallet from its official address and official X account. We will never ask for your recovery phrase, private key or quantum key backup, and no real support agent will either."],
+        h: "8. Phishing",
+        body: ["Only use Qi Wallet from its official address and official X account. Nobody from Qi Wallet will ever ask for your recovery phrase, private key or quantum key backup, in chat, by message or on a call, and no real support agent will either. The only place to type a recovery phrase is the import screen inside the app at qiwallet.tech/app."],
       },
       {
-        h: "8. Regulatory risk",
+        h: "9. Regulatory risk",
         body: ["Laws on crypto assets differ by country and change often. New rules may limit or end your ability to use some features or assets."],
       },
       {
-        h: "9. No guarantees",
+        h: "10. No guarantees",
         body: ["QIW, Quantum Staking, Quantum Rewards, perks and events carry no promise of value or return. Quantum Rewards distributions are discretionary and may be changed, paused or ended under the Terms of Use. Nothing in Qi Wallet is advice."],
       },
     ],

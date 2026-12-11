@@ -64,7 +64,7 @@ const quickstart: DocPage = {
   slug: "quickstart",
   title: "Quickstart",
   lead: "From a fresh start to your first Quantum Transfer in a few minutes.",
-  keywords: "install setup begin first steps passkey connect wallet",
+  keywords: "install setup begin first steps passkey connect create import wallet recovery phrase",
   sections: [
     {
       h: "Set up the wallet",
@@ -72,7 +72,8 @@ const quickstart: DocPage = {
         <Steps
           items={[
             ["Open Qi Wallet", <p>Launch the app from the website. It installs to your home screen and runs full screen.</p>],
-            ["Connect your wallet", <p>Qi Wallet works with the wallet you already use. Open it in your wallet app's browser or in a browser with a wallet extension, then connect. Your wallet keeps its keys; Qi Wallet never sees them.</p>],
+            ["Get a wallet", <p>Tap Connect wallet. Create a new wallet in the app (12 words, sealed on your device with your password), import one you already have with its recovery phrase, private key or Qi backup file, or connect the wallet you already use from its app browser or a browser extension. Keys stay on your device; Qi Wallet's servers never see them.</p>],
+            ["Write down your phrase", <p>A new wallet shows its 12 words once and asks for three of them back. Then download the encrypted backup file from Settings, which also holds your Quantum key.</p>],
             ["Lock with a passkey", <p>Unlock with the biometrics or PIN your device already uses. See <DocLink to="passkey-lock">Passkey lock</DocLink>.</p>],
             ["Fund it", <p>Show your Quantum Receive code. The chain id is inside it, so the sender pays on the right network.</p>],
             ["Scan yourself", <p>Run Quantum Radar on your address to see what is exposed today.</p>],

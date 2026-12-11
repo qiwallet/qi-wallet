@@ -8,6 +8,17 @@ under Added, Changed, Fixed and Security. Dates are UTC. Quantum Check keeps its
 
 ### Added
 
+- **A wallet inside the app.** Create one with a 12-word recovery phrase (you confirm three words),
+  or import one by recovery phrase, private key or Qi backup file. It is sealed on your device with
+  your password, locks itself after the auto-lock time, and asks before every signature with the
+  network, amount, fee and the Quantum Shield reading. Show the phrase or key again, or download an
+  encrypted backup that also holds your Quantum key, from Settings.
+- **Wallet picker.** Connect lists the wallets in your browser by name; on a phone it opens Qi Wallet
+  inside a wallet app's own browser, and on a desktop it shows a QR code of the app link.
+- **Quantum Upgrade**, four steps from today's keys toward Q-Day: check exposure, Quantum Keys,
+  Quantum Vault (testnet) and the planned Qi account.
+- **Qi Mind refuses secrets.** A recovery phrase or private key typed or pasted into Qi Mind is never
+  sent.
 - **Qi Mind chat.** Ask in your own words: Qi Mind answers about Qi Wallet, quantum security, tokens and
   the market, shows each step while it works (thinking, every search with its query), types the answer
   out and lists numbered sources. Pasted addresses and requests still go to our own checks first.

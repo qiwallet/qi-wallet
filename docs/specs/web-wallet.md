@@ -1,7 +1,7 @@
 # Spec: built-in wallet and Quantum Upgrade (v0.1)
 
-Status: **proposed**, waiting for approval. The wallet picker in the connect sheet (section 6) is
-already live; nothing else here lands before approval.
+Status: **approved** by the owner on 2026-12-11 (decisions at the end) and **built**: sections 1 to
+6 ship in the web app. Quantum Upgrade step 3 opens once the vault v2 client update ships.
 
 ## Goal
 
@@ -33,8 +33,9 @@ quantum-safe signatures. A connected outside wallet keeps working exactly as tod
 5. Done screen: address, Receive, and "Download backup file" (the phrase plus the Quantum seed in
    one encrypted file).
 
-Libraries: `@scure/bip39` and `@scure/bip32`, the audited packages the app already ships inside
-viem, through viem's own exports. No new crypto dependency.
+Libraries: `@scure/bip39` and `@scure/bip32`, the audited packages viem already depends on, at
+the same versions. `@qi/keyring` lists them directly because viem does not export phrase checks.
+No new crypto code.
 
 ## 3. Import and restore
 
@@ -53,22 +54,31 @@ and tells the user to keep it private (a client-side check before the request le
 
 ## 4. Storage, lock and export
 
-- **At rest:** the phrase or key and the Quantum seed sealed with the password (scrypt N = 2^17,
-  r = 8, p = 1, then AES-256-GCM: the envelope `@qi/keyring` already uses), in IndexedDB for
-  this origin. The stored record alone is useless.
+- **At rest:** the phrase or key sealed with the password (scrypt N = 2^17, r = 8, p = 1, then
+  AES-256-GCM: the envelope `@qi/keyring` already uses), in this origin's browser storage
+  (`qi-local-wallet`). The Quantum seed keeps its own device-key storage from Quantum Keys. The
+  stored record alone is useless without the password.
 - **Unlocked:** the key lives only in the page's memory. It is cleared on Lock, after the
   auto-lock time in Settings (default 15 minutes), and when the tab closes. The passkey lock, if
   set, gates the app as today; the password still opens the key.
-- **Signing:** the built-in EIP-1193 provider from `@qi/keyring`. Every request goes through the
-  same Quantum Shield review as an outside wallet; a blocked request cannot be signed while Shield
-  is on. Chain reads go through `POST /api/rpc/:chainId`. Blind signatures, EIP-7702
-  authorizations and raw sends are refused (`REFUSED_METHODS`).
+- **Signing:** the built-in EIP-1193 provider from `@qi/keyring`, for chains 4663, 46630 and
+  the Quantum Swap origins 1, 42161 and 8453. A locked wallet asks for the password first. Every
+  signature opens a confirm sheet with the network, recipient, amount, the most the fee can be,
+  and the Quantum Shield reading. While Shield is on, the sheet refuses requests that are never
+  part of the app's own flows: unlimited approvals, approval for all, permits and marketplace
+  orders to unverified spenders, delegatecall, unknown 7702 delegates, blind signatures,
+  look-alike recipients, chain or sign-in mismatches. The account-level rules that deny unknown
+  contracts and new recipients belong to the Qi account's on-chain policy and are shown, not
+  enforced, here: the trade, swap and transfer flows check those targets themselves. Chain reads
+  and broadcasts go through `POST /api/rpc/:chainId`. Blind signatures, EIP-7702 authorizations
+  and raw sends are refused (`REFUSED_METHODS`).
 - **Export:** "Show recovery phrase" (or "Show private key" for an imported key) needs the
   password again, then a hold to reveal; copied text is cleared from the clipboard after 60
   seconds where the browser allows it. "Download backup file" writes the version 3 file.
 - **Backup version 3:** body `{ v: 3, kind: "qi-wallet-backup", mnemonic | accountKey,
   quantumSeed, createdAt }`. Versions 1 and 2 still open.
-- **Remove from this device:** needs the password or a confirmed backup, then wipes the record.
+- **Remove from this device:** a hold to confirm, then the record is wiped. Replacing a wallet
+  with another one on the same device always asks first.
 
 Honest limits, for the docs and legal pages (never as UI notes): a key held by a web page is
 exposed to anything that can run script on this origin (a compromised dependency or host) and to
@@ -123,11 +133,9 @@ address stay exposed. The vault holds ETH only, up to its cap.
 - Shield: the `packages/core` attack set through the built-in provider must end blocked.
 - No headless browser runs on the owner's laptop; browser runs happen in CI.
 
-## Decisions for the owner
+## Decisions (owner, 2026-12-11)
 
-1. New wallets use a 12-word phrase, so they move to any other wallet (recommended), or a raw key
-   plus the backup file only.
-2. Import by recovery phrase is allowed on `/app/import` only, as asked on 2026-12-11. This
-   replaces the earlier "never ask for a seed phrase" line in the extension spec and the docs.
-3. Quantum Upgrade step 3 waits for the vault v2 client update. Recommended order: the wallet
-   (sections 1 to 4), then the vault client update, then step 3 goes live on testnet.
+1. New wallets use a 12-word phrase, so they move to any other wallet.
+2. Import by recovery phrase is allowed on `/app/import` only. The legal pages now say nobody from
+   Qi Wallet ever asks for a phrase anywhere else.
+3. Quantum Upgrade step 3 waits for the vault v2 client update, then goes live on testnet.
