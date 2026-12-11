@@ -80,10 +80,32 @@ if (typeof window !== "undefined") {
   window.dispatchEvent(new Event("eip6963:requestProvider"));
 }
 
+/** The wallet built into the app, registered by lib/localwallet so this module has no import cycle. */
+let local: { id: string; provider: Eip1193; available: () => boolean } | null = null;
+
+export function registerLocalWallet(id: string, p: Eip1193, available: () => boolean): void {
+  local = { id, provider: p, available };
+  attachAccounts();
+}
+
+export const isLocalChosen = (): boolean => local !== null && chosen === local.id && local.available();
+
 export function provider(): Eip1193 | null {
   if (typeof window === "undefined") return null;
+  if (isLocalChosen()) return local!.provider;
   const list = detectedWallets.get();
-  return list.find((w) => w.id === chosen)?.provider ?? window.ethereum ?? list[0]?.provider ?? null;
+  const outside = list.find((w) => w.id === chosen)?.provider ?? window.ethereum ?? list[0]?.provider ?? null;
+  return outside ?? (local?.available() ? local.provider : null);
+}
+
+/** Id of the wallet requests go to, or null when there is none. */
+export function activeWalletId(): string | null {
+  if (isLocalChosen()) return local!.id;
+  const list = detectedWallets.get();
+  const hit = list.find((w) => w.id === chosen);
+  if (hit) return hit.id;
+  if (window.ethereum) return list.find((w) => w.provider === window.ethereum)?.id ?? "injected";
+  return list[0]?.id ?? (local?.available() ? local.id : null);
 }
 
 /** Makes the given announced wallet the one every later request goes to. */

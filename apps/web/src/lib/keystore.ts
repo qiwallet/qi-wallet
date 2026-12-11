@@ -49,7 +49,7 @@ async function fingerprintOf(seed: Uint8Array): Promise<Hex> {
   return (await pq()).lamportKey(seed, 0).commitment;
 }
 
-async function storeSeed(seed: Uint8Array, backedUp: boolean): Promise<void> {
+export async function storeSeed(seed: Uint8Array, backedUp: boolean): Promise<void> {
   const key = await deviceKey(true);
   if (!key) throw new Error("keystore_unavailable");
   const iv = crypto.getRandomValues(new Uint8Array(12));

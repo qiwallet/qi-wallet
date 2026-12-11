@@ -13,11 +13,15 @@ import { ShieldScreen } from "../app/ShieldScreen";
 import { MindScreen } from "../app/MindScreen";
 import { KeysScreen } from "../app/KeysScreen";
 import { AddressBookScreen } from "../app/AddressBookScreen";
+import { CreateWalletScreen, ImportWalletScreen } from "../app/WalletSetup";
+import { UpgradeScreen } from "../app/UpgradeScreen";
+import "../lib/localwallet";
 import { WalletScreen } from "./WalletScreen";
 import { SettingsScreen } from "./SettingsScreen";
 import { LockScreen } from "./LockScreen";
 import { Toasts } from "./Toasts";
 import { ConnectHelpSheet } from "./Connect";
+import { SignSheet, UnlockSheet } from "./WalletSheets";
 import { QrCode } from "./QrCode";
 import { SheetHost } from "./Sheet";
 import { LayerActive, usePoll } from "./hooks";
@@ -40,6 +44,9 @@ const PARENT: Partial<Record<AppPath, AppPath>> = {
   "/app/mind": "/app/settings",
   "/app/keys": "/app/settings",
   "/app/address-book": "/app/settings",
+  "/app/create": "/app",
+  "/app/import": "/app",
+  "/app/upgrade": "/app/settings",
 };
 
 const TITLES: Record<AppPath, string> = {
@@ -54,6 +61,9 @@ const TITLES: Record<AppPath, string> = {
   "/app/mind": "Qi Mind",
   "/app/keys": "Quantum Keys",
   "/app/address-book": "Address book",
+  "/app/create": "Create wallet",
+  "/app/import": "Import wallet",
+  "/app/upgrade": "Quantum Upgrade",
 };
 
 type Layer = { path: AppPath; search: string; id: number; cls: string };
@@ -216,6 +226,9 @@ export function NativeApp({ path }: { path: string }): ReactNode {
       case "/app/mind": return <MindScreen {...pushed} />;
       case "/app/keys": return <KeysScreen {...pushed} />;
       case "/app/address-book": return <AddressBookScreen {...pushed} />;
+      case "/app/create": return <CreateWalletScreen {...pushed} />;
+      case "/app/import": return <ImportWalletScreen {...pushed} />;
+      case "/app/upgrade": return <UpgradeScreen {...pushed} />;
       default: return <WalletScreen />;
     }
   };
@@ -246,6 +259,8 @@ export function NativeApp({ path }: { path: string }): ReactNode {
         </nav>
         <div className="sheet-host" ref={setHost} />
         <ConnectHelpSheet />
+        <UnlockSheet />
+        <SignSheet />
         <Toasts />
         {locked && <LockScreen />}
         {splash && (

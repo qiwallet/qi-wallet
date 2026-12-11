@@ -4,7 +4,8 @@ import { toast } from "../lib/feedback";
 import { fmtEth, parseAmount, safeBig, shortAddr } from "../lib/format";
 import { history, record, type BridgeItem } from "../lib/history";
 import { useStore } from "../lib/store";
-import { CHAIN, ORIGINS, sendTx, switchChain, waitReceipt, walletError, type Hex, type OriginId } from "../lib/wallet";
+import { LOCAL_CHAINS } from "../lib/localwallet";
+import { CHAIN, isLocalChosen, ORIGINS, sendTx, switchChain, waitReceipt, walletError, type Hex, type OriginId } from "../lib/wallet";
 import { HoldButton } from "../native/HoldButton";
 import { Identicon } from "../native/Identicon";
 import { Icon } from "../native/icons";
@@ -110,7 +111,7 @@ export function SwapSheet({ open, onClose, account }: { open: boolean; onClose: 
       <div className="stack">
         <div className="field-label">From</div>
         <div className="origins" role="radiogroup" aria-label="Origin network">
-          {ORIGINS.map((o) => (
+          {ORIGINS.filter((o) => !isLocalChosen() || LOCAL_CHAINS.includes(o.id)).map((o) => (
             <button key={o.id} role="radio" aria-checked={o.id === origin} className={`origin ${o.id === origin ? "on" : ""}`} onClick={() => setOrigin(o.id)}>
               <span className="origin-mono" aria-hidden="true">{o.name.charAt(0)}</span>
               {o.name}

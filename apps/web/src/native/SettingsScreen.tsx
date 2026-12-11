@@ -13,6 +13,8 @@ import { useStore } from "../lib/store";
 import { CHAIN } from "../lib/wallet";
 import { connectOrHelp } from "./Connect";
 import { HoldButton } from "./HoldButton";
+import { LocalWalletRows } from "./LocalWalletSettings";
+import { localRecord } from "../lib/localwallet";
 import { Identicon } from "./Identicon";
 import { Icon } from "./icons";
 import { Screen } from "./Screen";
@@ -35,6 +37,7 @@ export function SettingsScreen(): ReactNode {
   const install = useStore(installState);
   const seed = useStore(seedStore);
   const guarded = useStore(shieldOn);
+  const local = useStore(localRecord);
   const { holdToSign, hideBalances, currency, appLock, autoLockMinutes } = useStore(settings);
   const [sheet, setSheet] = useState<SheetName>(null);
   const [busy, setBusy] = useState(false);
@@ -107,6 +110,7 @@ export function SettingsScreen(): ReactNode {
         ) : (
           <button className="btn lg" onClick={() => void connectOrHelp()}>{Icon.wallet}Connect wallet</button>
         )}
+        <LocalWalletRows />
       </Section>
 
       <Section title="Security">
@@ -123,7 +127,7 @@ export function SettingsScreen(): ReactNode {
             sub={passkey ? undefined : "Needs a passkey"}
             value={<Switch label="App Lock" checked={appLock && passkey !== null} onChange={(v) => void toggleLock(v)} disabled={busy} />}
           />
-          {appLock && passkey && (
+          {((appLock && passkey) || local) && (
             <div className="row">
               <span className="row-icon">{Icon.hold}</span>
               <span className="row-text"><span className="row-label">Auto-lock</span></span>
@@ -138,6 +142,7 @@ export function SettingsScreen(): ReactNode {
           <Row icon={Icon.hold} label="Hold to sign" value={<Switch label="Hold to sign" checked={holdToSign} onChange={(v) => setSetting("holdToSign", v)} />} />
           <Row icon={Icon.eyeOff} label="Hide balances" value={<Switch label="Hide balances" checked={hideBalances} onChange={(v) => setSetting("hideBalances", v)} />} />
           <Row icon={Icon.shield} label="Quantum Shield" value={<Switch label="Quantum Shield" checked={guarded} onChange={(v) => shieldOn.set(v)} />} />
+          <Row icon={Icon.quantum} label="Quantum Upgrade" onClick={() => navigate("/app/upgrade")} />
           <Row icon={Icon.key} label="Quantum Keys" value={seed ? <Chip tone="accent">Ready</Chip> : "Set up"} onClick={() => navigate("/app/keys")} />
           <Row icon={Icon.second} label="Second Key" value={<Chip tone="muted">Planned</Chip>} />
           <Row icon={Icon.book} label="Address book" value={book.length > 0 ? String(book.length) : undefined} onClick={() => navigate("/app/address-book")} />
@@ -230,7 +235,7 @@ export function SettingsScreen(): ReactNode {
 
       <Sheet open={sheet === "reset"} onClose={() => setSheet(null)} title="Reset app data">
         <div className="stack">
-          <p className="sheet-lead">Settings, contacts, activity and the quantum key on this device are erased.</p>
+          <p className="sheet-lead">Settings, contacts, activity, the wallet and the quantum key on this device are erased.</p>
           <HoldButton label="Reset" tone="danger" onConfirm={() => void resetAppData().then(() => window.location.assign("/app"))} />
           <button className="btn quiet" onClick={() => setSheet(null)}>Cancel</button>
         </div>

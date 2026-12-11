@@ -3,7 +3,9 @@ import { navigate } from "../lib/router";
 import { copyText, toast } from "../lib/feedback";
 import { connectWallet } from "../lib/session";
 import { store, useStore } from "../lib/store";
-import { detectedWallets, provider, walletError, type Hex } from "../lib/wallet";
+import { LOCAL_WALLET_ID, localRecord } from "../lib/localwallet";
+import { detectedWallets, isLocalChosen, provider, walletError, type Hex } from "../lib/wallet";
+import { Identicon } from "./Identicon";
 import { Icon } from "./icons";
 import { QrCode } from "./QrCode";
 import { Sheet } from "./Sheet";
@@ -39,7 +41,7 @@ async function connectWith(walletId?: string): Promise<Hex | null> {
 
 /** Connects at once inside a wallet app's own browser; everywhere else opens the wallet picker. */
 export async function connectOrHelp(): Promise<Hex | null> {
-  if (isPhone() && provider() && detectedWallets.get().length <= 1) return connectWith();
+  if (isPhone() && !isLocalChosen() && detectedWallets.get().length === 1 && provider()) return connectWith();
   pickerOpen.set(true);
   return null;
 }
@@ -49,15 +51,44 @@ const Letter = ({ name }: { name: string }): ReactNode => <span className="walle
 export function ConnectHelpSheet(): ReactNode {
   const open = useStore(pickerOpen);
   const detected = useStore(detectedWallets);
+  const local = useStore(localRecord);
+  const go = (path: "/app/create" | "/app/import"): void => {
+    close();
+    navigate(path);
+  };
   const close = (): void => pickerOpen.set(false);
   const pick = (walletId?: string): void => {
     close();
     void connectWith(walletId);
   };
   const phone = open && isPhone();
-  const legacy = open && detected.length === 0 && provider() !== null;
+  const legacy = open && detected.length === 0 && window.ethereum !== undefined;
   return (
     <Sheet open={open} onClose={close} title="Connect a wallet">
+      <div className="connect-group">
+        <h3 className="connect-h">Qi Wallet on this device</h3>
+        <div className="list">
+          {local && (
+            <button className="row" onClick={() => pick(LOCAL_WALLET_ID)}>
+              <span className="row-icon"><Identicon address={local.address} size={30} /></span>
+              <span className="row-text"><span className="row-label">Qi Wallet</span><span className="row-sub mono">{local.address.slice(0, 8)}…{local.address.slice(-6)}</span></span>
+              <span className="row-chev">{Icon.chevron}</span>
+            </button>
+          )}
+          {!local && (
+            <button className="row" onClick={() => go("/app/create")}>
+              <span className="row-icon">{Icon.plus}</span>
+              <span className="row-text"><span className="row-label">Create a new wallet</span><span className="row-sub">12 words, sealed on this device</span></span>
+              <span className="row-chev">{Icon.chevron}</span>
+            </button>
+          )}
+          <button className="row" onClick={() => go("/app/import")}>
+            <span className="row-icon">{Icon.download}</span>
+            <span className="row-text"><span className="row-label">{local ? "Import another wallet" : "Import a wallet"}</span><span className="row-sub">Recovery phrase, private key or backup file</span></span>
+            <span className="row-chev">{Icon.chevron}</span>
+          </button>
+        </div>
+      </div>
       {(detected.length > 0 || legacy) && (
         <div className="connect-group">
           <h3 className="connect-h">In this browser</h3>

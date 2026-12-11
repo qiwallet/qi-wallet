@@ -9,6 +9,7 @@ COPY packages/core/package.json packages/core/package.json
 COPY packages/pq-crypto/package.json packages/pq-crypto/package.json
 COPY packages/risk-engine/package.json packages/risk-engine/package.json
 COPY packages/radar/package.json packages/radar/package.json
+COPY packages/keyring/package.json packages/keyring/package.json
 RUN npm ci --no-audit --no-fund
 
 COPY config ./config

@@ -27,6 +27,9 @@ export const APP_PATHS = [
   "/app/mind",
   "/app/keys",
   "/app/address-book",
+  "/app/create",
+  "/app/import",
+  "/app/upgrade",
 ] as const;
 export type AppPath = (typeof APP_PATHS)[number];
 
