@@ -79,7 +79,7 @@ private from the chain: anything you sign on chain 4663 is public.
 | **Quantum Swap** | Bridges ETH in to chain 4663 from other networks in one flow, with the full cost shown up front. | Live |
 | **Quantum Transfer** | Sends ETH from a Quantum Vault with two signatures. Every transfer arms the next one-time key and leaves a Quantum Receipt anyone can verify. | Testnet; rehearsal mode in the app |
 | **Quantum Vault** | The contract behind Quantum Transfer. No owner, no admin, no upgrade path, no fees; 0.05 ETH cap per vault. | Testnet 46630 only |
-| **Quantum Rewards** | Round-based volume campaign for trades and swaps made through Qi Wallet, verified on chain. Rules and the board come from `GET /api/campaign`. | Round 1 from 2026-12-12 |
+| **Quantum Rewards** | Round-based volume campaign for trades and swaps made through Qi Wallet, verified on chain. Rules and the board come from `GET /api/campaign`. | Round 1 from 2026-12-18 03:00 UTC |
 
 Also in the app: Quantum Receive (a payment QR that carries the chain id), a passkey lock, Quantum
 Keys (encrypted backup of the one-time seed), an address book and Qi Mind. Planned: the Qi account

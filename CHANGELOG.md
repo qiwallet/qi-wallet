@@ -76,7 +76,7 @@ First tagged release: what is live at qiwallet.tech today.
 - **Qi Mind.** Plain-language answers about an address, a token or a request, built on what Quantum
   Shield, Quantum Check and Quantum Radar found. It reads; it cannot sign or change a rule.
 - **Quantum Rewards.** A round-based volume campaign for trades and swaps made through Qi Wallet,
-  verified on chain. Round 1 starts 2026-12-12. Rounds, rules and the board are public at
+  verified on chain. Round 1 starts 2026-12-18 03:00 UTC. Rounds, rules and the board are public at
   `GET /api/campaign`. Quantum Staking is announced and not live.
 - **Invite event** with personal invite links and a public board.
 - **Live ETH price** in the site navigation.

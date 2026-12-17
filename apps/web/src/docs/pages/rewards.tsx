@@ -1,8 +1,8 @@
 import type { DocPage } from "../types";
 import { Cards, Code, DocLink, KeyIdea, Steps, Table } from "../ui";
 
-/** Round 1 opens 2026-12-12 00:00 UTC (config/campaign.json); the page reads as Next until then. */
-const ROUND_ONE_START_MS = Date.UTC(2026, 11, 12);
+/** Round 1 opens 2026-12-18 03:00 UTC (config/campaign.json); the page reads as Next until then. */
+const ROUND_ONE_START_MS = Date.UTC(2026, 11, 18, 3);
 
 export const QUANTUM_REWARDS: DocPage = {
   slug: "quantum-rewards",
@@ -18,7 +18,7 @@ export const QUANTUM_REWARDS: DocPage = {
           <Table
             head={["Part", "QIW", "Share of supply", "Status"]}
             rows={[
-              ["Volume campaign", <span className="mono">7,000,000</span>, <span className="mono">0.7%</span>, "Rounds from December 12, 2026 (UTC), paid after each round"],
+              ["Volume campaign", <span className="mono">7,000,000</span>, <span className="mono">0.7%</span>, "Rounds from December 18, 2026, 03:00 UTC, paid after each round"],
               ["Quantum Staking", <span className="mono">3,000,000</span>, <span className="mono">0.3%</span>, "Coming soon"],
               [<b>Total</b>, <b className="mono">10,000,000</b>, <b className="mono">1%</b>, <>Of the fixed <span className="mono">1,000,000,000</span> supply</>],
             ]}
