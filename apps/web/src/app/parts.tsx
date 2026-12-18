@@ -14,17 +14,27 @@ export function CodeLine({ code, params, tone }: { code: string; params?: Params
 
 export type Scores = { quantum: number | null; drain: number | null; approval: number | null };
 
+const WATCH = 33;
+const HIGH = 66;
+
+/**
+ * What a score may claim. A high one stands on what was found; a low one needs every network read,
+ * so missing data shows as null and never as a good result.
+ */
 export function radarScores(r: RadarResult): Scores {
-  const none = (pick: (c: RadarResult["chains"][number]) => boolean): boolean => r.chains.length > 0 && r.chains.every(pick);
+  const all = (pick: (c: RadarResult["chains"][number]) => boolean): boolean => r.chains.length > 0 && r.chains.every(pick);
+  const known = (value: number, complete: boolean): number | null => (complete || value >= WATCH ? value : null);
+  const accounts = all((c) => c.ok);
+  const approvals = accounts && all((c) => c.approvals.status === "ok");
   return {
-    quantum: none((c) => !c.ok) ? null : r.scores.quantum,
-    drain: none((c) => !c.ok) ? null : r.scores.drain,
-    approval: none((c) => c.approvals.status === "unavailable") ? null : r.scores.approval,
+    quantum: known(r.scores.quantum, accounts),
+    drain: known(r.scores.drain, approvals && all((c) => c.poisoning.status === "ok")),
+    approval: known(r.scores.approval, approvals),
   };
 }
 
-const scoreTone = (v: number | null): Tone => (v === null ? "info" : v >= 66 ? "blocked" : v >= 33 ? "attention" : "safe");
-export const scoreWord = (v: number | null): string => (v === null ? "Unknown" : v >= 66 ? "High" : v >= 33 ? "Watch" : "Low");
+const scoreTone = (v: number | null): Tone => (v === null ? "info" : v >= HIGH ? "blocked" : v >= WATCH ? "attention" : "safe");
+export const scoreWord = (v: number | null): string => (v === null ? "Not read" : v >= HIGH ? "High" : v >= WATCH ? "Watch" : "Low");
 
 const LABELS: [keyof Scores, string][] = [["quantum", "Quantum"], ["drain", "Drain"], ["approval", "Approval"]];
 
@@ -37,7 +47,7 @@ export function ScoreChips({ scores, onClick }: { scores: Scores | null; onClick
           <span key={k} className={`score-chip s-${v === undefined ? "load" : scoreTone(v)}`}>
             <i aria-hidden="true" />
             {label}
-            <b className="mono">{v === undefined ? "" : v ?? "?"}</b>
+            <b className="mono">{v === undefined ? "" : v ?? "-"}</b>
           </span>
         );
       })}
@@ -51,11 +61,10 @@ export function ScoreCards({ scores }: { scores: Scores }): ReactNode {
       {LABELS.map(([k, label]) => {
         const v = scores[k];
         return (
-          <div key={k} className={`score-card s-${scoreTone(v)}`}>
-            <span className="score-ring" style={{ ["--v" as string]: v ?? 0 }}>
-              <b className="mono">{v ?? "?"}</b>
-            </span>
+          <div key={k} className={`score-card s-${scoreTone(v)} ${v === null ? "unread" : ""}`}>
             <span className="score-name">{label}</span>
+            <b className="score-num mono">{v ?? "-"}</b>
+            <span className="score-bar" style={{ ["--v" as string]: v ?? 0 }} aria-hidden="true"><i /></span>
             <span className="score-word">{scoreWord(v)}</span>
           </div>
         );

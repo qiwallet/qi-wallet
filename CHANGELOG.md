@@ -33,6 +33,10 @@ under Added, Changed, Fixed and Security. Dates are UTC. Quantum Check keeps its
 
 ### Changed
 
+- **A new Quantum Radar screen.** Live addresses appear on the radar disc and can be tapped to check them. A result opens
+  with the one finding that matters most, then the scores, every finding with a short title, and one row per network.
+- **Radar scores no longer read missing data as a good result.** A low score is shown only when every network was read;
+  otherwise the app says Not read. Address checks also stopped sending searches the archive RPC always refuses.
 - **A shorter landing page.** Five motion cards with the current logo, fewer feature cards, claims and
   questions, and shorter pinned scenes. The signature figures stay in the docs.
 - **The launch index lives on disk.** Every launch stays known to Quantum Check and search, while the

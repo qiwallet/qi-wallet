@@ -59,6 +59,14 @@ export function logsSourceFor(env: ChainEnv): LogsSource | null {
   return null;
 }
 
+/**
+ * Radar looks an owner up across every contract at once. Archive RPCs allow that only for short block
+ * spans, so the explorer comes first; the archive RPC stays the fallback where no explorer is set.
+ */
+export function radarLogsFor(env: ChainEnv): LogsSource | null {
+  return env.explorerApiUrl ? logsSourceFor({ ...env, archiveRpcUrl: null }) : logsSourceFor(env);
+}
+
 export function createServices(config: AppConfig, logger: Logger): Runtime {
   const clients = new Map<number, PublicClient>();
   const clientFor = (env: ChainEnv, timeoutMs: number): PublicClient => {
@@ -72,7 +80,7 @@ export function createServices(config: AppConfig, logger: Logger): Runtime {
   const radar = createRadar({
     logger,
     chainTimeoutMs: config.radarChainTimeoutMs,
-    chains: config.radarChains.map((env) => ({ chain: env.chain, client: clientFor(env, config.radarChainTimeoutMs), logs: logsSourceFor(env) })),
+    chains: config.radarChains.map((env) => ({ chain: env.chain, client: clientFor(env, config.radarChainTimeoutMs), logs: radarLogsFor(env) })),
   });
 
   const primaryClient = clientFor(config.primary, 6000);

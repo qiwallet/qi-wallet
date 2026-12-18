@@ -1,20 +1,22 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { api, type LiveKind } from "../lib/api";
-import { ago, fmtNum, fmtPct, money, shortAddr, shortHash } from "../lib/format";
+import { fmtNum, fmtPct, money, shortAddr, shortHash } from "../lib/format";
 import { reducedMotion } from "../lib/motion";
 import { ALLOCATION, campaignStore, countdownParts, PHASE_LABEL, phaseOf, qiw, untilTarget } from "../lib/rewards";
 import { market } from "../lib/state";
 import { useStore } from "../lib/store";
 import { usd } from "../lib/ethPrice";
 import { OfficialToken } from "../app/OfficialToken";
+import { KIND, LiveList, LivePill } from "../app/LiveFeed";
 import { ScoreChips } from "../app/parts";
+import { RadarScope } from "../app/RadarScope";
 import { ShieldPower, VerdictCard } from "../app/shieldParts";
 import { QubitButton } from "../components/QubitButton";
 import { Identicon } from "../native/Identicon";
 import { Icon } from "../native/icons";
 import { Screen } from "../native/Screen";
 import { useNow } from "../native/hooks";
-import { Chip, Empty, Glyph, Section, Segmented, TokenLogo, type Tone } from "../native/ui";
+import { Chip, Empty, Glyph, Section, Segmented, TokenLogo } from "../native/ui";
 import type { ScreenId } from "./ids";
 import { SHIELD_RESULT } from "./samples";
 import "../native/native.css";
@@ -279,18 +281,15 @@ function Transfer(): ReactNode {
   );
 }
 
-const KIND: Record<LiveKind, { tone: Tone; label: string }> = {
-  exposed: { tone: "attention", label: "Public key exposed" },
-  "smart-account": { tone: "safe", label: "Smart account" },
-  quantum: { tone: "quantum", label: "Moved to Quantum Vault" },
-  deploy: { tone: "info", label: "New contract" },
-};
-
 /** One reading of the live feed on chain 4663, replayed. */
+/** Sample addresses: the ends are shown, the middle only feeds the identicon. */
 const FEED: [LiveKind, string][] = [
-  ["exposed", "0x2f4b…6bED"], ["exposed", "0x4a27…32A3"], ["exposed", "0xb24F…76B8"], ["smart-account", "0x4337…7542"],
-  ["exposed", "0x2668…4A8a"], ["exposed", "0x2E81…2fE1"], ["exposed", "0x95c8…1bc9"], ["exposed", "0x6b7D…A0Ee"],
-  ["exposed", "0x936C…A25D"], ["exposed", "0xC95E…508f"], ["exposed", "0xB2FF…2d4D"], ["exposed", "0xF04a…13A1"],
+  ["exposed", "0x2f4b7c10d9e35a86f2417bc0958de36a14f76bED"], ["exposed", "0x4a27e8b35d016cf94a82730be1569dcf48b032A3"],
+  ["quantum", "0xb24F90c6e1a7583dbe04f29716c8a35d02e976B8"], ["smart-account", "0x43375fa86c20be914d73e60a2b8fc915d6047542"],
+  ["exposed", "0x26680d4be7f1935ca86e02d7b94f1c3a65e84A8a"], ["exposed", "0x2E81c57a094fd6b3e28a61705dbc9f34a7102fE1"],
+  ["deploy", "0x95c8a3e60f7d21b4c95e83a70d16bf42e8531bc9"], ["exposed", "0x6b7D18f2a4c5e093b76d5e01fa8c2937d4b6A0Ee"],
+  ["exposed", "0x936Cd05e7b82a1f4693e70cb5d18a4f2967eA25D"], ["smart-account", "0xC95E3b17f0d8624aec7159b03f6da82c41e7508f"],
+  ["exposed", "0xB2FF64c9a0715e3db8f2460ac93d7e51b0862d4D"], ["exposed", "0xF04ae1d72b5c8f30964ad7be1f05c8329e6b13A1"],
 ];
 const BLOCK = 141_306_755;
 const SHOWN = 8;
@@ -303,36 +302,25 @@ function Radar(): ReactNode {
     const id = window.setInterval(() => { if (!document.hidden) setHead((n) => n + 1); }, STEP_MS);
     return () => window.clearInterval(id);
   }, []);
+  const rows = Array.from({ length: SHOWN }, (_, i) => {
+    const at = head - i;
+    const [kind, from] = FEED[((at % FEED.length) + FEED.length) % FEED.length]!;
+    return { id: from, kind, from, time: 1e12 - 1000 - i * STEP_MS, times: 1, fresh: i === 0 && head > 0 };
+  });
   return (
     <Screen title="Quantum Radar">
-      <div className="radar-search">
-        <label className="search">{Icon.radar}<input className="mono" placeholder="Paste any address" readOnly /><span className="search-clear">{Icon.paste}</span></label>
-        <div className="row-actions"><span className="btn">{Icon.radar}Check</span><span className="btn ghost">My address</span></div>
+      <div className="radar-hero">
+        <RadarScope blips={rows.map((r) => ({ id: r.id, address: r.from, tone: KIND[r.kind].tone }))}>
+          <b className="mono live-block">#{(BLOCK + head * 26).toLocaleString("en-US")}</b><LivePill />
+        </RadarScope>
+        <div className="radar-search">
+          <label className="search">{Icon.search}<input className="mono" placeholder="Paste any address" readOnly /><span className="mind-tool">{Icon.paste}Paste</span></label>
+          <div className="row-actions"><span className="btn">{Icon.radar}Check</span><span className="btn ghost">My address</span></div>
+        </div>
       </div>
       <section className="live">
-        <div className="live-head"><span className="live-pill"><i />LIVE</span><b className="mono live-block">#{(BLOCK + head * 26).toLocaleString("en-US")}</b></div>
-        <div className="live-stats">
-          <div><b className="mono">{125 + head}</b><small>Signers seen</small></div>
-          <div><b className="mono">2</b><small>Smart account ops</small></div>
-          <div><b className="mono">{148 + head}</b><small>Transactions</small></div>
-        </div>
-        <div className="feed-wrap">
-          <ul className={`feed ${head === 0 ? "" : head % 2 ? "shift-a" : "shift-b"}`} style={{ ["--n" as string]: 1 }}>
-            {Array.from({ length: SHOWN }, (_, i) => {
-              const at = head - i;
-              const [kind, addr] = FEED[((at % FEED.length) + FEED.length) % FEED.length]!;
-              return (
-                <li key={at} className={i === 0 && head > 0 ? "fresh" : ""}>
-                  <span className="feed-row">
-                    <Glyph tone={KIND[kind].tone} size={22} />
-                    <span className="feed-text"><b>{KIND[kind].label}</b><small className="mono">{addr}</small></span>
-                    <span className="feed-time mono">{ago(0, 1000 + i * STEP_MS)}</span>
-                  </span>
-                </li>
-              );
-            })}
-          </ul>
-        </div>
+        <div className="live-head"><h2>Happening now</h2><LivePill /></div>
+        <LiveList rows={rows} stats={{ uniqueSigners: 125 + head, smartAccountOps: 2, txSeen: 148 + head }} batch={{ id: head, n: 1 }} now={1e12} onPick={noop} />
       </section>
     </Screen>
   );

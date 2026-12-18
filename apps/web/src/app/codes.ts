@@ -149,6 +149,29 @@ const CODES: Record<string, string> = {
   chain_unavailable: "{chains} could not be read right now.",
 };
 
+/** Short names for Radar findings, shown above the full sentence. */
+const FINDING_TITLES: Record<string, string> = {
+  quantum_key_exposed: "Public key exposed",
+  quantum_key_not_exposed: "Public key still hidden",
+  account_contract: "Smart account",
+  delegation_known: "Delegated account",
+  delegation_unknown: "Delegated to an unknown contract",
+  approval_unlimited_unknown: "Unlimited access for unknown spenders",
+  approval_unlimited_known: "Unlimited access for known spenders",
+  approval_limited_unknown: "Access for unknown spenders",
+  approval_nft_all_unknown: "Unknown operators on your NFTs",
+  approval_nft_all_known: "Known operators on your NFTs",
+  approvals_none: "No open approvals",
+  approvals_partial: "Approvals read in part",
+  approvals_unavailable: "Approvals not read",
+  poisoning_suspects: "Look-alike addresses",
+  poisoning_none: "No look-alikes",
+  poisoning_unavailable: "Transfer history not read",
+  chain_unavailable: "Network not read",
+};
+
+export const findingTitle = (code: string): string => FINDING_TITLES[code] ?? humanize(code);
+
 const HOME = 4663;
 
 export function networkLabel(chainId: number, order: number): string {

@@ -183,7 +183,8 @@ const quantumRadar: DocPage = {
       body: (
         <p>
           Each score runs from 0, the best, to 100, the worst. The weights below are the public method; they change only with a
-          documented version.
+          documented version. A low score is shown only when every network was read; when part of the data did not arrive, the
+          app says Not read instead.
         </p>
       ),
     },
