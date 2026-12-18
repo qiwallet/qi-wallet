@@ -2349,3 +2349,77 @@
     font-size: 14px;
   }
 }
+
+/* the official QIW contract, in the hero and the footer */
+.qiw-ca {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  max-width: 100%;
+  height: 40px;
+  padding: 0 5px 0 14px;
+  border-radius: 999px;
+  font-size: 13px;
+  background: rgba(255, 255, 255, 0.04);
+  box-shadow: inset 0 0 0 1px var(--line-2);
+}
+.qiw-ca-name {
+  font-weight: 700;
+  color: var(--accent);
+}
+.qiw-ca-addr {
+  min-width: 0;
+  overflow: hidden;
+  font-size: 12.5px;
+  color: var(--text);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.qiw-ca-addr .short {
+  display: none;
+}
+.qiw-ca button,
+.qiw-ca a {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  height: 30px;
+  padding: 0 13px;
+  border-radius: 999px;
+  font-size: 12.5px;
+  font-weight: 700;
+  transition: color 0.25s, background 0.25s;
+}
+.qiw-ca button {
+  min-width: 66px;
+  justify-content: center;
+  color: var(--text);
+  background: rgba(255, 255, 255, 0.08);
+}
+.qiw-ca button:hover {
+  color: var(--accent);
+}
+.qiw-ca a {
+  margin-left: -4px;
+  color: var(--on-accent);
+  background: var(--accent);
+}
+.hero-ca {
+  margin-top: 16px;
+}
+.footer .qiw-ca {
+  margin-top: 22px;
+}
+@media (max-height: 660px) {
+  .hero-title {
+    margin-top: 4px;
+  }
+}
+@media (max-width: 1099px) {
+  .qiw-ca-addr .full {
+    display: none;
+  }
+  .qiw-ca-addr .short {
+    display: inline;
+  }
+}

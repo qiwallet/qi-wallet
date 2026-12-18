@@ -1,3 +1,4 @@
+import { BRAND } from "@qi/core/brand";
 import type { DocPage } from "../types";
 import { Cards, Code, DocLink, KeyIdea, Steps, Table } from "../ui";
 
@@ -9,7 +10,7 @@ export const QUANTUM_REWARDS: DocPage = {
   title: "Quantum Rewards",
   status: Date.now() >= ROUND_ONE_START_MS ? "Live" : "Next",
   lead: "10,000,000 QIW, 1% of the fixed supply, set aside for the people who use Qi Wallet. Most of it is shared round by round among traders, by volume that is verified on chain.",
-  keywords: "rewards campaign volume rounds leaderboard board qiw allocation staking share cap minimum payout multisig fair play",
+  keywords: "contract address ca official token rewards campaign volume rounds leaderboard board qiw allocation staking share cap minimum payout multisig fair play",
   sections: [
     {
       h: "The allocation",
@@ -27,6 +28,19 @@ export const QUANTUM_REWARDS: DocPage = {
             The pool can grow later. The figures in force are always the ones served by <code>GET /api/campaign</code>, which
             the app and the website read live. Quantum Staking is not available yet; its pool is announced now so the full
             allocation is public from the start.
+          </p>
+        </>
+      ),
+    },
+    {
+      h: "The official QIW contract",
+      body: (
+        <>
+          <Code label="QIW on chain 4663">{BRAND.token.address}</Code>
+          <p>
+            There is one QIW contract: fixed supply of <span className="mono">1,000,000,000</span>, 18 decimals. Names and tickers are
+            not unique on chain, so the address is the only identity. <DocLink to="/docs/quantum-trade">Quantum Trade</DocLink> shows it
+            first with an Official mark.
           </p>
         </>
       ),

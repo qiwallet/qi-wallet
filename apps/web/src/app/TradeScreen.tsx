@@ -9,6 +9,7 @@ import { Icon } from "../native/icons";
 import { Screen } from "../native/Screen";
 import { useDebounced, useNow, usePoll } from "../native/hooks";
 import { Empty, Glyph, Segmented, Skeleton, Spinner, TokenLogo } from "../native/ui";
+import { isOfficial, OfficialChip, OfficialToken } from "./OfficialToken";
 
 const PAGE = 30;
 
@@ -83,6 +84,7 @@ export function TradeScreen(): ReactNode {
 
   return (
     <Screen title="Quantum Trade">
+      {!query && <OfficialToken />}
       {!query && <TopByCap />}
 
       <div className="trade-controls">
@@ -194,7 +196,7 @@ function TokenRow({ token: t, now }: { token: LaunchpadToken; now: number }): Re
       <button className="tok" onClick={() => navigate(`/app/token?address=${t.address}`)}>
         <TokenLogo src={logoSrc(t.address, t.logo)} fallback={logoFallback(t.logo)} symbol={t.symbol} />
         <span className="tok-name">
-          <b>{t.name}</b>
+          <b>{t.name}{isOfficial(t.address) && <> <OfficialChip /></>}</b>
           <small><span className="mono">{t.symbol}</span> · {t.createdAt ? ago(t.createdAt, now) : "new"}</small>
         </span>
         <span className="tok-cap mono">{t.marketCapEth === null ? "-" : money(t.marketCapEth, ethUsd, currency)}</span>

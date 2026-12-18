@@ -2,6 +2,7 @@ import { useLayoutEffect, useRef, type ReactNode } from "react";
 import { gsap, SplitText, flyInChars, reducedMotion, scrollToTarget, DESKTOP } from "../lib/motion";
 import { launchApp } from "../lib/launch";
 import { Phone } from "../components/Phone";
+import { QiwContract } from "./QiwContract";
 import { QubitButton } from "../components/QubitButton";
 
 export function Hero(): ReactNode {
@@ -17,7 +18,7 @@ export function Hero(): ReactNode {
         const intro = gsap.timeline({ defaults: { ease: "expo.out" } });
         intro
           .add(flyInChars(split.chars, { delay: 0.15 }), 0)
-          .from(".hero-lead, .hero-cta > *", { y: 40, opacity: 0, duration: 1.2, stagger: 0.08, clearProps: "transform" }, 0.9)
+          .from(".hero-lead, .hero-cta > *, .hero-ca > *", { y: 40, opacity: 0, duration: 1.2, stagger: 0.08, clearProps: "transform" }, 0.9)
           .from(".hero-visual .phone-stage", { y: 260, rotateX: 40, opacity: 0, duration: 1.8 }, 0.35)
           .from(".hero-mega", { scale: 0.7, opacity: 0, duration: 2.2 }, 0);
 
@@ -31,7 +32,7 @@ export function Hero(): ReactNode {
           });
           tl.to(".hero-mega", { yPercent: -18, scale: 1.25, opacity: 0.5, ease: "none" }, 0)
             .to(split.chars, { y: () => gsap.utils.random(-420, 120), x: () => gsap.utils.random(-260, 260), rotation: () => gsap.utils.random(-90, 90), opacity: 0, stagger: { each: 0.004, from: "edges" }, ease: "power2.in" }, 0.05)
-            .to(".hero-lead, .hero-cta", { y: -80, opacity: 0, ease: "power1.in" }, 0)
+            .to(".hero-lead, .hero-cta, .hero-ca", { y: -80, opacity: 0, ease: "power1.in" }, 0)
             .to(".hero-visual", { y: -40, scale: 1.06, ease: "power1.inOut" }, 0)
             .to(".hero-visual .phone", { rotateY: 160, rotateX: 4, ease: "power1.inOut" }, 0)
             .to(".hero-curtain", { yPercent: 0, ease: "power3.inOut" }, 0.62);
@@ -82,6 +83,7 @@ export function Hero(): ReactNode {
             <QubitButton href="/app" onClick={(e) => launchApp(e.currentTarget, "/app")}>Open Qi Wallet</QubitButton>
             <QubitButton variant="glass" onClick={() => scrollToTarget("#tech")}>See the technology</QubitButton>
           </div>
+          <div className="hero-ca"><QiwContract /></div>
         </div>
         <div className="hero-visual">
           <div className="hero-tilt" data-float="slow">

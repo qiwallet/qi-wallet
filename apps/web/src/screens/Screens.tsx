@@ -6,6 +6,7 @@ import { ALLOCATION, campaignStore, countdownParts, PHASE_LABEL, phaseOf, qiw, u
 import { market } from "../lib/state";
 import { useStore } from "../lib/store";
 import { usd } from "../lib/ethPrice";
+import { OfficialToken } from "../app/OfficialToken";
 import { ScoreChips } from "../app/parts";
 import { ShieldPower, VerdictCard } from "../app/shieldParts";
 import { QubitButton } from "../components/QubitButton";
@@ -179,6 +180,7 @@ function Trade(): ReactNode {
   const cap = (n: number): string => money(n, 1, "USD");
   return (
     <Screen title="Quantum Trade">
+      <OfficialToken />
       <section className="topcap">
         <div className="topcap-head"><b>Top by market cap</b><span className="topcap-live"><i className="live-dot" />Live</span></div>
         <ol className="topcap-row">

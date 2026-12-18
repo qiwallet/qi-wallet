@@ -8,6 +8,8 @@ under Added, Changed, Fixed and Security. Dates are UTC. Quantum Check keeps its
 
 ### Added
 
+- **The official QIW contract** `0x6143cc761677c5C536D3Fd7Aae74644FBD8e8b79` on chain 4663, shown with a copy button on
+  the website and in the docs, first on the Quantum Trade screen and marked Official on its token page.
 - **A wallet inside the app.** Create one with a 12-word recovery phrase (you confirm three words),
   or import one by recovery phrase, private key or Qi backup file. It is sealed on your device with
   your password, locks itself after the auto-lock time, and asks before every signature with the

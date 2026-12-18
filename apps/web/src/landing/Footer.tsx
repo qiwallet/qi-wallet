@@ -4,6 +4,7 @@ import { launchApp } from "../lib/launch";
 import { navigate } from "../lib/router";
 import { PlaneGlyph, TELEGRAM_URL, X_URL, XGlyph } from "./Nav";
 import { openCookieSettings } from "./CookieConsent";
+import { QiwContract } from "./QiwContract";
 
 export function Footer(): ReactNode {
   const root = useRef<HTMLElement>(null);
@@ -34,6 +35,7 @@ export function Footer(): ReactNode {
           <div>
             <span className="eyebrow">Qi Wallet</span>
             <p className="footer-tag display">Smart before you sign.<br />Safe after Q-Day.</p>
+            <QiwContract />
           </div>
           <div className="footer-cols">
             <nav className="footer-links" aria-label="Product">

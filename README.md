@@ -249,6 +249,7 @@ follows the [Code of Conduct](CODE_OF_CONDUCT.md).
 
 - X: [x.com/qiwallet](https://x.com/qiwallet)
 - Telegram: [t.me/qi_wallet](https://t.me/qi_wallet)
+- QIW token on chain 4663: `0x6143cc761677c5C536D3Fd7Aae74644FBD8e8b79` (the only official contract)
 - Website: [qiwallet.tech](https://qiwallet.tech)
 - Docs: [qiwallet.tech/docs](https://qiwallet.tech/docs)
 - Changes: [CHANGELOG.md](CHANGELOG.md)

@@ -12,6 +12,7 @@ import { CopyButton, Empty, Glyph, GroupedAddress, Section, Skeleton, TokenLogo 
 import { CheckCard } from "./CheckCard";
 import { PriceChart } from "./PriceChart";
 import { TradePanel } from "./TradePanel";
+import { isOfficial, OfficialChip } from "./OfficialToken";
 import { checkState } from "./parts";
 
 const SOCIALS: { key: SocialKind; label: string; icon: ReactNode }[] = [
@@ -118,6 +119,7 @@ export function TokenScreen({ address, back, backLabel }: Props): ReactNode {
         <h1 className="display">{name || <Skeleton w={140} h={26} />}</h1>
         <span className="mono">{symbol}</span>
       </div>
+      {isOfficial(address) && <OfficialChip />}
       {detail && (
         <div className="tk-price">
           <b className="mono">{detail.priceEth === null ? "-" : fmtPrice(detail.priceEth, ethUsd, currency)}</b>

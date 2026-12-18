@@ -926,6 +926,13 @@ button.topcap-card:active {
   flex: 1;
   display: grid;
 }
+.check-row > .tag {
+  flex: none;
+  display: inline-flex;
+}
+.check-row > .tlogo {
+  flex: none;
+}
 .check-row small {
   color: var(--muted);
 }
