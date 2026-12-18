@@ -282,7 +282,17 @@ export class LaunchStore {
   /** Listed launches by market cap or by launch block, highest first. */
   page(sort: "top" | "new", limit: number, offset = 0): StoredLaunch[] {
     const order = sort === "top" ? "cap DESC, created_block DESC" : "created_block DESC";
-    return this.sql(`SELECT * FROM tokens WHERE search IS NOT NULL ORDER BY ${order} LIMIT ? OFFSET ?`).all(limit, offset).map(launchOf);
+    // Ids first: skipping to a deep page then reads the index alone.
+    return this.rows(this.sql(`SELECT id FROM tokens WHERE search IS NOT NULL ORDER BY ${order} LIMIT ? OFFSET ?`).all(limit, offset));
+  }
+
+  private rows(ids: readonly Row[]): StoredLaunch[] {
+    const launches: StoredLaunch[] = [];
+    for (const { id } of ids) {
+      const row = this.sql("SELECT * FROM tokens WHERE id = ?").get(id as number);
+      if (row) launches.push(launchOf(row));
+    }
+    return launches;
   }
 
   /** Listed launches whose name or symbol contains the text, or whose address starts with it. */
@@ -299,12 +309,7 @@ export class LaunchStore {
     // The unary plus keeps the scan on the covering search index instead of walking a sort index row by row.
     const order = sort === "top" ? "+cap DESC, +created_block DESC" : "+created_block DESC";
     const ids = this.sql(`SELECT id ${where} ORDER BY ${order} LIMIT ? OFFSET ?`).all(...args, limit, offset);
-    const launches: StoredLaunch[] = [];
-    for (const { id } of ids) {
-      const row = this.sql("SELECT * FROM tokens WHERE id = ?").get(id as number);
-      if (row) launches.push(launchOf(row));
-    }
-    return { total, launches };
+    return { total, launches: this.rows(ids) };
   }
 
   /** Launches still without metadata: the newest since `fromBlock`, then every instant launch. */
