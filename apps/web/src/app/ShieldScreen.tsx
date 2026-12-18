@@ -4,10 +4,9 @@ import { accountStore, addressBook } from "../lib/state";
 import { useStore } from "../lib/store";
 import { Icon } from "../native/icons";
 import { Screen } from "../native/Screen";
-import { Glyph, Segmented, Switch, VERDICT_WORD } from "../native/ui";
-import { describe } from "./codes";
-import { CodeLine } from "./parts";
+import { Segmented } from "../native/ui";
 import { evaluate, shieldDraft, shieldOn, type Mode } from "./shield";
+import { ShieldPower, VerdictCard } from "./shieldParts";
 
 type Props = { back: () => void; backLabel: string };
 
@@ -45,63 +44,9 @@ const EXAMPLES: { label: string; kind: RequestKind; text: string }[] = [
   { label: "Delegation", kind: "authorization", text: JSON.stringify({ address: `0x${SPENDER}`, chainId: 4663, nonce: 0 }, null, 2) },
 ];
 
-function VerdictCard({ result }: { result: DecodeResult }): ReactNode {
-  const tone = result.verdict;
-  return (
-    <section className={`check v-${tone}`} aria-live="polite">
-      <div className="check-head">
-        <Glyph tone={tone} size={36} />
-        <div>
-          <b>Quantum Shield</b>
-          <span className="check-word">{VERDICT_WORD[tone]}</span>
-        </div>
-      </div>
-      <p className="summary">{describe(result.summary.code, result.summary.params)}</p>
-      {result.reasons.length > 0 && tone !== "safe" && (
-        <ul className="code-list">
-          {result.reasons.map((r, i) => <CodeLine key={`${r.code}${i}`} code={r.code} params={r.params} tone={tone} />)}
-        </ul>
-      )}
-      <div className="next-step">
-        {Icon.chevron}
-        <span>{describe(result.nextStep.code, result.nextStep.params)}</span>
-      </div>
-    </section>
-  );
-}
-
-const COVERS: { name: string; on: string; off: string }[] = [
-  { name: "Quantum Trade", on: "Buys that fail Quantum Check are stopped", off: "Quantum Check results are shown, buys go through" },
-  { name: "Quantum Transfer", on: "Look-alike recipients wait for your confirmation", off: "Look-alike recipients are marked, not held" },
-  { name: "Requests", on: "Every request is read in plain words", off: "Every request is read in plain words" },
-];
-
-export function ShieldToggle(): ReactNode {
-  const on = useStore(shieldOn);
-  return (
-    <section className={`shield-power ${on ? "is-on" : "is-off"}`}>
-      <div className="shield-power-head">
-        <span className="shield-power-orb">{Icon.shield}</span>
-        <div>
-          <b>Quantum Shield</b>
-          <span className="shield-power-word">{on ? "On" : "Off"}</span>
-        </div>
-        <Switch label="Quantum Shield" checked={on} onChange={(v) => shieldOn.set(v)} />
-      </div>
-      <ul className="shield-power-list">
-        {COVERS.map((c) => (
-          <li key={c.name}>
-            <Glyph tone={on ? "safe" : "info"} size={16} />
-            <span><b>{c.name}</b>{on ? c.on : c.off}</span>
-          </li>
-        ))}
-      </ul>
-    </section>
-  );
-}
-
 export function ShieldScreen({ back, backLabel }: Props): ReactNode {
   const account = useStore(accountStore);
+  const on = useStore(shieldOn);
   useStore(addressBook);
   const [kind, setKind] = useState<RequestKind>(EXAMPLES[0]!.kind);
   const [mode, setMode] = useState<Mode>("strict");
@@ -138,7 +83,7 @@ export function ShieldScreen({ back, backLabel }: Props): ReactNode {
 
   return (
     <Screen title="Quantum Shield" back={back} backLabel={backLabel}>
-      <ShieldToggle />
+      <ShieldPower on={on} onChange={(v) => shieldOn.set(v)} />
       <details className="shield-reader" open={readerOpen} onToggle={(e) => setReaderOpen(e.currentTarget.open)}>
         <summary>{Icon.chevron}Read a request</summary>
         <div className="chips" role="radiogroup" aria-label="Request type">

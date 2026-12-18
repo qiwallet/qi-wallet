@@ -1,34 +1,30 @@
 import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { gsap, ScrollTrigger, reducedMotion, scrollToTarget, DESKTOP, COMPACT } from "../lib/motion";
 import { Phone } from "../components/Phone";
-import type { ScreenId } from "../screens/Screens";
+import type { ScreenId } from "../screens/ids";
 
-type Step = { id: ScreenId; title: string; body: string; chips: [string, "ok" | "bad"][] };
+type Step = { id: ScreenId; title: string; body: string };
 
 const STEPS: Step[] = [
   {
     id: "shield",
     title: "Quantum Shield",
     body: "Paste any request and read it in plain words. Dangerous ones are marked Blocked with the reason and a safe next step, never a wall of hex.",
-    chips: [["Unlimited approval blocked", "bad"], ["Spender not verified", "bad"], ["Look-alike recipient held", "ok"]],
   },
   {
     id: "trade",
     title: "Quantum Trade",
     body: "Every launchpad token appears the moment it launches, with price, market cap and a Quantum Check. Press and hold to buy, so a stray tap never spends.",
-    chips: [["Launched 40 s ago", "ok"], ["Liquidity locked forever", "ok"], ["Top wallets hold 84%", "bad"]],
   },
   {
     id: "transfer",
     title: "Quantum Transfer",
     body: "A small step-by-step sheet signs your transfer with a one-time hash key, verifies it on your device and hands you a Quantum Receipt.",
-    chips: [["256 secrets revealed", "ok"], ["Key #7 retired", "ok"], ["Key #8 armed", "ok"]],
   },
   {
     id: "radar",
     title: "Quantum Radar",
     body: "Watch keys get exposed live as people sign, then check any address for exposure, approvals and risky delegations.",
-    chips: [["Live from the latest block", "ok"], ["Public key exposed", "bad"], ["Smart account", "ok"]],
   },
 ];
 
@@ -140,14 +136,6 @@ export function AppDemo(): ReactNode {
           <div className="demo-orbit" aria-hidden="true"><i /><i /><i /></div>
           <div className="demo-float" data-float="slow">
             <Phone screen={current.id} width={316} />
-          </div>
-          <div className="demo-chips" key={current.id} aria-live="polite">
-            {current.chips.map(([label, tone], i) => (
-              <span className={`demo-chip glass chip-${i}`} key={label} style={{ animationDelay: `${0.12 + i * 0.12}s` }}>
-                <b className={`dot ${tone}`} />
-                {label}
-              </span>
-            ))}
           </div>
         </div>
       </div>

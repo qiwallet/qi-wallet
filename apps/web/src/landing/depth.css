@@ -402,31 +402,6 @@ html.has-cursor .cursor-ring {
   position: relative;
   z-index: 2;
 }
-.demo-chips {
-  position: absolute;
-  inset: 0;
-  z-index: 3;
-  pointer-events: none;
-}
-.demo-chip {
-  position: absolute;
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  padding: 11px 16px;
-  border-radius: 14px;
-  font-size: 14px;
-  font-weight: 650;
-  white-space: nowrap;
-  animation: chip-in 0.8s var(--ease-spring) both, float-bob 6s ease-in-out infinite;
-}
-.chip-0 { top: 12%; right: -2%; }
-.chip-1 { top: 46%; left: -6%; animation-duration: 0.8s, 7s; }
-.chip-2 { bottom: 14%; right: 2%; animation-duration: 0.8s, 8s; }
-@keyframes chip-in {
-  from { transform: translate3d(0, 30px, 0) scale(0.6); opacity: 0; }
-  to { transform: none; opacity: 1; }
-}
 .threat-final-wrap .threat-final {
   display: flex;
   flex-direction: column;
@@ -440,22 +415,6 @@ html.has-cursor .cursor-ring {
   .demo-num {
     font-size: clamp(160px, 40vw, 300px);
     top: 30%;
-  }
-  .demo-chips {
-    position: relative;
-    inset: auto;
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: center;
-    gap: 10px;
-    margin-top: 28px;
-  }
-  .demo-chip {
-    position: relative;
-    top: auto;
-    left: auto;
-    right: auto;
-    bottom: auto;
   }
   .demo-phone {
     flex-direction: column;

@@ -19,7 +19,6 @@ export function Hero(): ReactNode {
           .add(flyInChars(split.chars, { delay: 0.15 }), 0)
           .from(".hero-lead, .hero-cta > *", { y: 40, opacity: 0, duration: 1.2, stagger: 0.08, clearProps: "transform" }, 0.9)
           .from(".hero-visual .phone-stage", { y: 260, rotateX: 40, opacity: 0, duration: 1.8 }, 0.35)
-          .from(".float-card", { scale: 0.4, opacity: 0, duration: 1.1, stagger: 0.12, ease: "back.out(1.8)" }, 1.1)
           .from(".hero-mega", { scale: 0.7, opacity: 0, duration: 2.2 }, 0);
 
         const mm = gsap.matchMedia();
@@ -35,7 +34,6 @@ export function Hero(): ReactNode {
             .to(".hero-lead, .hero-cta", { y: -80, opacity: 0, ease: "power1.in" }, 0)
             .to(".hero-visual", { y: -40, scale: 1.06, ease: "power1.inOut" }, 0)
             .to(".hero-visual .phone", { rotateY: 160, rotateX: 4, ease: "power1.inOut" }, 0)
-            .to(".float-card", { z: 400, opacity: 0, stagger: 0.05, ease: "power2.in" }, 0.05)
             .to(".hero-curtain", { yPercent: 0, ease: "power3.inOut" }, 0.62);
         });
       }
@@ -89,9 +87,6 @@ export function Hero(): ReactNode {
           <div className="hero-tilt" data-float="slow">
             <Phone screen="wallet" width={286} ref={phone} />
           </div>
-          <div className="float fc1"><div className="float-card glass"><b className="dot ok" />Quantum signature verified</div></div>
-          <div className="float fc2"><div className="float-card glass"><b className="dot bad" />Unlimited approval blocked</div></div>
-          <div className="float fc3"><div className="float-card glass"><span className="mono">KEY #7</span> retired, #8 armed</div></div>
         </div>
       </div>
       <button className="scroll-hint" onClick={() => scrollToTarget("#threats")} aria-label="Scroll to the next section">

@@ -66,42 +66,14 @@
   font-family: var(--f-body);
 }
 
-.phone-status {
+.phone-boot {
   position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  height: 4.6em;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 0 2.6em;
-  font-size: 1.25em;
-  z-index: 5;
-}
-.phone-island {
-  position: absolute;
+  top: 50%;
   left: 50%;
-  top: 0.9em;
-  width: 7.6em;
-  height: 2.2em;
-  transform: translateX(-50%);
-  border-radius: 2em;
-  background: #000;
+  width: 7em;
+  border-radius: 1.8em;
+  transform: translate(-50%, -50%);
 }
-.phone-bars {
-  display: flex;
-  gap: 0.18em;
-  align-items: flex-end;
-}
-.phone-bars i {
-  width: 0.28em;
-  border-radius: 0.1em;
-  background: var(--text);
-}
-.phone-bars i:nth-child(1) { height: 0.5em; }
-.phone-bars i:nth-child(2) { height: 0.75em; }
-.phone-bars i:nth-child(3) { height: 1em; }
 
 .phone-glare {
   position: absolute;

@@ -1,5 +1,5 @@
-import { forwardRef, type ReactNode, type CSSProperties } from "react";
-import { Screens, type ScreenId } from "../screens/Screens";
+import { forwardRef, lazy, Suspense, type ReactNode, type CSSProperties } from "react";
+import type { ScreenId } from "../screens/ids";
 import "./phone.css";
 
 type Props = {
@@ -8,6 +8,8 @@ type Props = {
   className?: string;
   style?: CSSProperties;
 };
+
+const Screens = lazy(() => import("../screens/Screens"));
 
 const SLICES = [-1.4, -0.95, -0.5, 0, 0.5, 0.95, 1.4];
 
@@ -25,14 +27,9 @@ export const Phone = forwardRef<HTMLDivElement, Props>(function Phone({ screen, 
           <div className="phone-btn phone-btn-a" aria-hidden="true" />
           <div className="phone-btn phone-btn-b" aria-hidden="true" />
           <div className="phone-screen">
-            <div className="phone-status" aria-hidden="true">
-              <span className="mono">9:41</span>
-              <span className="phone-island" />
-              <span className="phone-bars">
-                <i /><i /><i />
-              </span>
-            </div>
-            <Screens active={screen} />
+            <Suspense fallback={<img className="phone-boot" src="/brand/app-icon-192.png" alt="" />}>
+              <Screens active={screen} />
+            </Suspense>
           </div>
           <div className="phone-glare" aria-hidden="true" />
         </div>

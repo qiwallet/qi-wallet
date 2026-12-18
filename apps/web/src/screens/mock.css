@@ -1,0 +1,29 @@
+/* The app drawn inside the landing phone: same markup and styles, scaled, and never interactive. */
+.mock {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  user-select: none;
+}
+.mock-canvas {
+  position: absolute;
+  top: 0;
+  left: 0;
+  transform-origin: 0 0;
+}
+.mock .scr-body {
+  overflow: hidden;
+}
+/* Blur is the costly part of a moving phone; a denser fill looks the same at this size. */
+.mock .tabbar,
+.mock .scr-bar::before {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+.mock .tabbar {
+  background: color-mix(in srgb, var(--bg-2) 96%, transparent);
+}
+/* The sheet covers the tab bar in the app; here it lives inside the screen layer. */
+.mock .native-viewport:has(.sheet) {
+  z-index: 40;
+}

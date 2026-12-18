@@ -231,28 +231,6 @@
 .hero-tilt {
   transform: perspective(1400px) rotateY(calc(var(--px) * 18deg)) rotateX(calc(var(--py) * -12deg));
 }
-.float {
-  position: absolute;
-  z-index: 3;
-  transform: translate3d(calc(var(--px) * var(--d) * 1px), calc(var(--py) * var(--d) * 1px), 0);
-}
-.fc1 { --d: -70; left: -6%; top: 18%; }
-.fc2 { --d: 60; right: 0; top: 78%; }
-.fc3 { --d: -50; left: 0; bottom: 6%; }
-.float-card {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 12px 16px;
-  border-radius: 16px;
-  font-size: var(--t-small);
-  font-weight: 600;
-  white-space: nowrap;
-}
-.float-card .mono {
-  color: var(--danger);
-  font-weight: 700;
-}
 .dot {
   width: 10px;
   height: 10px;
@@ -1095,9 +1073,6 @@
   .demo-pin {
     min-height: 0;
     padding: 90px 0 70px;
-  }
-  .float {
-    display: none;
   }
   .demo-orbit {
     width: min(520px, 92vw);
