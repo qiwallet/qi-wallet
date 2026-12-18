@@ -282,9 +282,19 @@ export class LaunchStore {
 
   /** Listed launches by market cap or by launch block, highest first. */
   page(sort: "top" | "new", limit: number, offset = 0): StoredLaunch[] {
+    return this.rows(this.pageIds(sort, limit, offset));
+  }
+
+  /** The same page a few rows at a time, for a caller that must not hold up requests. */
+  *pages(sort: "top" | "new", limit: number, size: number): Generator<StoredLaunch[]> {
+    const ids = this.pageIds(sort, limit, 0);
+    for (let i = 0; i < ids.length; i += size) yield this.rows(ids.slice(i, i + size));
+  }
+
+  private pageIds(sort: "top" | "new", limit: number, offset: number): Row[] {
     const order = sort === "top" ? "cap DESC, created_block DESC" : "created_block DESC";
     // Ids first: skipping to a deep page then reads the index alone.
-    return this.rows(this.sql(`SELECT id FROM tokens WHERE search IS NOT NULL ORDER BY ${order} LIMIT ? OFFSET ?`).all(limit, offset));
+    return this.sql(`SELECT id FROM tokens WHERE search IS NOT NULL ORDER BY ${order} LIMIT ? OFFSET ?`).all(limit, offset);
   }
 
   private rows(ids: readonly Row[]): StoredLaunch[] {

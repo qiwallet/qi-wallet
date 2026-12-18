@@ -70,6 +70,7 @@ const OPEN_TIMEOUT_MS = 5_000;
 const UNREAD_LOOKBACK_BLOCKS = 864_000;
 const UNREAD_AT_START = 1_000;
 const RANK_BATCH = 250;
+const HOLD_BATCH = 50;
 
 const ERC20_DECIMALS_ABI = parseAbi(["function decimals() view returns (uint8)"]);
 
@@ -630,9 +631,15 @@ export class LaunchpadIndexer {
   }
 
   /** Takes the head of the list from disk into the working set. */
-  private holdHead(): void {
-    for (const t of this.store.page("top", HELD_TOP)) this.hold(t);
-    for (const t of this.store.page("new", HELD_NEWEST)) this.hold(t);
+  private async holdHead(): Promise<void> {
+    // The best of each list first, and between requests: right after a start the disk is slow.
+    for (const [sort, count] of [["top", PRICE_FIRST], ["new", PRICE_FIRST], ["top", HELD_TOP], ["new", HELD_NEWEST]] as const) {
+      for (const rows of this.store.pages(sort, count, HOLD_BATCH)) {
+        for (const t of rows) this.hold(t);
+        await yieldLoop();
+        if (this.controller.signal.aborted) return;
+      }
+    }
   }
 
   /**
@@ -803,7 +810,7 @@ export class LaunchpadIndexer {
   private async refreshPrices(): Promise<void> {
     void this.fillMetadata();
     this.save();
-    this.holdHead();
+    await this.holdHead();
     const first = [...this.sortedBy("top").slice(0, PRICE_FIRST), ...this.sortedBy("new").slice(0, PRICE_FIRST)];
     const keys = [...new Set([...first, ...this.sortedBy("top")].map((s) => lower(s.address)))];
     for (let i = 0; i < keys.length && !this.controller.signal.aborted; i += PRICE_CHUNK) {
@@ -1164,7 +1171,7 @@ export class LaunchpadIndexer {
     // The seeded token was held before its saved state was loaded.
     this.tokens.delete(lower(LAUNCHPAD_TOKEN.address));
     this.held(LAUNCHPAD_TOKEN.address);
-    this.holdHead();
+    await this.holdHead();
     if (this.high !== null) for (const address of this.store.unread(Number(this.high) - UNREAD_LOOKBACK_BLOCKS, UNREAD_AT_START).reverse()) this.wantMetadata(lower(address));
     if (this.tokens.get(lower(LAUNCHPAD_TOKEN.address))?.meta === null) this.wantMetadata(lower(LAUNCHPAD_TOKEN.address));
     this.invalidate();
