@@ -31,7 +31,7 @@ under Added, Changed, Fixed and Security. Dates are UTC. Quantum Check keeps its
 
 ### Changed
 
-- **A shorter landing page.** Three motion cards with the current logo, fewer feature cards, claims and
+- **A shorter landing page.** Five motion cards with the current logo, fewer feature cards, claims and
   questions, and shorter pinned scenes. The signature figures stay in the docs.
 - **The launch index lives on disk.** Every launch stays known to Quantum Check and search, while the
   server holds only the active part of the market in memory and prices the rest when someone opens it.

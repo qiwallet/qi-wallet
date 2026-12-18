@@ -685,15 +685,19 @@
   pointer-events: none;
 }
 .cards-grid {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 26px;
+  --gap: 26px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--gap);
   perspective: 1400px;
 }
 .mcard {
   --rx: 0deg;
   --ry: 0deg;
   --gx: 50%;
+  flex: none;
+  width: calc((100% - 2 * var(--gap)) / 3 - 0.1px);
   margin: 0;
   transform-style: preserve-3d;
 }
@@ -1152,7 +1156,7 @@
     margin-bottom: 36px;
   }
   .cards-grid {
-    gap: 18px;
+    --gap: 18px;
   }
   .roadmap-grid,
   .faq-grid,
@@ -1262,7 +1266,9 @@
   .hero-cta .qb {
     justify-content: flex-start;
   }
-  .cards-grid,
+  .mcard {
+    width: 100%;
+  }
   .perks {
     grid-template-columns: 1fr;
   }
