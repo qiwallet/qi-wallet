@@ -3,6 +3,8 @@ import { api } from "./api";
 import { market } from "./state";
 
 const POLL_MS = 10 * 60_000;
+/** Until the first reading arrives. */
+const RETRY_MS = 15_000;
 const FLASH_MS = 1200;
 
 export type EthReading = { price: number | null; move: "up" | "down" | null };
@@ -39,7 +41,7 @@ async function tick(): Promise<void> {
     }
   }
   inflight = false;
-  if (users > 0) timer = window.setTimeout(() => void tick(), POLL_MS);
+  if (users > 0) timer = window.setTimeout(() => void tick(), state.price === null ? RETRY_MS : POLL_MS);
 }
 
 function onVisible(): void {

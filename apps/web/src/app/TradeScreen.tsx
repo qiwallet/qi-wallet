@@ -1,5 +1,5 @@
 import { useRef, useState, type ReactNode } from "react";
-import { api, errorMessage, isAddress, logoFallback, logoSrc, type LaunchpadSort, type LaunchpadToken, type LaunchpadTokens } from "../lib/api";
+import { api, errorMessage, isAddress, listPace, logoFallback, logoSrc, type LaunchpadSort, type LaunchpadToken, type LaunchpadTokens } from "../lib/api";
 import { ago, fmtPct, money, shortAddr } from "../lib/format";
 import { navigate } from "../lib/router";
 import { noteEthUsd } from "../lib/session";
@@ -44,7 +44,7 @@ export function TradeScreen(): ReactNode {
     } catch (e) {
       if (k === latest.current) setError({ key: k, msg: errorMessage(e) });
     }
-  }, 5 * 60_000, [key, attempt]);
+  }, data ? listPace(data.res.updatedAt) : 15_000, [key, attempt]);
 
   const current = data && data.key === key ? data.res : null;
   const failed = current === null && error?.key === key ? error.msg : "";
@@ -140,16 +140,18 @@ function TopByCap(): ReactNode {
   const { ethUsd } = useStore(market);
   const { currency } = useStore(settings);
   const [top, setTop] = useState<LaunchpadToken[] | null>(null);
+  const [pace, setPace] = useState(15_000);
 
   usePoll(async () => {
     try {
       const res = await api.launchpadTokens({ sort: "top", q: "", limit: TOP });
       setTop(res.tokens.filter((t) => t.marketCapEth !== null).slice(0, TOP));
+      setPace(listPace(res.updatedAt));
       noteEthUsd(res.ethUsd);
     } catch {
       setTop((prev) => prev ?? []);
     }
-  }, 10 * 60_000, []);
+  }, pace, []);
 
   if (top !== null && top.length === 0) return null;
   return (

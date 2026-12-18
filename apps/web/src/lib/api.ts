@@ -73,6 +73,9 @@ export type CampaignStanding = {
 
 export type CampaignRecord = { kind: "trade"; hash: string } | { kind: "bridge"; requestId: string };
 
+/** How soon to ask for a list again: prices are read once an hour, and a server that just woke up is still reading them. */
+export const listPace = (updatedAt: number | null): number => (updatedAt !== null && Date.now() / 1000 - updatedAt < 65 * 60 ? 5 * 60_000 : 15_000);
+
 export type LaunchpadSort = "new" | "top" | "movers";
 
 export type LaunchpadToken = {
