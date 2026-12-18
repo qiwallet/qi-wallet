@@ -173,9 +173,9 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
   const tokenCache = new TtlCache<TokenVerdict>(RESPONSE_TTL_MS);
   let health: { at: number; value: Promise<Record<string, { ok: boolean; block: number | null }>> } | null = null;
 
-  // The platform polls this route around the clock, so it reads the chains only while the app is in
-  // use; otherwise it answers with the last reading. Any steady outbound call would keep an idle
-  // server from sleeping.
+  // Monitors poll this route around the clock, so it reads the chains only while the app is in use;
+  // otherwise it answers with the last reading. Any steady outbound call would keep an idle server
+  // from sleeping.
   app.get("/api/health", async () => {
     const t = Date.now();
     if (backgroundActive(t) && (!health || t - health.at > HEALTH_TTL_MS)) {
