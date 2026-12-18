@@ -23,7 +23,7 @@ const TRADER: Address = getAddress("0x18377963f664284213ceb9be91909b28852657f4")
 const RECIPIENT: Address = getAddress("0x7a16ff8270133f063aab6c9977183d9e72835428");
 const HASH: Hex = `0x${"ab".repeat(32)}`;
 const REQUEST_ID: Hex = `0x${"cd".repeat(32)}`;
-const ROUND1_START = Date.parse("2026-12-18T03:00:00Z") / 1000;
+const ROUND1_START = Date.parse("2026-12-18T18:00:00Z") / 1000;
 const NOW = (ROUND1_START + 86_400) * 1000;
 const SWAP_DATA: Hex = withAttribution("0x3593564c0000");
 
@@ -88,7 +88,7 @@ describe("campaign config", () => {
     expect(config.token).toBe("QIW");
     expect(config.allocation).toEqual({ total: 10_000_000, staking: 3_000_000, volume: 7_000_000 });
     expect(config.rounds.map((r) => r.id)).toEqual([1, 2, 3, 4]);
-    expect(config.rounds[0]).toEqual({ id: 1, start: ROUND1_START, end: Date.parse("2027-01-15T03:00:00Z") / 1000, pool: 1_750_000 });
+    expect(config.rounds[0]).toEqual({ id: 1, start: ROUND1_START, end: Date.parse("2027-01-15T18:00:00Z") / 1000, pool: 1_750_000 });
     expect(config.rules).toEqual({ topN: 100, maxSharePct: 10, minVolumeEth: 0.01 });
     expect(config.minVolumeWei).toBe(10n ** 16n);
   });
@@ -206,7 +206,7 @@ describe("campaign records", () => {
     await big.record({ kind: "trade", hash: HASH });
     expect(await big.lookup(TRADER)).toEqual({ round: 1, volumeWei: (2n * ETH).toString(), trades: 1, rank: 1, sharePct: 10, estimatedReward: 175_000, eligible: true });
     const summary = await big.summary();
-    expect(summary.round).toEqual({ id: 1, start: ROUND1_START, end: Date.parse("2027-01-15T03:00:00Z") / 1000, pool: 1_750_000, status: "live" });
+    expect(summary.round).toEqual({ id: 1, start: ROUND1_START, end: Date.parse("2027-01-15T18:00:00Z") / 1000, pool: 1_750_000, status: "live" });
     expect(summary.totals).toEqual({ volumeWei: (2n * ETH).toString(), participants: 1, trades: 1 });
     expect(summary.leaderboard).toEqual([{ rank: 1, address: "0x1837…57F4", volumeWei: (2n * ETH).toString(), sharePct: 10, estimatedReward: 175_000 }]);
   });

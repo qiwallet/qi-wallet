@@ -694,16 +694,16 @@ ended one; `totals` and `leaderboard` (top 20 eligible, shortened addresses) bel
 {
   "token": "QIW",
   "allocation": { "total": 10000000, "staking": 3000000, "volume": 7000000 },
-  "round": { "id": 1, "start": 1797562800, "end": 1799982000, "pool": 1750000, "status": "live" },
-  "rounds": [{ "id": 1, "start": 1797562800, "end": 1799982000, "pool": 1750000, "status": "live" }],
+  "round": { "id": 1, "start": 1797616800, "end": 1800036000, "pool": 1750000, "status": "live" },
+  "rounds": [{ "id": 1, "start": 1797616800, "end": 1800036000, "pool": 1750000, "status": "live" }],
   "rules": { "topN": 100, "maxSharePct": 10, "minVolumeEth": 0.01 },
   "totals": { "volumeWei": "960000000000000", "participants": 1, "trades": 1 },
   "leaderboard": [{ "rank": 1, "address": "0x1837…57F4", "volumeWei": "960000000000000", "sharePct": 10, "estimatedReward": 175000 }]
 }
 ```
 
-`start` (inclusive) and `end` (exclusive) are unix seconds: round 1 runs from 2026-12-18 03:00 UTC
-(1797562800) to 2027-01-15 03:00 UTC (1799982000). `status` is `upcoming`, `live` or `ended`, from
+`start` (inclusive) and `end` (exclusive) are unix seconds: round 1 runs from 2026-12-18 18:00 UTC
+(1797616800) to 2027-01-15 18:00 UTC (1800036000). `status` is `upcoming`, `live` or `ended`, from
 the server clock. `rounds` lists every configured round.
 
 ### GET /api/campaign/:address
