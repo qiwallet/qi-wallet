@@ -1,22 +1,25 @@
+import { existsSync } from "node:fs";
 import { decodeFunctionResult, encodeFunctionData, getAddress, parseAbi, type Address, type Hex, type PublicClient } from "viem";
 import { z } from "zod";
 import { errorKind, type Logger } from "@qi/core";
+import { waitForActivity } from "../activity";
 import { LogsRpcError, type ChainLog, type LogsClient } from "../logs/client";
 import { aggregate, decoded, type Call } from "../multicall";
-import { readJsonFile, ThrottledWriter } from "../persist";
 import { sleep } from "../sleep";
 import { ASSETS, FACTORY_ABI, LAUNCH_TOKEN_ABI, ZERO_ADDRESS } from "./contracts";
 import type { FeedItem } from "./feed";
+import { readSavedIndex } from "./legacy";
 import { curveProgress, decodeMarket, marketCalls, pairLiquidity, spotPrice, type MarketState, type MarketTarget } from "./market";
 import { cleanDescription, cleanName, cleanSymbol, normalizeLogo, normalizeSocials, SOCIAL_KEYS, type Socials } from "./metadata";
 import { poolIdOf, type PoolKey } from "./pool";
-import type { IndexingStatus, LaunchpadHealth, TokenDetailResponse, TokenListResponse, TokenSort, TokenStage, TokenSummary, VersionCounts } from "./types";
+import { LaunchStore, type StoredLaunch, type TokenMeta } from "./store";
+import type { IndexingStatus, LaunchpadHealth, TokenDetailResponse, TokenListResponse, TokenSort, TokenStage, TokenSummary } from "./types";
 import { decodeLaunch, EARLIEST_DEPLOY_BLOCK, FACTORY_ADDRESSES, factoryOf, factoryPoolKey, LAUNCH_FACTORIES, LAUNCH_TOPICS, LAUNCHPAD_TOKEN, type LaunchFactory, type LaunchRecord } from "./venues";
 
 const TAIL_MS = 3_000;
 /** Chain reads for the top tokens, viewed tokens and tokens the feed saw trade. */
 const HOT_MS = 12_000;
-/** Every other token is read at least this often. */
+/** Every other token held in memory is read at least this often. */
 const COLD_CYCLE_MS = 10 * 60_000;
 const HOT_COUNT = 120;
 const MIN_COLD_SLICE = 50;
@@ -32,13 +35,14 @@ const QUICK_RETRIES = 12;
 const MAX_BACKOFF_MS = 60_000;
 const META_BATCH = 25;
 const META_MAX_ATTEMPTS = 6;
+const META_QUEUE_MAX = 5_000;
 const TIMESTAMP_BATCH = 40;
 const SNAPSHOT_MS = 5 * 60_000;
 const MAX_SNAPSHOTS = 16;
 const SNAPSHOT_TOKENS = 3_000;
 const HOUR_MS = 60 * 60_000;
 const CHANGE_WINDOW_MS = 15 * 60_000;
-const SAVE_INTERVAL_MS = 30_000;
+const SAVE_INTERVAL_MS = 60_000;
 const BALANCE_TOP = 2_000;
 const BALANCE_NEWEST = 1_000;
 const VERIFY_QUEUE_MAX = 2_000;
@@ -46,19 +50,24 @@ const VERIFY_RETRY_MS = 60_000;
 const VERIFY_MAX_TRIES = 3;
 const REJECT_MS = 60 * 60_000;
 
-const ERC20_DECIMALS_ABI = parseAbi(["function decimals() view returns (uint8)"]);
+// The working set: what is held in memory and kept priced. Every other launch stays on disk and is
+// loaded when someone asks for it or the feed sees it trade.
+const HELD_TOP = BALANCE_TOP;
+const HELD_NEWEST = BALANCE_NEWEST;
+const HELD_MAX = 6_000;
+const HELD_VIEW_MS = 30 * 60_000;
+/** The head of the list is read again from disk this often, for tokens that moved up. */
+const RELOAD_MS = 10 * 60_000;
+/** List pages past these ranks come from disk: the working set is complete only above them. */
+const MEMORY_RANKS: Record<TokenSort, number> = { top: 1_000, movers: 1_000, new: 500 };
+/** A token someone opens is read again when its last chain read is older than this. */
+const OPEN_FRESH_MS = 60_000;
+const OPEN_TIMEOUT_MS = 5_000;
+/** After a start, launches this recent (about a day of blocks) still get their metadata unasked. */
+const UNREAD_LOOKBACK_BLOCKS = 864_000;
+const UNREAD_AT_START = 1_000;
 
-interface TokenMeta {
-  name: string;
-  symbol: string;
-  decimals: number;
-  totalSupply: string;
-  logo: string | null;
-  description: string;
-  socials: Socials;
-  /** Launch hook read from the factory; instant launches only. */
-  hook: Address | null;
-}
+const ERC20_DECIMALS_ABI = parseAbi(["function decimals() view returns (uint8)"]);
 
 interface FeedQuote {
   priceEth: number | null;
@@ -68,15 +77,16 @@ interface FeedQuote {
   at: number;
 }
 
-interface IndexedToken extends LaunchRecord {
-  meta: TokenMeta | null;
-  market: MarketState | null;
+/** A launch with its metadata and last market read, as far as they are known. */
+type KnownLaunch = LaunchRecord & { meta: TokenMeta | null; market: MarketState | null };
+
+interface IndexedToken extends KnownLaunch {
   key: PoolKey | null;
   poolId: Hex | null;
   feed: FeedQuote | null;
-  attempts: number;
-  retryAt: number;
   viewedAt: number;
+  /** When it entered the working set. */
+  heldAt: number;
 }
 
 interface Snapshot {
@@ -151,34 +161,22 @@ const StoredToken = z.object({
   meta: StoredMeta.nullable(),
   market: StoredMarket.nullable(),
 });
-const StoredIndex = z.object({
-  version: z.literal(2),
-  low: Digits,
-  high: Digits,
-  pairDecimals: z.record(z.string().regex(/^0x[0-9a-f]{40}$/), z.number().int().min(0).max(36)),
-  tokens: z.array(StoredToken).max(500_000),
-  snapshots: StoredSnapshots,
-});
+/** The formats saved as one JSON file before the index moved to a database: what precedes the token list. */
+const SavedHeader = z.discriminatedUnion("version", [
+  z.object({ version: z.literal(2), low: Digits, high: Digits, pairDecimals: z.record(z.string().regex(/^0x[0-9a-f]{40}$/), z.number().int().min(0).max(36)) }),
+  z.object({ version: z.literal(1), high: Digits }),
+]);
 /** The first saved format: instant launches of the V3 factory only. */
-const StoredIndexV1 = z.object({
-  version: z.literal(1),
-  high: Digits,
-  tokens: z
-    .array(
-      z.object({
-        address: StoredAddress,
-        deployer: StoredAddress,
-        pairToken: StoredAddress,
-        createdBlock: z.number().int().nonnegative(),
-        createdAt: z.number().int().nonnegative().nullable(),
-        positionId: Digits,
-        startTick: z.number().int(),
-        meta: StoredMeta.extend({ hook: StoredAddress }).nullable(),
-        pool: z.object({ sqrtPriceX96: Digits, tick: z.number().int(), liquidity: Digits }).nullable(),
-      }),
-    )
-    .max(500_000),
-  snapshots: StoredSnapshots,
+const StoredTokenV1 = z.object({
+  address: StoredAddress,
+  deployer: StoredAddress,
+  pairToken: StoredAddress,
+  createdBlock: z.number().int().nonnegative(),
+  createdAt: z.number().int().nonnegative().nullable(),
+  positionId: Digits,
+  startTick: z.number().int(),
+  meta: StoredMeta.extend({ hook: StoredAddress }).nullable(),
+  pool: z.object({ sqrtPriceX96: Digits, tick: z.number().int(), liquidity: Digits }).nullable(),
 });
 
 const INSTANT_FACTORY: Address = (() => {
@@ -187,12 +185,24 @@ const INSTANT_FACTORY: Address = (() => {
   return factory.address;
 })();
 
+function savedV1(raw: unknown): KnownLaunch | undefined {
+  const t = StoredTokenV1.safeParse(raw).data;
+  if (!t) return undefined;
+  const { pool, ...launch } = t;
+  return { ...launch, factory: INSTANT_FACTORY, curve: null, pool: null, market: pool ? { kind: "v4", ...pool, at: 0 } : null };
+}
+
 function significant(value: number | null, digits = 6): number | null {
   return value === null || !Number.isFinite(value) ? null : Number(value.toPrecision(digits));
 }
 
 const lower = (a: string): string => a.toLowerCase();
 const isEthLike = (pair: Address): boolean => lower(pair) === ZERO_ADDRESS || lower(pair) === lower(ASSETS.weth);
+
+/** Whether two reads of a market say the same, whenever they were taken. */
+function sameMarket(a: MarketState | null, b: MarketState): boolean {
+  return a !== null && JSON.stringify({ ...a, at: 0 }) === JSON.stringify({ ...b, at: 0 });
+}
 
 /** Percent change against the snapshot closest to one hour before `now`, within a quarter hour. */
 export function changeOverHour(snapshots: readonly { at: number; prices: ReadonlyMap<string, number> }[], key: string, current: number | null, now: number): number | null {
@@ -218,8 +228,10 @@ export interface IndexerOptions {
   logs: LogsClient;
   multicall3: Address;
   logger: Logger;
-  /** `${DATA_DIR}/launchpad.json`, or null to keep the index in memory only. */
+  /** `${DATA_DIR}/launchpad.db`, or null to keep the index in memory only. */
   dataFile: string | null;
+  /** The JSON index saved by earlier versions; read once, while the database is new. */
+  savedFile?: string | null;
   /** Current USD per ETH, used to price USDG pairs; null while unknown. */
   ethUsd?: () => number | null;
   now?: () => number;
@@ -227,42 +239,53 @@ export interface IndexerOptions {
 
 /**
  * Discovers launches from the creation events of every launchpad factory (backfill toward the
- * earliest deploy block plus a tail of new blocks), loads token metadata, and reads prices from
- * pools and curves: the top of the list every few seconds, the rest in a slow rotation. Prices
- * from the launchpad's public feed are merged in; the chain decides which tokens exist. Every
- * failure is retried with backoff; whatever is indexed keeps being served.
+ * earliest deploy block plus a tail of new blocks) and records all of them on disk. A bounded
+ * working set (the top of the list, the newest launches, what people open and what the feed sees
+ * trade) is held in memory with its metadata and prices: the top every few seconds, the rest in a
+ * slow rotation. Any other launch is loaded, and its metadata read, when someone asks for it.
+ * Prices from the launchpad's public feed are merged in; the chain decides which tokens exist.
+ * Every failure is retried with backoff; whatever is indexed keeps being served.
  */
 export class LaunchpadIndexer {
+  private readonly store: LaunchStore;
+  /** The working set. */
   private readonly tokens = new Map<string, IndexedToken>();
-  /** Lowercased v4 pool id to its token, for every token whose pool key is known. */
-  private readonly pools = new Map<string, IndexedToken>();
+  private readonly unsaved = new Set<IndexedToken>();
   private readonly pairDecimals = new Map<string, number>();
   private readonly pairUsd = new Map<string, { value: number; at: number }>();
   private feedEthUsd: { value: number; at: number } | null = null;
   private feedAt: number | null = null;
   private readonly verify = new Map<string, { factory: LaunchFactory; block: bigint; tries: number; at: number }>();
   private readonly rejected = new Map<string, number>();
+  /** Launches whose metadata is to be read, latest last. */
+  private readonly metaQueue = new Map<string, { attempts: number; retryAt: number }>();
+  private readonly opening = new Map<string, Promise<void>>();
   private snapshots: Snapshot[] = [];
   private low: bigint | null = null;
   private high: bigint | null = null;
+  private rangeChanged = false;
   private nextTailAt = 0;
+  private nextReloadAt = 0;
   private updatedAt: number | null = null;
   private view: TokenSummary[] | null = null;
   private readonly sorted = new Map<TokenSort, TokenSummary[]>();
   private coldOrder: string[] = [];
   private coldCursor = 0;
   private metaRunning = false;
+  private saveTimer: NodeJS.Timeout | null = null;
+  private readonly savedFile: string | null;
   private readonly controller = new AbortController();
   private running: Promise<void> | null = null;
-  private readonly writer: ThrottledWriter | null;
   private readonly now: () => number;
 
   constructor(private readonly options: IndexerOptions) {
     this.now = options.now ?? Date.now;
-    this.writer = options.dataFile
-      ? new ThrottledWriter(options.dataFile, () => this.serialize(), SAVE_INTERVAL_MS, (error) => options.logger.warn({ kind: errorKind(error) }, "launchpad index save failed"))
-      : null;
-    this.add(LAUNCHPAD_TOKEN);
+    const saved = options.savedFile ?? null;
+    this.savedFile = saved !== null && existsSync(saved) ? saved : null;
+    // Indexes are built after a saved index is loaded: many times faster than keeping them current.
+    this.store = new LaunchStore(options.dataFile, options.logger, this.savedFile !== null);
+    this.record([LAUNCHPAD_TOKEN]);
+    this.held(LAUNCHPAD_TOKEN.address);
   }
 
   start(): void {
@@ -273,7 +296,9 @@ export class LaunchpadIndexer {
   async stop(): Promise<void> {
     this.controller.abort();
     await this.running;
-    await this.writer?.flush();
+    this.save();
+    if (this.saveTimer) clearTimeout(this.saveTimer);
+    this.store.checkpoint();
   }
 
   health(): LaunchpadHealth {
@@ -282,17 +307,12 @@ export class LaunchpadIndexer {
   }
 
   indexing(): IndexingStatus {
-    const byVersion: VersionCounts = { v1: 0, v2: 0, v3: 0 };
-    for (const t of this.tokens.values()) {
-      const version = factoryOf(t.factory)?.version;
-      if (version) byVersion[`v${version}`] += 1;
-    }
     return {
       done: this.low !== null && this.low <= EARLIEST_DEPLOY_BLOCK,
       scannedFrom: this.low === null || this.high === null || this.low > this.high ? null : Number(this.low),
       latestBlock: this.high === null ? null : Number(this.high),
-      count: this.tokens.size,
-      byVersion,
+      count: this.store.count,
+      byVersion: this.store.byVersion,
     };
   }
 
@@ -302,39 +322,48 @@ export class LaunchpadIndexer {
 
   /**
    * Whether a pool id belongs to an indexed launch paired with native ETH (ETH is then currency0).
-   * Null when the pool is not indexed yet and the backfill has not finished, so the answer may
-   * still change.
+   * Null when the pool is not indexed yet and the scan does not cover the chain up to now, so the
+   * answer may still change.
    */
   isEthLaunchPool(poolId: Hex): boolean | null {
-    const token = this.pools.get(lower(poolId));
-    if (token) return token.pairToken === ZERO_ADDRESS;
-    return this.indexing().done ? false : null;
+    this.save();
+    const pair = this.store.pairOfPool(lower(poolId));
+    if (pair !== null) return pair === ZERO_ADDRESS;
+    return this.indexing().done && this.now() < this.nextTailAt + HOT_MS ? false : null;
   }
 
   list(query: { sort: TokenSort; q?: string; limit: number; offset: number }): TokenListResponse {
-    const needle = query.q?.trim().toLowerCase() ?? "";
-    const sorted = needle
-      ? this.summaries()
-          .filter((t) => lower(t.address).startsWith(needle) || t.name.toLowerCase().includes(needle) || t.symbol.toLowerCase().includes(needle))
-          .sort(COMPARATORS[query.sort])
-      : this.sortedBy(query.sort);
-    return {
-      updatedAt: this.updatedAt,
-      ethUsd: significant(this.currentEthUsd()),
-      indexing: this.indexing(),
-      total: sorted.length,
-      tokens: sorted.slice(query.offset, query.offset + query.limit),
-    };
+    const typed = query.q?.trim().toLowerCase() ?? "";
+    const needle = typed === "0x" ? "" : typed;
+    const { sort, limit, offset } = query;
+    const ranked = needle ? [] : this.sortedBy(sort);
+    let total = this.store.listed;
+    let tokens: TokenSummary[];
+    if (!needle && (offset + limit <= MEMORY_RANKS[sort] || ranked.length >= total)) {
+      tokens = ranked.slice(offset, offset + limit);
+    } else {
+      // Saved first, so the disk answers with what memory knows.
+      this.save();
+      const order = sort === "new" ? "new" : "top";
+      const found = needle ? this.store.search(needle, order, limit, offset) : { total: this.store.listed, launches: this.store.page(order, limit, offset) };
+      const now = this.now();
+      total = found.total;
+      tokens = found.launches
+        .map((t) => this.summarize(this.tokens.get(lower(t.address)) ?? this.tokenOf(t), now))
+        .filter((t) => t !== null)
+        .sort(COMPARATORS[sort]);
+    }
+    return { updatedAt: this.updatedAt, ethUsd: significant(this.currentEthUsd()), indexing: this.indexing(), total, tokens };
   }
 
   /** True when the token was admitted from a verified launch event of a known launchpad factory. */
   isLaunched(address: Address): boolean {
-    return this.tokens.has(lower(address));
+    return this.tokens.has(lower(address)) || this.store.has(address);
   }
 
   /** Launch block of a listed token, or null for any other address. */
   launchBlock(address: Address): number | null {
-    return this.tokens.get(lower(address))?.createdBlock ?? null;
+    return this.tokens.get(lower(address))?.createdBlock ?? this.store.launchBlock(address);
   }
 
   /** The largest listed tokens by market cap. */
@@ -346,15 +375,44 @@ export class LaunchpadIndexer {
 
   /** The logo URL recorded for a listed token (its own logo(), else the feed's image), or null. */
   logoSource(address: Address): string | null {
-    return this.tokens.get(lower(address))?.meta?.logo ?? null;
+    return (this.tokens.get(lower(address)) ?? this.store.get(address))?.meta?.logo ?? null;
+  }
+
+  /**
+   * Brings a launch someone asks for up to date before it is served: its metadata when that was
+   * never read, its price when the last chain read is old. Never rejects; a slow chain leaves what
+   * is known.
+   */
+  async open(address: Address): Promise<void> {
+    const token = this.held(address);
+    if (!token) return;
+    token.viewedAt = this.now();
+    if (token.meta && token.market && this.now() - token.market.at <= OPEN_FRESH_MS) return;
+    const key = lower(address);
+    let reading = this.opening.get(key);
+    if (!reading) {
+      reading = this.readToken(token)
+        .catch((error: unknown) => this.options.logger.warn({ kind: errorKind(error) }, "launchpad token read failed"))
+        .finally(() => this.opening.delete(key));
+      this.opening.set(key, reading);
+    }
+    const timeout = new AbortController();
+    await Promise.race([reading, sleep(OPEN_TIMEOUT_MS, timeout.signal)]);
+    timeout.abort();
+  }
+
+  private async readToken(token: IndexedToken): Promise<void> {
+    if (!token.meta) await this.fetchMetadata([token]);
+    if (token.meta) await this.refreshMarkets([token]);
+    this.changed();
   }
 
   /** Detail of a listed token; also keeps its price on the fast refresh for a few minutes. */
   detail(address: Address): TokenDetailResponse | null {
-    const token = this.tokens.get(lower(address));
+    const token = this.held(address);
     if (!token?.meta) return null;
     token.viewedAt = this.now();
-    const summary = this.summaries().find((s) => s.address === token.address);
+    const summary = this.summarize(token, this.now());
     if (!summary) return null;
     // A curve launch has no pool until it graduates.
     const key = summary.stage === "pool" ? token.key : null;
@@ -375,7 +433,7 @@ export class LaunchpadIndexer {
   }
 
   tradable(address: Address): TradableToken | null {
-    const token = this.tokens.get(lower(address));
+    const token = this.held(address);
     if (!token || !this.isTradable(token) || !token.key || token.market?.kind !== "v4") return null;
     return { address: token.address, key: token.key, sqrtPriceX96: BigInt(token.market.sqrtPriceX96), pairToken: token.pairToken };
   }
@@ -395,14 +453,14 @@ export class LaunchpadIndexer {
 
   /** One listed token for a balance view, whatever its rank; null when unknown or its metadata is not read yet. */
   balanceToken(address: Address): BalanceToken | null {
-    const token = this.tokens.get(lower(address));
+    const token = this.held(address);
     if (!token?.meta || !factoryOf(token.factory)) return null;
     const { priceEth } = this.observed(token, this.now());
     return { address: token.address, symbol: token.meta.symbol, name: token.meta.name, logo: token.meta.logo, decimals: token.meta.decimals, priceEth: significant(priceEth) };
   }
 
   candleContext(address: Address): CandleContext | null {
-    const token = this.tokens.get(lower(address));
+    const token = this.held(address);
     if (!token?.meta) return null;
     const target = this.target(token);
     return {
@@ -417,13 +475,7 @@ export class LaunchpadIndexer {
 
   /** Records launches from raw factory logs; returns how many were new. */
   ingest(logs: readonly ChainLog[]): number {
-    let added = 0;
-    for (const log of logs) {
-      const record = decodeLaunch(log);
-      if (record && this.add(record)) added += 1;
-    }
-    if (added > 0) this.changed();
-    return added;
+    return this.record(logs.map(decodeLaunch).filter((r) => r !== null)).length;
   }
 
   /**
@@ -432,15 +484,13 @@ export class LaunchpadIndexer {
    * their creation event on chain.
    */
   applyFeed(items: readonly FeedItem[], at: number = this.now()): void {
-    let filled = false;
     for (const item of items) {
       if (item.pairUsd === null) continue;
       if (isEthLike(item.pairToken)) this.feedEthUsd = { value: item.pairUsd, at };
       else this.pairUsd.set(lower(item.pairToken), { value: item.pairUsd, at });
     }
     for (const item of items) {
-      const key = lower(item.address);
-      const token = this.tokens.get(key);
+      const token = this.held(item.address);
       if (!token) {
         this.queueVerify(item);
         continue;
@@ -457,16 +507,16 @@ export class LaunchpadIndexer {
       // The chain stays the first source; the feed fills only what the chain did not give.
       if (token.createdAt === null && item.createdAt !== null) {
         token.createdAt = item.createdAt;
-        filled = true;
+        this.unsaved.add(token);
       }
-      if (token.meta && !token.meta.logo && item.logo) {
+      if (!token.meta) this.wantMetadata(lower(token.address));
+      else if (!token.meta.logo && item.logo) {
         token.meta.logo = item.logo;
-        filled = true;
+        this.unsaved.add(token);
       }
     }
     this.feedAt = Math.floor(at / 1000);
-    if (filled) this.changed();
-    else this.invalidate();
+    this.changed();
   }
 
   /** Viewed tokens the feed has not refreshed in the last hot interval. */
@@ -479,14 +529,95 @@ export class LaunchpadIndexer {
     return out;
   }
 
-  private add(record: LaunchRecord): boolean {
-    const key = lower(record.address);
-    if (this.tokens.has(key) || !factoryOf(record.factory)) return false;
-    const token: IndexedToken = { ...record, meta: null, market: null, key: null, poolId: null, feed: null, attempts: 0, retryAt: 0, viewedAt: 0 };
+  /** Writes launches to disk; returns the ones not known before. */
+  private record(records: readonly LaunchRecord[]): StoredLaunch[] {
+    const added = this.store.insert(records.map((r) => ({ ...r, meta: null, market: null, poolId: this.tokenOf({ ...r, meta: null, market: null }).poolId, cap: null })));
+    for (const t of added) this.verify.delete(lower(t.address));
+    return added;
+  }
+
+  /** The token from the working set, taken into it from disk when it is not there; null when no factory launched it. */
+  private held(address: Address): IndexedToken | null {
+    const existing = this.tokens.get(lower(address));
+    if (existing) return existing;
+    const stored = this.store.get(address);
+    return stored ? this.hold(stored) : null;
+  }
+
+  private hold(stored: StoredLaunch): IndexedToken {
+    const key = lower(stored.address);
+    const existing = this.tokens.get(key);
+    if (existing) return existing;
+    const token = this.tokenOf(stored);
     this.tokens.set(key, token);
+    if (token.meta) this.invalidate();
+    return token;
+  }
+
+  private tokenOf(t: KnownLaunch): IndexedToken {
+    const token: IndexedToken = {
+      address: t.address,
+      factory: t.factory,
+      deployer: t.deployer,
+      pairToken: t.pairToken,
+      createdBlock: t.createdBlock,
+      createdAt: t.createdAt,
+      curve: t.curve,
+      pool: t.pool,
+      startTick: t.startTick,
+      positionId: t.positionId,
+      meta: t.meta,
+      market: t.market,
+      key: null,
+      poolId: null,
+      feed: null,
+      viewedAt: 0,
+      heldAt: this.now(),
+    };
     this.attachPool(token);
-    this.verify.delete(key);
-    return true;
+    return token;
+  }
+
+  private storedOf(t: IndexedToken, now: number): StoredLaunch {
+    return {
+      address: t.address,
+      factory: t.factory,
+      deployer: t.deployer,
+      pairToken: t.pairToken,
+      createdBlock: t.createdBlock,
+      createdAt: t.createdAt,
+      curve: t.curve,
+      pool: t.pool,
+      startTick: t.startTick,
+      positionId: t.positionId,
+      meta: t.meta,
+      market: t.market,
+      poolId: t.poolId,
+      cap: this.summarize(t, now)?.marketCapEth ?? null,
+    };
+  }
+
+  /** Takes the head of the list from disk into the working set. */
+  private holdHead(): void {
+    for (const t of this.store.page("top", HELD_TOP)) this.hold(t);
+    for (const t of this.store.page("new", HELD_NEWEST)) this.hold(t);
+    this.nextReloadAt = this.now() + RELOAD_MS;
+  }
+
+  /** Past the limit, drops the tokens used longest ago from memory; they stay on disk. */
+  private trim(): void {
+    if (this.tokens.size <= HELD_MAX) return;
+    this.save();
+    // A failed save keeps its tokens in memory until it succeeds.
+    if (this.unsaved.size > 0) return;
+    const now = this.now();
+    const keep = new Set([lower(LAUNCHPAD_TOKEN.address)]);
+    for (const s of this.sortedBy("top").slice(0, HELD_TOP)) keep.add(lower(s.address));
+    for (const s of this.sortedBy("new").slice(0, HELD_NEWEST)) keep.add(lower(s.address));
+    const used = (t: IndexedToken): number => Math.max(t.viewedAt, t.feed?.at ?? 0, t.heldAt);
+    const spare = [...this.tokens].filter(([key, t]) => !keep.has(key) && !this.opening.has(key) && now - t.viewedAt > HELD_VIEW_MS).sort(([, a], [, b]) => used(a) - used(b));
+    for (const [key] of spare.slice(0, this.tokens.size - HELD_MAX + HELD_NEWEST)) this.tokens.delete(key);
+    this.invalidate();
   }
 
   private queueVerify(item: FeedItem): void {
@@ -499,11 +630,15 @@ export class LaunchpadIndexer {
   }
 
   private async run(): Promise<void> {
-    await this.restore();
     const signal = this.controller.signal;
+    // A saved index is priced while it loads, so give the first ETH price a moment to arrive.
+    for (let i = 0; this.savedFile !== null && i < 20 && this.currentEthUsd() === null && !signal.aborted; i += 1) await sleep(500, signal);
+    await this.restore();
     void this.priceLoop();
     let failures = 0;
     while (!signal.aborted) {
+      await waitForActivity(signal);
+      if (signal.aborted) break;
       let wait: number;
       try {
         wait = await this.tick();
@@ -528,9 +663,9 @@ export class LaunchpadIndexer {
       }
       if (head > this.high) {
         const step = await logs.step(query, this.high + 1n, head, "forward");
-        this.discovered(step.logs);
+        this.discovered(step.logs, true);
         this.high = step.to;
-        this.changed();
+        this.moved();
         if (step.to < head) return PACE_MS;
       }
       this.nextTailAt = this.now() + TAIL_MS;
@@ -538,13 +673,18 @@ export class LaunchpadIndexer {
     if (await this.verifyNext()) return PACE_MS;
     if (this.low !== null && this.low > EARLIEST_DEPLOY_BLOCK) {
       const step = await logs.step(query, this.low - 1n, EARLIEST_DEPLOY_BLOCK, "backward");
-      this.discovered(step.logs);
+      this.discovered(step.logs, false);
       this.low = step.from;
-      this.changed();
-      if (this.low <= EARLIEST_DEPLOY_BLOCK) this.options.logger.info({ count: this.tokens.size }, "launchpad backfill complete");
+      this.moved();
+      if (this.low <= EARLIEST_DEPLOY_BLOCK) this.options.logger.info({ count: this.store.count }, "launchpad backfill complete");
       return PACE_MS;
     }
     return Math.max(100, this.nextTailAt - this.now());
+  }
+
+  private moved(): void {
+    this.rangeChanged = true;
+    this.scheduleSave();
   }
 
   /** Checks one queued feed launch against its creation event; true when a request was made. */
@@ -554,8 +694,8 @@ export class LaunchpadIndexer {
       if (entry.at > now) continue;
       try {
         const logs = await this.options.logs.range({ address: entry.factory.address, topics: [entry.factory.topic] }, entry.block, entry.block, 1);
-        this.discovered(logs);
-        if (!this.tokens.has(key)) this.rejected.set(key, now + REJECT_MS);
+        this.discovered(logs, true);
+        if (!this.store.has(key)) this.rejected.set(key, now + REJECT_MS);
         this.verify.delete(key);
       } catch {
         entry.tries += 1;
@@ -567,13 +707,30 @@ export class LaunchpadIndexer {
     return false;
   }
 
-  private discovered(logs: readonly ChainLog[]): void {
-    if (this.ingest(logs) > 0) void this.fillMetadata();
+  /**
+   * Records launches. The ones found at the tail get their metadata now; the backfill reads it only
+   * for instant launches, whose pool depends on it. Others are read when someone asks for them.
+   */
+  private discovered(logs: readonly ChainLog[], live: boolean): void {
+    for (const t of this.record(logs.map(decodeLaunch).filter((r) => r !== null))) {
+      if (live || factoryOf(t.factory)?.kind === "instant") this.wantMetadata(lower(t.address));
+    }
+    if (this.metaQueue.size > 0) void this.fillMetadata();
+  }
+
+  private wantMetadata(key: string): void {
+    if (this.metaQueue.has(key)) return;
+    this.metaQueue.set(key, { attempts: 0, retryAt: 0 });
+    if (this.metaQueue.size <= META_QUEUE_MAX) return;
+    const oldest = this.metaQueue.keys().next().value;
+    if (oldest !== undefined) this.metaQueue.delete(oldest);
   }
 
   private async priceLoop(): Promise<void> {
     const signal = this.controller.signal;
     while (!signal.aborted) {
+      await waitForActivity(signal);
+      if (signal.aborted) break;
       try {
         await this.refreshTick();
       } catch (error) {
@@ -585,12 +742,18 @@ export class LaunchpadIndexer {
 
   private async refreshTick(): Promise<void> {
     void this.fillMetadata();
+    if (this.now() >= this.nextReloadAt) {
+      this.save();
+      this.holdHead();
+    }
     const hot = this.hotSet();
     await this.refreshMarkets([...hot, ...this.coldSlice(hot)]);
     await this.fillTimestamps(hot);
     this.updatedAt = Math.floor(this.now() / 1000);
+    this.invalidate();
     this.takeSnapshot();
     this.changed();
+    this.trim();
   }
 
   /** The top of the list, viewed tokens, tokens the feed saw trade recently, and never-read ones. */
@@ -614,7 +777,7 @@ export class LaunchpadIndexer {
     return hot;
   }
 
-  /** The next slice of a rotation over every token, sized to cover them all once per cold cycle. */
+  /** The next slice of a rotation over the working set, sized to cover it once per cold cycle. */
   private coldSlice(hot: ReadonlySet<IndexedToken>): IndexedToken[] {
     const size = Math.max(MIN_COLD_SLICE, Math.ceil((this.tokens.size * HOT_MS) / COLD_CYCLE_MS));
     const out: IndexedToken[] = [];
@@ -644,7 +807,9 @@ export class LaunchpadIndexer {
     const at = this.now();
     for (const r of reads) {
       const state = decodeMarket(r.target, results.slice(r.offset, r.offset + r.count), at);
-      if (state) r.token.market = state;
+      if (!state) continue;
+      if (!sameMarket(r.token.market, state)) this.unsaved.add(r.token);
+      r.token.market = state;
     }
   }
 
@@ -677,36 +842,47 @@ export class LaunchpadIndexer {
     );
   }
 
+  /** Reads the metadata of queued launches, the latest first. */
   private async fillMetadata(): Promise<void> {
     if (this.metaRunning) return;
     this.metaRunning = true;
     try {
       while (!this.controller.signal.aborted) {
         const now = this.now();
+        const due = [...this.metaQueue].filter(([, entry]) => entry.retryAt <= now).slice(-META_BATCH);
+        if (due.length === 0) break;
         const batch: IndexedToken[] = [];
-        for (const t of this.tokens.values()) {
-          if (!t.meta && t.attempts < META_MAX_ATTEMPTS && t.retryAt <= now) batch.push(t);
-          if (batch.length >= META_BATCH) break;
+        for (const [key] of due) {
+          const token = this.held(key as Address);
+          if (token && !token.meta) batch.push(token);
+          else this.metaQueue.delete(key);
         }
-        if (batch.length === 0) break;
+        if (batch.length === 0) continue;
         try {
           await this.fetchMetadata(batch);
           await this.refreshMarkets(batch.filter((t) => t.meta !== null));
-          await this.fillTimestamps();
+          await this.fillTimestamps(batch);
         } catch (error) {
-          for (const t of batch) this.deferMetadata(t);
           this.options.logger.warn({ kind: errorKind(error), tokens: batch.length }, "launchpad metadata failed");
         }
+        for (const t of batch) this.settleMetadata(t);
         this.changed();
       }
+    } catch (error) {
+      this.options.logger.warn({ kind: errorKind(error) }, "launchpad metadata stopped");
     } finally {
       this.metaRunning = false;
     }
   }
 
-  private deferMetadata(token: IndexedToken): void {
-    token.attempts += 1;
-    token.retryAt = this.now() + 30_000 * token.attempts;
+  /** Takes a token off the queue once it is read, or after a few tries further and further apart. */
+  private settleMetadata(token: IndexedToken): void {
+    const key = lower(token.address);
+    const entry = this.metaQueue.get(key);
+    if (!entry) return;
+    entry.attempts += 1;
+    entry.retryAt = this.now() + 30_000 * entry.attempts;
+    if (token.meta || entry.attempts >= META_MAX_ATTEMPTS) this.metaQueue.delete(key);
   }
 
   private async fetchMetadata(batch: IndexedToken[]): Promise<void> {
@@ -742,10 +918,7 @@ export class LaunchpadIndexer {
       const decimals = decoded(r(2), (data) => decodeFunctionResult({ abi, functionName: "decimals", data }));
       const totalSupply = decoded(r(3), (data) => decodeFunctionResult({ abi, functionName: "totalSupply", data }));
       const hook = hookAt === null ? null : decoded(results[hookAt], (data) => decodeFunctionResult({ abi: FACTORY_ABI, functionName: "hookOf", data }));
-      if (symbol === undefined || decimals === undefined || decimals > 36 || totalSupply === undefined || hook === undefined) {
-        this.deferMetadata(t);
-        continue;
-      }
+      if (symbol === undefined || decimals === undefined || decimals > 36 || totalSupply === undefined || hook === undefined) continue;
       const logo = decoded(r(4), (data) => decodeFunctionResult({ abi, functionName: "logo", data }));
       const description = decoded(r(5), (data) => decodeFunctionResult({ abi, functionName: "description", data }));
       const socials = decoded(r(6), (data) => decodeFunctionResult({ abi, functionName: "socials", data }));
@@ -761,6 +934,7 @@ export class LaunchpadIndexer {
         hook: hook === null ? null : getAddress(hook),
       };
       this.attachPool(t);
+      this.unsaved.add(t);
     }
   }
 
@@ -771,7 +945,6 @@ export class LaunchpadIndexer {
     if (!key) return;
     token.key = key;
     token.poolId = poolIdOf(key);
-    this.pools.set(lower(token.poolId), token);
   }
 
   /** Launch times from block headers, the given tokens (the ones on screen) first. */
@@ -793,7 +966,9 @@ export class LaunchpadIndexer {
     );
     for (const t of this.tokens.values()) {
       const time = t.createdAt === null ? times.get(t.createdBlock) : undefined;
-      if (time !== undefined) t.createdAt = time;
+      if (time === undefined) continue;
+      t.createdAt = time;
+      this.unsaved.add(t);
     }
   }
 
@@ -853,43 +1028,45 @@ export class LaunchpadIndexer {
     }
     this.snapshots.push({ at: now, prices });
     if (this.snapshots.length > MAX_SNAPSHOTS) this.snapshots.splice(0, this.snapshots.length - MAX_SNAPSHOTS);
+    this.store.addSnapshot({ at: now, prices: Object.fromEntries(prices) }, MAX_SNAPSHOTS);
   }
 
   private summaries(): TokenSummary[] {
     if (this.view) return this.view;
     const now = this.now();
-    const out: TokenSummary[] = [];
-    for (const [key, t] of this.tokens) {
-      const factory = factoryOf(t.factory);
-      if (!t.meta || !factory) continue;
-      const { priceEth, at } = this.observed(t, now);
-      const total = Number(BigInt(t.meta.totalSupply)) / 10 ** t.meta.decimals;
-      const circulating = t.feed?.circulating ?? null;
-      const capSupply = circulating !== null && circulating > 0 && circulating <= total * 1.000001 ? circulating : total;
-      const price = significant(priceEth);
-      out.push({
-        address: t.address,
-        name: t.meta.name,
-        symbol: t.meta.symbol,
-        logo: t.meta.logo,
-        createdAt: t.createdAt || null,
-        createdBlock: t.createdBlock,
-        deployer: t.deployer,
-        pairToken: t.pairToken,
-        version: factory.version,
-        stage: this.stage(t),
-        curveProgress: t.market && this.stage(t) === "curve" ? curveProgress(t.market) : null,
-        tradable: this.isTradable(t),
-        priceEth: price,
-        priceAt: price === null ? null : at,
-        marketCapEth: significant(priceEth === null ? null : priceEth * capSupply),
-        liquidity: t.market && t.market.kind !== "curve" ? t.market.liquidity : null,
-        liquidityEth: significant(this.liquidityEth(t)),
-        change1h: changeOverHour(this.snapshots, key, price, now),
-      });
-    }
-    this.view = out;
-    return out;
+    const view = [...this.tokens.values()].map((t) => this.summarize(t, now)).filter((s) => s !== null);
+    this.view = view;
+    return view;
+  }
+
+  private summarize(t: IndexedToken, now: number): TokenSummary | null {
+    const factory = factoryOf(t.factory);
+    if (!t.meta || !factory) return null;
+    const { priceEth, at } = this.observed(t, now);
+    const total = Number(BigInt(t.meta.totalSupply)) / 10 ** t.meta.decimals;
+    const circulating = t.feed?.circulating ?? null;
+    const capSupply = circulating !== null && circulating > 0 && circulating <= total * 1.000001 ? circulating : total;
+    const price = significant(priceEth);
+    return {
+      address: t.address,
+      name: t.meta.name,
+      symbol: t.meta.symbol,
+      logo: t.meta.logo,
+      createdAt: t.createdAt || null,
+      createdBlock: t.createdBlock,
+      deployer: t.deployer,
+      pairToken: t.pairToken,
+      version: factory.version,
+      stage: this.stage(t),
+      curveProgress: t.market && this.stage(t) === "curve" ? curveProgress(t.market) : null,
+      tradable: this.isTradable(t),
+      priceEth: price,
+      priceAt: price === null ? null : at,
+      marketCapEth: significant(priceEth === null ? null : priceEth * capSupply),
+      liquidity: t.market && t.market.kind !== "curve" ? t.market.liquidity : null,
+      liquidityEth: significant(this.liquidityEth(t)),
+      change1h: changeOverHour(this.snapshots, lower(t.address), price, now),
+    };
   }
 
   private sortedBy(sort: TokenSort): TokenSummary[] {
@@ -907,83 +1084,101 @@ export class LaunchpadIndexer {
 
   private changed(): void {
     this.invalidate();
-    this.writer?.schedule();
+    if (this.unsaved.size > 0) this.scheduleSave();
   }
 
-  private serialize(): unknown {
-    return {
-      version: 2,
-      low: (this.low ?? 0n).toString(),
-      high: (this.high ?? 0n).toString(),
-      pairDecimals: Object.fromEntries(this.pairDecimals),
-      tokens: [...this.tokens.values()].map((t) => ({
-        address: t.address,
-        factory: t.factory,
-        deployer: t.deployer,
-        pairToken: t.pairToken,
-        createdBlock: t.createdBlock,
-        createdAt: t.createdAt,
-        curve: t.curve,
-        pool: t.pool,
-        startTick: t.startTick,
-        positionId: t.positionId,
-        meta: t.meta,
-        market: t.market,
-      })),
-      snapshots: this.snapshots.map((s) => ({ at: s.at, prices: Object.fromEntries(s.prices) })),
-    };
+  private scheduleSave(): void {
+    if (this.saveTimer) return;
+    this.saveTimer = setTimeout(() => this.save(), SAVE_INTERVAL_MS);
+    this.saveTimer.unref();
   }
 
-  /** Loads the saved index, if any; the background run starts with it. */
-  async restore(): Promise<void> {
-    if (!this.options.dataFile) return;
-    const raw = await readJsonFile(this.options.dataFile);
-    if (raw === null) return;
-    const parsed = StoredIndex.safeParse(raw);
-    if (parsed.success) {
-      const low = BigInt(parsed.data.low);
-      const high = BigInt(parsed.data.high);
-      if (high > 0n && low <= high + 1n) {
-        this.low = low;
-        this.high = high;
+  /** Writes what changed since the last save; a failed write is tried again later. */
+  private save(): void {
+    if (this.saveTimer) clearTimeout(this.saveTimer);
+    this.saveTimer = null;
+    try {
+      if (this.unsaved.size > 0) {
+        const now = this.now();
+        this.store.update([...this.unsaved].map((t) => this.storedOf(t, now)));
+        this.unsaved.clear();
+        this.store.setState("pairDecimals", JSON.stringify(Object.fromEntries(this.pairDecimals)));
       }
-      for (const [pair, decimals] of Object.entries(parsed.data.pairDecimals)) this.pairDecimals.set(pair, decimals);
-      for (const t of parsed.data.tokens) this.restoreToken(t, t.meta, t.market);
-      this.restoreSnapshots(parsed.data.snapshots);
-      return;
+      if (this.rangeChanged && this.low !== null && this.high !== null) {
+        this.store.setState("range", JSON.stringify({ low: this.low.toString(), high: this.high.toString() }));
+        this.rangeChanged = false;
+      }
+    } catch (error) {
+      this.options.logger.warn({ kind: errorKind(error) }, "launchpad index save failed");
+      this.scheduleSave();
     }
-    const v1 = StoredIndexV1.safeParse(raw);
-    if (!v1.success) {
-      this.options.logger.warn({ issues: parsed.error.issues.length }, "launchpad index file ignored");
+  }
+
+  /** Loads the scan position and the working set, if any; the background run starts with it. */
+  async restore(): Promise<void> {
+    if (this.store.getState("range") === null && this.savedFile !== null) await this.importSaved(this.savedFile);
+    this.store.createIndexes();
+    const range = this.store.getState("range");
+    if (range !== null) {
+      const { low, high } = JSON.parse(range) as { low: string; high: string };
+      this.low = BigInt(low);
+      this.high = BigInt(high);
+    }
+    const decimals = this.store.getState("pairDecimals");
+    if (decimals !== null) for (const [pair, n] of Object.entries(JSON.parse(decimals) as Record<string, number>)) this.pairDecimals.set(pair, n);
+    this.snapshots = this.store.snapshots().map((s) => ({ at: s.at, prices: new Map(Object.entries(s.prices)) }));
+    // The seeded token was held before its saved state was loaded.
+    this.tokens.delete(lower(LAUNCHPAD_TOKEN.address));
+    this.held(LAUNCHPAD_TOKEN.address);
+    this.holdHead();
+    if (this.high !== null) for (const address of this.store.unread(Number(this.high) - UNREAD_LOOKBACK_BLOCKS, UNREAD_AT_START).reverse()) this.wantMetadata(lower(address));
+    if (this.tokens.get(lower(LAUNCHPAD_TOKEN.address))?.meta === null) this.wantMetadata(lower(LAUNCHPAD_TOKEN.address));
+    this.invalidate();
+    this.options.logger.info({ count: this.store.count, listed: this.store.listed, held: this.tokens.size }, "launchpad index loaded");
+  }
+
+  /** Moves an index saved as JSON into the database. Interrupted, it starts over: the scan position is written last. */
+  private async importSaved(file: string): Promise<void> {
+    const started = Date.now();
+    const signal = this.controller.signal;
+    const read: { header: z.infer<typeof SavedHeader> | null; snapshots: z.infer<typeof StoredSnapshots>; skipped: number } = { header: null, snapshots: [], skipped: 0 };
+    this.store.beginImport();
+    const complete = await readSavedIndex(file, {
+      header: (value) => {
+        read.header = SavedHeader.safeParse(value).data ?? null;
+        if (read.header?.version === 2) for (const [pair, decimals] of Object.entries(read.header.pairDecimals)) this.pairDecimals.set(pair, decimals);
+        return read.header !== null;
+      },
+      tokens: (batch) => {
+        if (signal.aborted) throw new Error("import interrupted");
+        const now = this.now();
+        const launches: StoredLaunch[] = [];
+        for (const raw of batch) {
+          const token = read.header?.version === 1 ? savedV1(raw) : StoredToken.safeParse(raw).data;
+          // Older saves stored 0 for an unknown launch time.
+          if (token) launches.push(this.storedOf(this.tokenOf({ ...token, createdAt: token.createdAt || null }), now));
+          else read.skipped += 1;
+        }
+        this.store.import(launches);
+      },
+      footer: (value) => {
+        read.snapshots = z.object({ snapshots: StoredSnapshots }).safeParse(value).data?.snapshots ?? [];
+      },
+    });
+    const { header } = read;
+    if (!complete || !header) {
+      this.store.finishImport({});
+      this.options.logger.warn({ skipped: read.skipped }, "saved launchpad index ignored");
       return;
     }
     // The first format covered one factory only: keep its tokens and the tail position, and scan
     // every factory again from there down to the earliest deploy block.
-    const high = BigInt(v1.data.high);
-    if (high > 0n) {
-      this.high = high;
-      this.low = high + 1n;
-    }
-    for (const t of v1.data.tokens) {
-      const record: LaunchRecord = { address: t.address, factory: INSTANT_FACTORY, deployer: t.deployer, pairToken: t.pairToken, createdBlock: t.createdBlock, createdAt: t.createdAt, curve: null, pool: null, startTick: t.startTick, positionId: t.positionId };
-      this.restoreToken(record, t.meta, t.pool ? { kind: "v4", ...t.pool, at: 0 } : null);
-    }
-    this.restoreSnapshots(v1.data.snapshots);
-  }
-
-  private restoreToken(record: LaunchRecord, meta: TokenMeta | null, market: MarketState | null): void {
-    const key = lower(record.address);
-    const existing = this.tokens.get(key);
-    const base = existing ?? record;
-    // Older saves stored 0 for an unknown launch time.
-    const token: IndexedToken = { ...base, createdAt: base.createdAt || null, meta, market, key: null, poolId: null, feed: null, attempts: 0, retryAt: 0, viewedAt: 0 };
-    this.tokens.set(key, token);
-    this.attachPool(token);
-  }
-
-  private restoreSnapshots(snapshots: readonly { at: number; prices: Record<string, number> }[]): void {
-    this.snapshots = snapshots.map((s) => ({ at: s.at, prices: new Map(Object.entries(s.prices)) }));
-    this.invalidate();
-    this.options.logger.info({ count: this.tokens.size }, "launchpad index loaded");
+    const high = BigInt(header.high);
+    const low = header.version === 2 ? BigInt(header.low) : high + 1n;
+    const state: Record<string, string> = { pairDecimals: JSON.stringify(Object.fromEntries(this.pairDecimals)) };
+    if (high > 0n && low <= high + 1n) state.range = JSON.stringify({ low: low.toString(), high: high.toString() });
+    for (const s of read.snapshots) this.store.addSnapshot(s, MAX_SNAPSHOTS);
+    this.store.finishImport(state);
+    this.options.logger.info({ count: this.store.count, listed: this.store.listed, skipped: read.skipped, ms: Date.now() - started }, "saved launchpad index imported");
   }
 }

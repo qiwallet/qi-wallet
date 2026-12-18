@@ -16,6 +16,7 @@ import { registerMindRoutes, type MindOptions } from "./mind/routes";
 import { registerRpcProxy, type RpcProxyOptions } from "./rpc-proxy";
 import { ADDRESS, ApiFailure, apiError, DEFAULT_FEATURE_LIMITS, limited, type FeatureRateLimits } from "./routing";
 import type { Services } from "./services";
+import { backgroundActive, needsReaders, touchActivity } from "./activity";
 
 export interface AppOptions {
   services: Services;
@@ -132,6 +133,11 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
     });
   }
 
+  // Requests that need launchpad data keep the background chain readers awake (activity.ts).
+  app.addHook("onRequest", async (request) => {
+    if (needsReaders(request.url)) touchActivity();
+  });
+
   // Route pattern, status and duration only: never the URL, which carries the checked address.
   app.addHook("onResponse", async (request, reply) => {
     request.log.info({ route: request.routeOptions.url ?? "unmatched", method: request.method, status: reply.statusCode, ms: Math.round(reply.elapsedTime) }, "request");
@@ -167,9 +173,12 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
   const tokenCache = new TtlCache<TokenVerdict>(RESPONSE_TTL_MS);
   let health: { at: number; value: Promise<Record<string, { ok: boolean; block: number | null }>> } | null = null;
 
+  // The platform polls this route around the clock, so it reads the chains only while the app is in
+  // use; otherwise it answers with the last reading. Any steady outbound call would keep an idle
+  // server from sleeping.
   app.get("/api/health", async () => {
     const t = Date.now();
-    if (!health || t - health.at > HEALTH_TTL_MS) {
+    if (backgroundActive(t) && (!health || t - health.at > HEALTH_TTL_MS)) {
       health = {
         at: t,
         value: Promise.all(
@@ -180,7 +189,7 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
         ).then((entries) => Object.fromEntries(entries)),
       };
     }
-    const chains = await health.value;
+    const chains = health ? await health.value : {};
     const primary = chains["4663"];
     return { ok: primary ? primary.ok : true, version: pkg.version, chains, launchpad: options.services.launchpad.health() };
   });

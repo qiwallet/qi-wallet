@@ -48,10 +48,12 @@ Errors (added 2026-12-08, completed 2026-12-09): every error is
 ```
 
 `chains` has one entry per configured Radar chain; `ok` follows chain 4663. A chain that does not
-answer within 3 s shows `{ "ok": false, "block": null }`. Cached for 15 s. Not rate limited.
+answer within 3 s shows `{ "ok": false, "block": null }`. Cached for 15 s. Not rate limited. On a
+server that runs its background readers on demand, the chains are read only while the app is in use:
+otherwise `chains` repeats the last reading, or is empty before the first one, and `ok` is true.
 
-`launchpad` is the token index: `count` launches discovered (including those whose metadata is
-still loading), `done` once the backfill has reached the earliest launch factory, `latestBlock` the
+`launchpad` is the token index: `count` launches discovered (including those whose metadata has
+not been read; it is read for new launches, and for any other when it trades or is asked for), `done` once the backfill has reached the earliest launch factory, `latestBlock` the
 highest block scanned (null before the first scan), `byVersion` launches per launchpad generation,
 and `feedAt` the unix seconds of the last market feed page applied (null when the feed is off or
 has not answered).

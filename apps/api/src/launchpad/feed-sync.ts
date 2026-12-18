@@ -2,6 +2,7 @@ import type { Address } from "viem";
 import { errorKind, type Logger } from "@qi/core";
 import { sleep } from "../sleep";
 import { FeedError, PINNED_MAX, type FeedItem, type LaunchpadFeed } from "./feed";
+import { waitForActivity } from "../activity";
 
 /** Top pages and the most recently traded page, plus viewed tokens. */
 const HOT_MS = 12_000;
@@ -70,6 +71,8 @@ export class FeedSync {
     const signal = this.controller.signal;
     let failures = 0;
     while (!signal.aborted) {
+      await waitForActivity(signal);
+      if (signal.aborted) break;
       try {
         const cursor = await this.hotRound();
         if (this.now() >= this.nextFullAt) {

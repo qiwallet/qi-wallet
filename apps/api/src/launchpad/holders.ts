@@ -5,6 +5,7 @@ import { applyTransfers, TRANSFER_TOPIC, type HolderLookup, type Replay } from "
 import { LogsRpcError, type LogsClient } from "../logs/client";
 import { readJsonFile, ThrottledWriter } from "../persist";
 import { sleep } from "../sleep";
+import { waitForActivity } from "../activity";
 
 /** A snapshot this old still answers; the loop refreshes requested tokens long before. */
 const READY_MAX_AGE_MS = 15 * 60_000;
@@ -174,6 +175,8 @@ export class HolderIndex {
     const signal = this.controller.signal;
     let failures = 0;
     while (!signal.aborted) {
+      await waitForActivity(signal);
+      if (signal.aborted) break;
       let wait = IDLE_MS;
       try {
         wait = (await this.step()) ? PACE_MS : IDLE_MS;

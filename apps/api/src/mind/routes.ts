@@ -104,7 +104,7 @@ function contextToken(t: TokenSummary, ethUsd: number | null): ContextToken {
 }
 
 async function checkAddress(address: Address, deps: MindDeps, ethUsd: number | null): Promise<ContextCheck> {
-  const detail = deps.launchpad.detail(address);
+  const detail = await deps.launchpad.detail(address);
   const token = detail ? contextToken(detail, ethUsd) : null;
   const verdict = await within(deps.riskEngine.checkToken(address), CHECK_TIMEOUT_MS);
   if (!verdict) return { address, label: detail?.symbol ?? "", verdict: "unavailable", reasons: [], token };
@@ -113,6 +113,7 @@ async function checkAddress(address: Address, deps: MindDeps, ethUsd: number | n
 }
 
 export async function buildContext(question: string, deps: MindDeps, now: Date): Promise<MindContext> {
+  await deps.price.ensure?.();
   const ethUsd = deps.price.eth().ethUsd;
   const list = (sort: "top" | "movers", limit: number): ContextToken[] => {
     try {

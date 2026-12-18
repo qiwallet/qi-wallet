@@ -158,7 +158,8 @@ export interface CandlesResponse {
 export interface LaunchpadApi {
   health(): LaunchpadHealth;
   list(query: { sort: TokenSort; q?: string; limit: number; offset: number }): TokenListResponse;
-  detail(token: Address): TokenDetailResponse | null;
+  /** Detail of a listed token, its price and metadata brought up to date first when they are old. */
+  detail(token: Address): TokenDetailResponse | null | Promise<TokenDetailResponse | null>;
   candles(token: Address, tf: CandleTimeframe): Promise<CandlesResponse | null>;
   /** The token's logo image, fetched and cached by the api; null when there is none or it cannot be read. */
   logo(token: Address): Promise<LogoImage | null>;

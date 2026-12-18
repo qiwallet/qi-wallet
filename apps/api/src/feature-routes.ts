@@ -81,7 +81,12 @@ export function registerFeatureRoutes(app: FastifyInstance, services: FeatureSer
 
   app.get("/api/live", limited(limits.live), async () => services.live.snapshot());
 
-  app.get("/api/price/eth", limited(limits.price), async () => ethPrice.get("eth", async () => services.price.eth()));
+  app.get("/api/price/eth", limited(limits.price), async () =>
+    ethPrice.get("eth", async () => {
+      await services.price.ensure?.();
+      return services.price.eth();
+    }),
+  );
 
   app.get("/api/wallet/:address/balances", limited(limits.wallet), async (request, reply) => {
     const params = AddressParams.safeParse(request.params);

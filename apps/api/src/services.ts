@@ -99,7 +99,8 @@ export function createServices(config: AppConfig, logger: Logger): Runtime {
     logs,
     multicall3,
     logger,
-    dataFile: config.dataDir ? join(config.dataDir, "launchpad.json") : null,
+    dataFile: config.dataDir ? join(config.dataDir, "launchpad.db") : null,
+    savedFile: config.dataDir ? join(config.dataDir, "launchpad.json") : null,
     ethUsd: () => ethUsd.current(),
   });
   // Its own logs client: one token's Transfer history at a time, in wide windows that shrink on refusal.
@@ -135,11 +136,23 @@ export function createServices(config: AppConfig, logger: Logger): Runtime {
     launchpad: {
       health: () => indexer.health(),
       list: (query) => indexer.list(query),
-      detail: (token) => indexer.detail(token),
-      candles: (token, tf) => candles(token, tf),
+      detail: async (token) => {
+        await indexer.open(token);
+        return indexer.detail(token);
+      },
+      candles: async (token, tf) => {
+        await indexer.open(token);
+        return candles(token, tf);
+      },
       logo: (token) => logos.get(token),
-      quote: (request) => trader.quote(request),
-      swap: (request) => trader.swap(request),
+      quote: async (request) => {
+        await indexer.open(request.token);
+        return trader.quote(request);
+      },
+      swap: async (request) => {
+        await indexer.open(request.token);
+        return trader.swap(request);
+      },
     },
     live: new LiveFeed({
       client: chainClient,

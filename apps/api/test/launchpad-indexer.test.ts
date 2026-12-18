@@ -50,7 +50,8 @@ function indexer(dataFile: string | null, now: () => number = () => NOW): Launch
     logs: new LogsClient({ urls: ["https://logs.invalid"] }),
     multicall3: "0xcA11bde05977b3631167028862bE2a173976CA11",
     logger: noopLogger,
-    dataFile,
+    dataFile: dataFile === null ? null : `${dataFile}.db`,
+    savedFile: dataFile,
     ethUsd: () => 3000,
     now,
   });
@@ -373,13 +374,14 @@ describe("launchpad index", () => {
     expect(idx.feedWanted()).toEqual([]);
   });
 
-  it("saves in the current format and restores the same index", async () => {
+  it("keeps launches, scan position and prices across a restart", async () => {
     const file = savedV2();
     const first = indexer(file);
     await first.restore();
     expect(first.ingest([chainLog(logs.curveLaunchEth)])).toBe(1);
     await first.stop();
-    expect(JSON.parse(readFileSync(file, "utf8"))).toMatchObject({ version: 2, low: "8000000", high: "133700000" });
+    // The database is the index from now on: the old file is not read again.
+    writeFileSync(file, "{}");
     const second = indexer(file);
     await second.restore();
     expect(second.health()).toEqual({ count: 7, byVersion: { v1: 1, v2: 5, v3: 1 }, done: true, feedAt: null, latestBlock: 133_700_000 });

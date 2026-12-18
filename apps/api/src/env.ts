@@ -36,7 +36,7 @@ const BaseEnv = z.object({
   LAUNCHPAD_INDEXER: z.enum(["on", "off"]).default("on"),
   /** Origin of the launchpad public data service (market caps, prices, candles); unset prices from chain only. */
   LAUNCHPAD_DATA_URL: optional(z.url({ protocol: /^https$/ })),
-  /** Directory for launchpad.json, referrals.json and campaign.json; unset keeps state in memory only. */
+  /** Directory for launchpad.db, holders.json, referrals.json and campaign.json; unset keeps state in memory only. */
   DATA_DIR: optional(z.string().min(1)),
   QUANTUM_VAULT_ADDRESS: optional(z.string().regex(/^0x[0-9a-fA-F]{40}$/)),
   BRIDGE_API_URL: optional(url),

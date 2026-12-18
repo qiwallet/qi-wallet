@@ -40,7 +40,7 @@ export function registerLaunchpadRoutes(app: FastifyInstance, api: LaunchpadApi,
   app.get("/api/launchpad/token/:address", limited(limits.launchpad), async (request, reply) => {
     const params = TokenParams.safeParse(request.params);
     if (!params.success) return reply.code(400).send(apiError("error_invalid_address"));
-    const detail = api.detail(toAddress(params.data.address));
+    const detail = await api.detail(toAddress(params.data.address));
     return detail ?? reply.code(404).send(apiError("error_not_found"));
   });
 

@@ -31,6 +31,9 @@ under Added, Changed, Fixed and Security. Dates are UTC. Quantum Check keeps its
 
 ### Changed
 
+- **The launch index lives on disk.** Every launch stays known to Quantum Check and search, while the
+  server holds only the active part of the market in memory and prices the rest when someone opens it.
+  Chain readers run only while the app is in use.
 - Token links on Quantum Trade come from the launchpad feed.
 - The Quantum Shield switch and the Quantum Keys status moved to Settings.
 - The live ETH price moved from the landing page to the wallet dashboard.
