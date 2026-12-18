@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { reducedMotion } from "../lib/motion";
+import { navigate } from "../lib/router";
+import { QubitButton } from "../components/QubitButton";
 
 const STEPS = [
   {
@@ -25,15 +27,6 @@ const STEPS = [
 ];
 
 const BITS = [1, 0, 1, 1, 0, 0, 1, 0, 1, 1, 1, 0, 0, 1, 0, 1];
-
-const SPECS: [string, string][] = [
-  ["Hash function", "keccak256, the Keccak permutation behind SHA-3"],
-  ["Signature", "Lamport one-time signature over a 256-bit digest"],
-  ["Quantum security", "About 2^128 work for the best known quantum search"],
-  ["Signature size", "16 KB per transfer, about 678k gas on chain"],
-  ["Bound to", "Chain, vault, owner, nonce, recipient, amount, expiry"],
-  ["Classical layer", "Your wallet's ECDSA signature on every call"],
-];
 
 function Board({ step }: { step: number }): ReactNode {
   return (
@@ -137,14 +130,9 @@ export function Tech(): ReactNode {
           </article>
         </div>
 
-        <dl className="tech-specs">
-          {SPECS.map(([k, v]) => (
-            <div key={k} data-reveal="up">
-              <dt className="mono">{k}</dt>
-              <dd>{v}</dd>
-            </div>
-          ))}
-        </dl>
+        <div className="tech-more" data-reveal="up">
+          <QubitButton variant="glass" href="/docs/one-time-signatures" onClick={() => navigate("/docs/one-time-signatures")}>Read the full specification</QubitButton>
+        </div>
       </div>
     </section>
   );

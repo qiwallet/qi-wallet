@@ -1152,7 +1152,6 @@
     margin-bottom: 36px;
   }
   .cards-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 18px;
   }
   .roadmap-grid,
@@ -1420,7 +1419,7 @@
   color: var(--accent);
   transform: translate(3px, -3px);
 }
-.feat-soon {
+.feat-tag {
   align-self: flex-start;
   margin-top: auto;
   padding: 4px 10px;
@@ -1429,9 +1428,6 @@
   font-weight: 700;
   color: var(--accent);
   box-shadow: inset 0 0 0 1px rgba(197, 245, 54, 0.45);
-}
-.feat.soon .feat-icon svg {
-  stroke: var(--muted);
 }
 
 /* technology */
@@ -1751,31 +1747,10 @@
   background: var(--accent);
   box-shadow: 0 0 12px var(--accent-glow);
 }
-.tech-specs {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 1px;
-  margin: 56px 0 0;
-  border-radius: var(--r-md);
-  overflow: hidden;
-  background: var(--line);
-  box-shadow: inset 0 0 0 1px var(--line);
-}
-.tech-specs div {
-  padding: 22px 22px 20px;
-  background: var(--bg);
-}
-.tech-specs dt {
-  font-size: var(--t-micro);
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: var(--accent);
-  margin-bottom: 8px;
-}
-.tech-specs dd {
-  margin: 0;
-  font-size: var(--t-small);
-  color: var(--text);
+.tech-more {
+  display: flex;
+  justify-content: center;
+  margin-top: 40px;
 }
 
 /* security claims */
@@ -1865,8 +1840,8 @@
   .claims {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-  .tech-specs {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+  .claim:last-child {
+    grid-column: 1 / -1;
   }
   .features,
   .tech,
@@ -1883,12 +1858,14 @@
     min-height: 0;
     padding: 18px 16px;
   }
+  .feat:first-child {
+    grid-column: 1 / -1;
+  }
   .feat p {
     font-size: 13px;
   }
   .tech-versus,
-  .claims,
-  .tech-specs {
+  .claims {
     grid-template-columns: 1fr;
   }
   .claims-proof {

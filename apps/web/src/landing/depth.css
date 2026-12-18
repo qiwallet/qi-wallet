@@ -140,13 +140,6 @@
   color: transparent;
   -webkit-text-stroke: 1.4px rgba(218, 234, 208, 0.4);
 }
-.marquee-accent .marquee-item {
-  -webkit-text-stroke: 0;
-  color: var(--accent);
-}
-.marquee-accent {
-  background: linear-gradient(90deg, rgba(197, 245, 54, 0.08), rgba(70, 82, 68, 0.12));
-}
 .marquee-dot {
   width: 0.28em;
   height: 0.28em;

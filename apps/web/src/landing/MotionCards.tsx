@@ -1,15 +1,12 @@
 import { useEffect, useLayoutEffect, useRef, type ReactNode, type PointerEvent } from "react";
 import { gsap, reducedMotion } from "../lib/motion";
 
-export type MotionCard = { id: string; title: string; caption: string; planned?: boolean };
+export type MotionCard = { id: string; title: string; caption: string };
 
 export const CARDS: MotionCard[] = [
   { id: "drain-blocked", title: "Quantum Shield", caption: "An unlimited approval, translated and blocked." },
   { id: "safe-swap", title: "Quantum Trade", caption: "With Quantum Shield on, the default, buys of tokens that fail Quantum Check are stopped." },
-  { id: "quantum-switch", title: "Quantum Switch", caption: "Upgrade the math, keep your funds.", planned: true },
   { id: "radar", title: "Quantum Radar", caption: "Check any address. No connect, no signature." },
-  { id: "qi-mind", title: "Qi Mind", caption: "Our own AI, built around quantum security. You sign." },
-  { id: "logo-reveal", title: "Qi Wallet", caption: "Smart before you sign. Safe after Q-Day." },
 ];
 
 function Card({ card, index }: { card: MotionCard; index: number }): ReactNode {
@@ -47,7 +44,7 @@ function Card({ card, index }: { card: MotionCard; index: number }): ReactNode {
   };
 
   return (
-    <figure className="mcard" ref={ref} onPointerMove={onMove} onPointerLeave={onLeave} data-float="slow" style={{ animationDelay: `${-index * 1.7}s`, ["--i" as string]: index % 3 }}>
+    <figure className="mcard" ref={ref} onPointerMove={onMove} onPointerLeave={onLeave} data-float="slow" style={{ animationDelay: `${-index * 1.7}s`, ["--i" as string]: index }}>
       <div className="mcard-inner glass">
         <div className="mcard-media">
           <video ref={video} muted loop playsInline autoPlay preload="metadata" poster={`/media/${card.id}-poster.jpg`}>
@@ -57,10 +54,7 @@ function Card({ card, index }: { card: MotionCard; index: number }): ReactNode {
           <span className="mcard-shutter" aria-hidden="true" />
         </div>
         <figcaption>
-          <b className="display">
-            {card.title}
-            {card.planned && <>{" "}<span className="status status-planned" style={{ verticalAlign: "middle", fontSize: 11 }}>Planned</span></>}
-          </b>
+          <b className="display">{card.title}</b>
           <span>{card.caption}</span>
         </figcaption>
         <span className="mcard-gloss" aria-hidden="true" />
@@ -105,7 +99,7 @@ export function MotionCards(): ReactNode {
       <div className="wrap">
         <div className="section-head">
           <span className="eyebrow" data-reveal="eyebrow">See it work</span>
-          <h2 className="display" data-reveal="lines">Six moments where Qi steps in.</h2>
+          <h2 className="display" data-reveal="lines">Three moments where Qi steps in.</h2>
         </div>
         <div className="cards-grid">
           {CARDS.map((c, i) => <Card card={c} index={i} key={c.id} />)}

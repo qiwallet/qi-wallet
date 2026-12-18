@@ -62,7 +62,7 @@ export function AppDemo(): ReactNode {
           scrollTrigger: {
             trigger: ".demo-pin",
             start: "top top",
-            end: "+=320%",
+            end: "+=240%",
             pin: true,
             scrub: 0.8,
             anticipatePin: 1,
@@ -82,7 +82,7 @@ export function AppDemo(): ReactNode {
           .to(".demo-phone .phone", { rotateY: -14, rotateX: 8, duration: 1, ease: "sine.inOut" })
           .to(".demo-phone .phone", { rotateY: 10, rotateX: 4, duration: 1, ease: "sine.inOut" })
           .to(".demo-phone .phone", { rotateY: -6, rotateX: 6, duration: 1, ease: "sine.inOut" });
-        gsap.to(".demo-orbit", { rotate: 200, ease: "none", scrollTrigger: { trigger: ".demo-pin", start: "top top", end: "+=320%", scrub: 1 } });
+        gsap.to(".demo-orbit", { rotate: 200, ease: "none", scrollTrigger: { trigger: ".demo-pin", start: "top top", end: "+=240%", scrub: 1 } });
         return () => { pinRef.current = null; };
       });
       mm.add(COMPACT, () => {

@@ -58,7 +58,6 @@ export function Landing(): ReactNode {
         <Quantum />
         <Tech />
         <Security />
-        <Marquee words={["One-time keys", "keccak256", "Second Key", "Qi Mind"]} reverse tone="accent" />
         <MotionCards />
         <RadarCta />
         <Rewards />

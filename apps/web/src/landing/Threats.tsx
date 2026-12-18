@@ -19,11 +19,6 @@ const STATS: Stat[] = [
     label: "lost in two copy-paste address poisoning cases, December 2025 and January 2026.",
     source: "https://cointelegraph.com/news/over-62m-lost-address-poisoning-since-december-scam-sniffer",
   },
-  {
-    value: 38, suffix: "%",
-    label: "of 2025 drainer losses in cases above $1M came from permit-style signatures.",
-    source: "https://drops.scamsniffer.io/scam-sniffer-2025-crypto-phishing-losses-fall-83-to-84-million/",
-  },
 ];
 
 function format(v: number, s: Stat): string {
@@ -59,7 +54,7 @@ export function Threats(): ReactNode {
       mm.add(DESKTOP, () => {
         const track = el.querySelector<HTMLElement>(".threats-track");
         if (!track) return;
-        const distance = (): number => track.scrollWidth - window.innerWidth + 80;
+        const distance = (): number => Math.max(240, track.scrollWidth - window.innerWidth + 80);
         const tween = gsap.to(track, {
           x: () => -distance(),
           ease: "none",
