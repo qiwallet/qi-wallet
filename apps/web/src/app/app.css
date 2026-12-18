@@ -2206,69 +2206,64 @@ button.tok:active {
   flex: 0 0 auto;
   display: grid;
   place-items: center;
-  margin-top: 2px;
   border-radius: 50%;
-  background: radial-gradient(circle at 50% 38%, color-mix(in srgb, var(--accent) 16%, var(--bg-3)), var(--bg-2) 72%);
-  box-shadow: inset 0 0 0 1px var(--line);
-  color: var(--accent);
+  background: radial-gradient(circle at 50% 36%, color-mix(in srgb, var(--accent) 20%, var(--bg-3)), var(--bg-2) 74%);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 24%, transparent);
   transition: box-shadow 0.3s ease;
 }
+.mind-row .mind-orb {
+  margin-top: 8px;
+}
 .mind-orb svg {
-  width: 74%;
-  height: 74%;
+  display: block;
+  width: 78%;
+  height: 78%;
   overflow: visible;
 }
-.mind-orb .core {
-  fill: color-mix(in srgb, var(--accent) 88%, #fff);
-}
-.mind-orb ellipse {
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 1.3;
-  opacity: 0.7;
+.mind-orb .core,
+.mind-orb .sat {
+  fill: var(--accent);
 }
 .mind-orb .sat {
-  fill: currentColor;
+  stroke: var(--bg-2);
+  stroke-width: 0.9;
 }
-.mind-orb .orbit,
-.mind-orb .core {
-  transform-box: view-box;
-  transform-origin: 50% 50%;
+.mind-orb .shine {
+  fill: #fff;
+  opacity: 0.75;
 }
-.mind-orb .orbit {
-  animation: orb-spin 14s linear infinite;
+.mind-orb path {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 1.3;
+  stroke-linecap: round;
+}
+.mind-orb .far {
+  opacity: 0.35;
 }
 .mind-orb.on {
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 45%, transparent), 0 0 18px -4px var(--accent-glow);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 55%, transparent), 0 0 18px -4px var(--accent-glow);
 }
-.mind-orb.on .orbit {
-  animation-duration: 1.8s;
-}
-.mind-orb.on .core {
-  animation: orb-pulse 1.4s ease-in-out infinite;
-}
-@keyframes orb-spin { to { transform: rotate(360deg); } }
-@keyframes orb-pulse { 50% { transform: scale(0.8); opacity: 0.75; } }
 
 .mind-empty {
   display: grid;
   gap: 14px;
 }
 .mind-hero {
-  position: relative;
   display: grid;
   place-items: center;
-  padding: 18px 0 10px;
+  padding: 24px 0 22px;
+}
+.mind-hero .mind-orb,
+.mind-hero::before,
+.mind-hero::after {
+  grid-area: 1 / 1;
 }
 .mind-hero::before,
 .mind-hero::after {
   content: "";
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  width: 64px;
-  height: 64px;
-  margin: -54px 0 0 -32px;
+  width: 76px;
+  height: 76px;
   border-radius: 50%;
   box-shadow: 0 0 0 1px color-mix(in srgb, var(--accent) 30%, transparent);
   animation: orb-ring 3.6s var(--ease-out) infinite;
@@ -2277,12 +2272,12 @@ button.tok:active {
   animation-delay: 1.8s;
 }
 .mind-hero .mind-orb {
-  position: relative;
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 40%, transparent), 0 0 60px -12px var(--accent-glow);
+  z-index: 1;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 45%, transparent), 0 0 60px -12px var(--accent-glow);
 }
 @keyframes orb-ring {
   from { transform: scale(1); opacity: 0.9; }
-  to { transform: scale(2.3); opacity: 0; }
+  to { transform: scale(1.9); opacity: 0; }
 }
 .mind-suggest {
   display: grid;
@@ -2290,9 +2285,12 @@ button.tok:active {
   gap: 8px;
 }
 .mind-suggest button {
-  min-height: 66px;
-  padding: 12px 14px;
-  border-radius: 18px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 13px;
+  border-radius: 20px;
   background: var(--surface);
   box-shadow: var(--edge);
   color: var(--soft);
@@ -2300,6 +2298,19 @@ button.tok:active {
   line-height: 1.35;
   text-align: left;
   transition: transform 0.2s var(--ease-out), box-shadow 0.2s ease;
+}
+.mind-suggest .ico {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 11px;
+  color: var(--accent);
+  background: var(--accent-soft);
+}
+.mind-suggest .ico svg {
+  width: 18px;
+  height: 18px;
 }
 .mind-suggest button:hover {
   box-shadow: var(--edge), inset 0 0 0 1px color-mix(in srgb, var(--accent) 35%, transparent);
@@ -2591,56 +2602,81 @@ button.tok:active {
   align-items: flex-end;
   gap: 6px;
   padding: 6px;
-  border-radius: 24px;
-  background: color-mix(in srgb, var(--bg-2) 88%, transparent);
+  border-radius: 27px;
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.07), transparent 60%),
+    color-mix(in srgb, var(--bg-3) 92%, transparent);
   -webkit-backdrop-filter: blur(18px) saturate(1.3);
   backdrop-filter: blur(18px) saturate(1.3);
-  box-shadow: var(--edge), 0 18px 36px -16px rgba(0, 0, 0, 0.85);
-  transition: box-shadow 0.2s ease;
+  box-shadow: inset 0 0 0 1px var(--line-2), 0 18px 36px -16px rgba(0, 0, 0, 0.85);
+  transition: box-shadow 0.25s ease;
 }
 .mind-composer:focus-within {
-  box-shadow: var(--edge), inset 0 0 0 1.5px color-mix(in srgb, var(--accent) 55%, transparent), 0 18px 36px -16px rgba(0, 0, 0, 0.85);
+  box-shadow:
+    inset 0 0 0 1.5px color-mix(in srgb, var(--accent) 60%, transparent),
+    0 0 34px -12px var(--accent-glow),
+    0 18px 36px -16px rgba(0, 0, 0, 0.85);
 }
 .mind-composer textarea {
+  display: block;
   flex: 1;
+  width: auto;
   min-width: 0;
-  min-height: 40px;
+  height: 42px;
+  min-height: 42px;
   max-height: 132px;
-  padding: 10px 4px;
+  padding: 10px 6px 10px 14px;
   border: 0;
   outline: 0;
   resize: none;
+  scrollbar-width: none;
   background: none;
   color: var(--text);
-  font: 15px/1.35 var(--f-body);
+  font: 16px/22px var(--f-body);
 }
 .mind-composer textarea::placeholder {
-  color: var(--faint);
+  color: var(--muted);
 }
 .mind-tool,
 .mind-send {
-  flex: 0 0 40px;
-  height: 40px;
-  display: grid;
-  place-items: center;
-  border-radius: 50%;
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 42px;
+  border-radius: 21px;
+}
+.mind-tool svg,
+.mind-send svg {
+  display: block;
+  flex: none;
 }
 .mind-tool {
-  color: var(--muted);
+  gap: 6px;
+  padding: 0 14px 0 11px;
+  color: var(--soft);
+  font-size: 13.5px;
+  font-weight: 600;
+  background: rgba(255, 255, 255, 0.07);
+  transition: background 0.2s ease, color 0.2s ease;
+}
+.mind-tool:hover {
+  color: var(--accent);
 }
 .mind-tool:active {
-  background: var(--bg-3);
+  background: rgba(255, 255, 255, 0.13);
 }
 .mind-send {
+  width: 42px;
   background: var(--accent);
   color: var(--on-accent);
   box-shadow: 0 6px 18px -6px var(--accent-glow), inset 0 1px 0 rgba(255, 255, 255, 0.35);
-  transition: transform 0.2s var(--ease-spring), background 0.2s ease;
+  transition: transform 0.2s var(--ease-spring), background 0.2s ease, color 0.2s ease;
 }
 .mind-send:disabled {
-  background: var(--graphite);
+  background: rgba(255, 255, 255, 0.07);
   box-shadow: none;
-  color: var(--faint);
+  color: var(--muted);
 }
 .mind-send:not(:disabled):active {
   transform: scale(0.9);
@@ -2656,8 +2692,6 @@ button.tok:active {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .mind-orb .orbit,
-  .mind-orb.on .core,
   .mind-hero::before,
   .mind-hero::after,
   .mind-thinking .dots i,

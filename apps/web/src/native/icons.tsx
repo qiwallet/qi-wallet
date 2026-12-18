@@ -28,7 +28,7 @@ export const Icon = {
   external: S(<><path d="M13.5 4.5H19.5V10.5" /><path d="M19.5 4.5l-9 9" /><path d="M17 14v3.5a2 2 0 0 1-2 2H6.5a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2H10" /></>, 16),
   key: S(<><circle cx="8" cy="15" r="4" /><path d="M11 12l8.5-8.5M16.5 6.5l3 3M14 9l2 2" /></>),
   shield: S(<><path d="M12 3.5l7 2.8v5.2c0 4.3-2.9 7.9-7 9.5-4.1-1.6-7-5.2-7-9.5V6.3z" /><path d="M8.8 12.2l2.2 2.2 4.2-4.6" /></>),
-  mind: S(<><circle cx="12" cy="12" r="4.2" /><ellipse cx="12" cy="12" rx="9" ry="3.6" transform="rotate(-25 12 12)" /><circle cx="19.2" cy="8.4" r="1" fill="currentColor" /></>),
+  mind: S(<><circle cx="12" cy="12" r="2.6" fill="currentColor" stroke="none" /><ellipse cx="12" cy="12" rx="9.4" ry="5.4" transform="rotate(-25 12 12)" /><circle cx="20.5" cy="8" r="1.9" fill="currentColor" stroke="none" /></>),
   book: S(<><path d="M6 4.5h11.5a1.5 1.5 0 0 1 1.5 1.5v12.5a1.5 1.5 0 0 1-1.5 1.5H6a1.5 1.5 0 0 1-1.5-1.5V6A1.5 1.5 0 0 1 6 4.5z" /><circle cx="11.8" cy="10.5" r="2.3" /><path d="M8 16.5c.8-1.6 2.2-2.4 3.8-2.4s3 .8 3.8 2.4" /></>),
   lock: S(<><rect x="5" y="10.5" width="14" height="9.5" rx="2.6" /><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5" /><path d="M12 14.5v2" /></>),
   passkey: S(<><path d="M7.5 8.5a5.5 5.5 0 0 1 9.6 1.4" /><path d="M5.5 13a8 8 0 0 1 .3-3.6" /><path d="M9 19.5a10 10 0 0 0 1.5-6.5 1.5 1.5 0 0 1 3 0 13 13 0 0 1-.6 4" /><path d="M12 13a17 17 0 0 1-1.6 7.2M16.5 18.5a17 17 0 0 0 1-5.5" /><path d="M5.8 16.5a11 11 0 0 0 1.7-3.5" /></>),

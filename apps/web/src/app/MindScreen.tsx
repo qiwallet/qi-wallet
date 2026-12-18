@@ -46,11 +46,11 @@ const thread = store<Msg[]>([]);
 let running: AbortController | null = null;
 let seq = 0;
 
-const SUGGESTIONS = [
-  "How does Quantum Transfer keep my ETH safe?",
-  "What is trending on chain 4663 today?",
-  "Explain Lamport signatures simply",
-  "What are people saying about ETH right now?",
+const SUGGESTIONS: { icon: ReactNode; text: string }[] = [
+  { icon: Icon.quantum, text: "How does Quantum Transfer keep my ETH safe?" },
+  { icon: Icon.trade, text: "What is trending on chain 4663 today?" },
+  { icon: Icon.key, text: "Explain Lamport signatures simply" },
+  { icon: Icon.hex, text: "Which QIW contract is the official one?" },
 ];
 
 function contactNotes(address: string): string[] {
@@ -307,14 +307,22 @@ function Rich({ text, caret }: { text: string; caret: boolean }): ReactNode {
   );
 }
 
-function Orb({ size = 28, active = false }: { size?: number; active?: boolean }): ReactNode {
+const ORBIT = "M2.2 12a9.8 5.2 0 1 1 19.6 0a9.8 5.2 0 1 1 -19.6 0";
+
+/** Qi Mind's mark: a still orbit, with one qubit travelling along it and passing behind the core. */
+function Orb({ size = 30, active = false }: { size?: number; active?: boolean }): ReactNode {
+  const still = prefersReducedMotion();
   return (
     <span className={`mind-orb ${active ? "on" : ""}`} style={{ width: size, height: size }} aria-hidden="true">
-      <svg viewBox="0 0 24 24" width={size} height={size}>
-        <circle className="core" cx="12" cy="12" r="4.4" />
-        <g className="orbit">
-          <ellipse cx="12" cy="12" rx="9.5" ry="3.8" transform="rotate(-25 12 12)" />
-          <circle className="sat" cx="20.6" cy="8" r="1.2" />
+      <svg viewBox="0 0 24 24">
+        <g transform="rotate(-25 12 12)"><path className="far" d="M2.2 12a9.8 5.2 0 0 1 19.6 0" /></g>
+        <circle className="core" cx="12" cy="12" r="3.9" />
+        <ellipse className="shine" cx="10.8" cy="10.5" rx="1.3" ry="0.8" transform="rotate(-25 10.8 10.5)" />
+        <g transform="rotate(-25 12 12)">
+          <path className="near" d="M21.8 12a9.8 5.2 0 0 1 -19.6 0" />
+          <circle className="sat" r="1.6" cx={still ? 21.8 : 0} cy={still ? 12 : 0}>
+            {!still && <animateMotion key={active ? "on" : "idle"} dur={active ? "1.6s" : "9s"} repeatCount="indefinite" path={ORBIT} />}
+          </circle>
         </g>
       </svg>
     </span>
@@ -559,7 +567,6 @@ export function MindScreen({ back, backLabel }: Props): ReactNode {
 
   const composer = (
     <form className="mind-composer" onSubmit={submit}>
-      <button type="button" className="mind-tool" onClick={() => void paste()} aria-label="Paste">{Icon.paste}</button>
       <textarea
         ref={input}
         value={text}
@@ -574,15 +581,16 @@ export function MindScreen({ back, backLabel }: Props): ReactNode {
             ask(text);
           }
         }}
-        placeholder={canChat === false ? "Paste an address, a token or a request" : "Ask anything, or paste an address"}
+        placeholder={canChat === false ? "Paste an address or request" : "Ask Qi Mind"}
         spellCheck={false}
         aria-label="Ask Qi Mind"
       />
+      {!text && !busy && <button type="button" className="mind-tool" onClick={() => void paste()}>{Icon.paste}Paste</button>}
       {busy ? (
         <button type="button" className="mind-send stop" onClick={stop} aria-label="Stop answering"><i /></button>
       ) : (
         <button type="submit" className="mind-send" disabled={!text.trim()} aria-label="Send">
-          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 19V5M5.5 11.5L12 5l6.5 6.5" /></svg>
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 19V5M5.5 11.5L12 5l6.5 6.5" /></svg>
         </button>
       )}
     </form>
@@ -601,11 +609,16 @@ export function MindScreen({ back, backLabel }: Props): ReactNode {
         {empty && (
           <div className="mind-empty">
             <div className="mind-hero">
-              <Orb size={64} active={canChat === null} />
+              <Orb size={76} active={canChat === null} />
             </div>
             {canChat !== false && (
               <div className="mind-suggest">
-                {SUGGESTIONS.map((s) => <button key={s} type="button" onClick={() => ask(s)}>{s}</button>)}
+                {SUGGESTIONS.map((s) => (
+                  <button key={s.text} type="button" onClick={() => ask(s.text)}>
+                    <span className="ico">{s.icon}</span>
+                    <span>{s.text}</span>
+                  </button>
+                ))}
               </div>
             )}
             {account && (
