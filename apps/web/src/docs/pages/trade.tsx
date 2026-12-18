@@ -14,8 +14,8 @@ const quantumTrade: DocPage = {
         <p>
           The index follows the launch events of every launchpad generation on the chain, V1, V2 and V3, as they happen. For each
           token it reads the name, symbol, logo, description and links from the token contract itself, then prices it from its
-          pool or bonding curve. The largest tokens and the ones you open are re-read every 12 seconds, and the launchpad's public
-          market data fills the gaps in between. There is no listing step and no hand-picked list. Tokens whose pool route has
+          pool or bonding curve. Prices on screen are read once an hour, with the launchpad's public market data filling the gaps. When you
+          trade, the quote reads the pool at that moment, so the amount you sign for is never an hour old. There is no listing step and no hand-picked list. Tokens whose pool route has
           been verified trade right in the app; the rest are listed with their price and chart.
         </p>
       ),

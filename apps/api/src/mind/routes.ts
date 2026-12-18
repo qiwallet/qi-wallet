@@ -113,7 +113,7 @@ async function checkAddress(address: Address, deps: MindDeps, ethUsd: number | n
 }
 
 export async function buildContext(question: string, deps: MindDeps, now: Date): Promise<MindContext> {
-  await deps.price.ensure?.();
+  await Promise.all([deps.price.ensure?.(), deps.launchpad.ready?.()]);
   const ethUsd = deps.price.eth().ethUsd;
   const list = (sort: "top" | "movers", limit: number): ContextToken[] => {
     try {

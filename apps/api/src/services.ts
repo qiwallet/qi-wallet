@@ -135,6 +135,7 @@ export function createServices(config: AppConfig, logger: Logger): Runtime {
     health: [...clients.entries()].map(([chainId, client]) => ({ chainId, client })),
     launchpad: {
       health: () => indexer.health(),
+      ready: () => indexer.ready(),
       list: (query) => indexer.list(query),
       detail: async (token) => {
         await indexer.open(token);
@@ -146,11 +147,11 @@ export function createServices(config: AppConfig, logger: Logger): Runtime {
       },
       logo: (token) => logos.get(token),
       quote: async (request) => {
-        await indexer.open(request.token);
+        await indexer.openForTrade(request.token);
         return trader.quote(request);
       },
       swap: async (request) => {
-        await indexer.open(request.token);
+        await indexer.openForTrade(request.token);
         return trader.swap(request);
       },
     },

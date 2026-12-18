@@ -200,8 +200,8 @@ export function NativeApp({ path }: { path: string }): ReactNode {
     timer.current = window.setTimeout(() => setStack(settle), 460);
   }, [appPath, search]);
 
-  usePoll(refreshBalances, 30_000, [account]);
-  usePoll(refreshEthUsd, 60_000);
+  usePoll(refreshBalances, 2 * 60_000, [account]);
+  usePoll(refreshEthUsd, 10 * 60_000);
   usePoll(trackPending, 5_000);
   useEffect(() => {
     if (account) void refreshOwnRadar();

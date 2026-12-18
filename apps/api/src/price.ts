@@ -1,15 +1,13 @@
 import { errorKind, type Logger } from "@qi/core";
 import { backgroundActive, ON_DEMAND } from "./activity";
 
-const REFRESH_MS = 15_000;
-const STALE_MS = 10 * 60_000;
-/** On demand, the price stays on the timer this long after someone asked for it. */
-const WANTED_MS = 60_000;
-/** An older reading is read again before it is served. */
-const FRESH_MS = 30_000;
-const ENSURE_TIMEOUT_MS = 3_000;
+/** A wallet, not an exchange: one reading an hour, and on demand only when a request asks for it. */
+const REFRESH_MS = 60 * 60_000;
+const CHECK_MS = 60_000;
+const STALE_MS = 3 * REFRESH_MS;
 /** A failing source is logged once, then about every ten minutes while it keeps failing. */
-const LOG_EVERY_FAILURES = 40;
+const LOG_EVERY_FAILURES = 10;
+const ENSURE_TIMEOUT_MS = 3_000;
 
 export interface EthPriceResponse {
   ethUsd: number | null;
@@ -29,7 +27,7 @@ export interface EthUsdReader {
 
 /**
  * Keeps the latest ETH/USD reading fresh on its own timer, independent of the launchpad indexer,
- * so the price is served even when indexing is switched off. A reading older than ten minutes is
+ * so the price is served even when indexing is switched off. A reading older than three hours is
  * treated as missing.
  */
 export class EthUsdFeed implements PriceApi {
@@ -38,7 +36,6 @@ export class EthUsdFeed implements PriceApi {
   private started = false;
   private stopped = false;
   private failures = 0;
-  private wantedAt = 0;
   private pending: Promise<void> | null = null;
 
   constructor(
@@ -52,10 +49,9 @@ export class EthUsdFeed implements PriceApi {
     if (this.started) return;
     this.started = true;
     const tick = async (): Promise<void> => {
-      // Nobody asked for a while (on-demand mode): skip the read and look again next interval.
-      if (backgroundActive() || this.now() - this.wantedAt < WANTED_MS) await this.refresh();
+      if (backgroundActive() && this.due()) await this.refresh();
       if (this.stopped) return;
-      this.timer = setTimeout(() => void tick(), this.intervalMs);
+      this.timer = setTimeout(() => void tick(), Math.min(CHECK_MS, this.intervalMs));
       this.timer.unref();
     };
     void tick();
@@ -67,9 +63,12 @@ export class EthUsdFeed implements PriceApi {
     this.timer = null;
   }
 
+  private due(): boolean {
+    return !this.reading || this.now() - this.reading.at >= this.intervalMs;
+  }
+
   async ensure(): Promise<void> {
-    this.wantedAt = this.now();
-    if (!ON_DEMAND || (this.reading && this.now() - this.reading.at <= FRESH_MS)) return;
+    if (!ON_DEMAND || !this.due()) return;
     this.pending ??= this.refresh().finally(() => (this.pending = null));
     let timer: NodeJS.Timeout | undefined;
     await Promise.race([this.pending, new Promise<void>((resolve) => (timer = setTimeout(resolve, ENSURE_TIMEOUT_MS)))]);

@@ -34,6 +34,7 @@ export function registerLaunchpadRoutes(app: FastifyInstance, api: LaunchpadApi,
   app.get("/api/launchpad/tokens", limited(limits.launchpad), async (request, reply) => {
     const query = TokensQuery.safeParse(request.query);
     if (!query.success) return reply.code(400).send(apiError("error_invalid_request"));
+    await api.ready?.();
     return api.list(query.data);
   });
 

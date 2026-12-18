@@ -12,7 +12,7 @@ const FRAMES: { value: CandleTimeframe; label: string }[] = [
   { value: "1d", label: "1D" },
 ];
 /** Matches how long the api caches each timeframe. */
-const POLL_MS: Record<CandleTimeframe, number> = { "5m": 15_000, "1h": 60_000, "1d": 300_000 };
+const POLL_MS: Record<CandleTimeframe, number> = { "5m": 5 * 60_000, "1h": 15 * 60_000, "1d": 60 * 60_000 };
 const BUCKET_S: Record<CandleTimeframe, number> = { "5m": 300, "1h": 3_600, "1d": 86_400 };
 const W = 320;
 const H = 150;

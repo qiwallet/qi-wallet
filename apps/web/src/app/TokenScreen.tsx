@@ -57,7 +57,7 @@ export function TokenScreen({ address, back, backLabel }: Props): ReactNode {
       // Only a clear answer means not listed; a rate limit or a network blip keeps polling.
       if (e instanceof ApiError && (e.status === 404 || e.status === 400)) setListed(false);
     }
-  }, 12_000, [address, valid]);
+  }, 5 * 60_000, [address, valid]);
 
   // Read straight from the token, so Sell works for a token outside the balance list.
   const tradable = detail?.tradable === true;
@@ -71,7 +71,7 @@ export function TokenScreen({ address, back, backLabel }: Props): ReactNode {
       return;
     }
   };
-  usePoll(loadHeld, 30_000, [address, valid, account, tradable]);
+  usePoll(loadHeld, 60_000, [address, valid, account, tradable]);
 
   const scan = (fresh: boolean): void => {
     const id = ++scanId.current;

@@ -12,7 +12,7 @@ const READY_MAX_AGE_MS = 15 * 60_000;
 /** Requested tokens are brought back to the head this often. */
 const REFRESH_MS = 60_000;
 /** Warm tokens (the top of the list) are refreshed this often. */
-const WARM_REFRESH_MS = 5 * 60_000;
+const WARM_REFRESH_MS = 10 * 60_000;
 /** A request keeps a token on the active list this long. */
 const WANTED_MS = 30 * 60_000;
 const HEAD_TTL_MS = 3_000;

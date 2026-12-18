@@ -157,6 +157,8 @@ export interface CandlesResponse {
 
 export interface LaunchpadApi {
   health(): LaunchpadHealth;
+  /** Waits briefly for current data after a quiet spell; never rejects. */
+  ready?(): Promise<void>;
   list(query: { sort: TokenSort; q?: string; limit: number; offset: number }): TokenListResponse;
   /** Detail of a listed token, its price and metadata brought up to date first when they are old. */
   detail(token: Address): TokenDetailResponse | null | Promise<TokenDetailResponse | null>;

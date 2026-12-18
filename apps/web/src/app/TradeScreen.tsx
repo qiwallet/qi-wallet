@@ -44,7 +44,7 @@ export function TradeScreen(): ReactNode {
     } catch (e) {
       if (k === latest.current) setError({ key: k, msg: errorMessage(e) });
     }
-  }, 12_000, [key, attempt]);
+  }, 5 * 60_000, [key, attempt]);
 
   const current = data && data.key === key ? data.res : null;
   const failed = current === null && error?.key === key ? error.msg : "";
@@ -149,7 +149,7 @@ function TopByCap(): ReactNode {
     } catch {
       setTop((prev) => prev ?? []);
     }
-  }, 12_000, []);
+  }, 10 * 60_000, []);
 
   if (top !== null && top.length === 0) return null;
   return (

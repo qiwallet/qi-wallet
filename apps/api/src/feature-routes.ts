@@ -21,7 +21,7 @@ export const MAX_EXTRA_TOKENS = 50;
 const TX_TTL_MS = 2_000;
 const BRIDGE_STATUS_TTL_MS = 3_000;
 const LEADERBOARD_TTL_MS = 10_000;
-const PRICE_TTL_MS = 5_000;
+const PRICE_TTL_MS = 15_000;
 
 const AddressParams = z.object({ address: z.string().regex(ADDRESS) });
 const HashParams = z.object({ hash: z.string().regex(TX_HASH) });

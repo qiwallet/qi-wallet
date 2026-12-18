@@ -32,7 +32,7 @@ describe("eth price feed", () => {
     await feed.refresh();
     expect(feed.eth()).toEqual({ ethUsd: 3012.46, at: NOW });
     expect(feed.current()).toBe(3012.456789);
-    now += 10 * 60_000 + 1;
+    now += 3 * 60 * 60_000 + 1;
     expect(feed.eth()).toEqual({ ethUsd: null, at: null });
     expect(feed.current()).toBeNull();
   });
@@ -52,7 +52,7 @@ describe("eth price feed", () => {
     expect(feed.eth()).toEqual({ ethUsd: 3000, at: NOW });
   });
 
-  it("refreshes every 15 seconds once started, until stopped", async () => {
+  it("refreshes every hour once started, until stopped", async () => {
     vi.useFakeTimers();
     const s = source([3000]);
     const feed = new EthUsdFeed(s, noopLogger);
@@ -60,12 +60,12 @@ describe("eth price feed", () => {
     feed.start();
     await vi.advanceTimersByTimeAsync(0);
     expect(s.calls()).toBe(1);
-    await vi.advanceTimersByTimeAsync(15_000);
+    await vi.advanceTimersByTimeAsync(60 * 60_000);
     expect(s.calls()).toBe(2);
-    await vi.advanceTimersByTimeAsync(30_000);
+    await vi.advanceTimersByTimeAsync(2 * 60 * 60_000);
     expect(s.calls()).toBe(4);
     feed.stop();
-    await vi.advanceTimersByTimeAsync(60_000);
+    await vi.advanceTimersByTimeAsync(5 * 60 * 60_000);
     expect(s.calls()).toBe(4);
   });
 });
@@ -76,7 +76,7 @@ describe("price route", () => {
     return buildApp({ ...base, services, ...(limit ? { featureRateLimits: { price: limit } } : {}) });
   }
 
-  it("answers { ethUsd, at } from a 5 second cache", async () => {
+  it("answers { ethUsd, at } from a short cache", async () => {
     let calls = 0;
     const server = await app(() => (calls++, { ethUsd: 3012.45, at: NOW }));
     const first = await server.inject({ method: "GET", url: "/api/price/eth" });

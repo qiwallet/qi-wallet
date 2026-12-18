@@ -66,6 +66,7 @@ CREATE INDEX IF NOT EXISTS tokens_pool ON tokens (pool_id) WHERE pool_id IS NOT 
 CREATE INDEX IF NOT EXISTS tokens_new ON tokens (created_block) WHERE search IS NOT NULL;
 CREATE INDEX IF NOT EXISTS tokens_cap ON tokens (cap, created_block) WHERE search IS NOT NULL;
 CREATE INDEX IF NOT EXISTS tokens_search ON tokens (search, cap, created_block) WHERE search IS NOT NULL;
+CREATE INDEX IF NOT EXISTS tokens_unranked ON tokens (pair) WHERE search IS NOT NULL AND cap IS NULL;
 CREATE INDEX IF NOT EXISTS tokens_unread ON tokens (created_block) WHERE search IS NULL;
 CREATE INDEX IF NOT EXISTS tokens_unread_v3 ON tokens (created_block) WHERE search IS NULL AND version = 3;
 `;
@@ -310,6 +311,18 @@ export class LaunchStore {
     const order = sort === "top" ? "+cap DESC, +created_block DESC" : "+created_block DESC";
     const ids = this.sql(`SELECT id ${where} ORDER BY ${order} LIMIT ? OFFSET ?`).all(...args, limit, offset);
     return { total, launches: this.rows(ids) };
+  }
+
+  /** Listed launches against this pair that were saved before the pair had a price. */
+  unranked(pair: string, limit: number): StoredLaunch[] {
+    return this.rows(this.sql("SELECT id FROM tokens WHERE search IS NOT NULL AND cap IS NULL AND pair = ? LIMIT ?").all(blob(pair), limit));
+  }
+
+  /** Sets market caps alone. */
+  rank(caps: readonly { address: Address; cap: number }[]): void {
+    this.write(() => {
+      for (const { address, cap } of caps) this.sql("UPDATE tokens SET cap = ? WHERE key = ?").run(cap, blob(address));
+    });
   }
 
   /** Launches still without metadata: the newest since `fromBlock`, then every instant launch. */

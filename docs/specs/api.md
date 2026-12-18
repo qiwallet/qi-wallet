@@ -226,8 +226,10 @@ Query parameters (anything else, or an out-of-range value, is 400 `error_invalid
 }
 ```
 
-- `updatedAt`: unix seconds of the last price refresh, null before the first one. `ethUsd` uses
-  the same reading as `/api/price/eth`. `total` counts every match before `limit` and `offset`.
+- `updatedAt`: unix seconds of the last price refresh, null before the first one. Prices are read
+  once an hour, when a request asks for them; quotes and swaps read their pool at that moment.
+  `ethUsd` uses the same reading as `/api/price/eth`. `total` counts every match before `limit` and
+  `offset`.
 - `indexing`: backfill progress. `scannedFrom` is the lowest block scanned so far, `latestBlock`
   the highest, both null before the first scan.
 - `logo`: the recorded logo URL (the token's on-chain metadata first, else the market feed's image),
@@ -447,8 +449,8 @@ in English otherwise, then `done`.
 
 ## GET /api/price/eth
 
-Added 2026-12-09. Live ETH price in USD from the deepest WETH/USDG pool on chain 4663, refreshed
-every 15 s. Cached 5 s, 120 requests per minute.
+Added 2026-12-09. ETH price in USD from the deepest WETH/USDG pool on chain 4663, read once an
+hour, when a request asks for it. 120 requests per minute.
 
 ```json
 { "ethUsd": 1434.6, "at": 1796804364933 }

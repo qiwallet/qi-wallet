@@ -79,6 +79,17 @@ describe("launch store", () => {
     expect(store.unread(1_040, 10)).toEqual([addressAt(50), addressAt(2)]);
   });
 
+  it("finds launches saved before their pair had a price, until they are ranked", () => {
+    const store = new LaunchStore(null, noopLogger);
+    const pair = addressAt(700);
+    store.insert([launch(1, { pairToken: pair, cap: null }), launch(2, { pairToken: pair }), launch(3, { cap: null }), unread(4, { pairToken: pair })]);
+    expect(store.unranked(pair, 10).map((t) => t.address)).toEqual([addressAt(1)]);
+    store.rank([{ address: addressAt(1), cap: 99 }]);
+    expect(store.unranked(pair, 10)).toEqual([]);
+    expect(store.page("top", 1)[0]?.address).toBe(addressAt(1));
+    expect([store.count, store.listed]).toEqual([4, 3]);
+  });
+
   it("survives a restart and replaces an unreadable file", () => {
     const file = join(tempDir(), "launchpad.db");
     const first = new LaunchStore(file, noopLogger);
@@ -174,6 +185,19 @@ describe("working set", () => {
     expect(idx.detail(addressAt(2))).toBeNull();
     await idx.open(addressAt(3));
     expect(reads).toBe(2);
+  });
+
+  it("reads a pool again for a trade, not for a look", async () => {
+    const file = join(tempDir(), "launchpad.db");
+    const market = { kind: "curve" as const, tokenReserve: "1000", quoteReserve: "1000", realQuote: "1", threshold: "10", graduated: false, at: Date.now() - 20 * 60_000 };
+    new LaunchStore(file, noopLogger).insert([launch(1, { market })]);
+    let reads = 0;
+    const idx = build(file, { readContract: (async () => ((reads += 1), [])) as unknown as PublicClient["readContract"] });
+    await idx.restore();
+    await idx.open(addressAt(1));
+    expect(reads).toBe(0);
+    await idx.openForTrade(addressAt(1));
+    expect(reads).toBe(1);
   });
 
   it("does not call a pool foreign before the scan has caught up", async () => {

@@ -298,7 +298,7 @@ describe("launchpad index", () => {
     idx.applyFeed([feedItem(CRV, FACTORY.curve, 5e-9, { circulating: 4e8 })], clock);
     expect(summary(idx, CRV)).toMatchObject({ priceEth: 5e-9, marketCapEth: 2, priceAt: Math.floor(clock / 1000) });
     expect(idx.health().feedAt).toBe(Math.floor(clock / 1000));
-    clock = NOW + 12 * 60_000;
+    clock = NOW + 3 * 60 * 60_000;
     idx.applyFeed([], clock);
     expect(summary(idx, CRV)?.priceEth).toBe(2.5e-9);
   });

@@ -2,7 +2,7 @@ import { useEffect, useSyncExternalStore } from "react";
 import { api } from "./api";
 import { market } from "./state";
 
-const POLL_MS = 15_000;
+const POLL_MS = 10 * 60_000;
 const FLASH_MS = 1200;
 
 export type EthReading = { price: number | null; move: "up" | "down" | null };
@@ -46,7 +46,7 @@ function onVisible(): void {
   if (document.visibilityState === "visible") void tick();
 }
 
-/** Live ETH/USD from `GET /api/price/eth`, polled every 15 s while a component shows it. */
+/** ETH/USD from `GET /api/price/eth`, which reads it once an hour; asked again every ten minutes while a component shows it. */
 export function useEthPrice(): EthReading {
   useEffect(() => {
     users += 1;

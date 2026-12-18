@@ -11,7 +11,7 @@ import type { Candle, CandlesResponse, CandleTimeframe } from "./types";
 const TIMEFRAME_SECONDS: Record<CandleTimeframe, number> = { "5m": 300, "1h": 3_600, "1d": 86_400 };
 /** Buckets asked from the feed: a day of 5-minute candles, a week of hourly, a year of daily. */
 const FEED_LIMIT: Record<CandleTimeframe, number> = { "5m": 288, "1h": 168, "1d": 365 };
-const CACHE_MS: Record<CandleTimeframe, number> = { "5m": 15_000, "1h": 60_000, "1d": 300_000 };
+const CACHE_MS: Record<CandleTimeframe, number> = { "5m": 5 * 60_000, "1h": 15 * 60_000, "1d": 60 * 60_000 };
 /** Chain fallback window in blocks at about ten blocks a second, read within a request budget. */
 const CHAIN_WINDOW: Record<CandleTimeframe, bigint> = { "5m": 864_000n, "1h": 1_728_000n, "1d": 6_048_000n };
 const CHAIN_REQUESTS = 8;

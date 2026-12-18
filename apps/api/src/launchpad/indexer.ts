@@ -1,4 +1,5 @@
 import { existsSync } from "node:fs";
+import { setImmediate as yieldLoop } from "node:timers/promises";
 import { decodeFunctionResult, encodeFunctionData, getAddress, parseAbi, type Address, type Hex, type PublicClient } from "viem";
 import { z } from "zod";
 import { errorKind, type Logger } from "@qi/core";
@@ -16,20 +17,26 @@ import { LaunchStore, type StoredLaunch, type TokenMeta } from "./store";
 import type { IndexingStatus, LaunchpadHealth, TokenDetailResponse, TokenListResponse, TokenSort, TokenStage, TokenSummary } from "./types";
 import { decodeLaunch, EARLIEST_DEPLOY_BLOCK, FACTORY_ADDRESSES, factoryOf, factoryPoolKey, LAUNCH_FACTORIES, LAUNCH_TOPICS, LAUNCHPAD_TOKEN, type LaunchFactory, type LaunchRecord } from "./venues";
 
-const TAIL_MS = 3_000;
-/** Chain reads for the top tokens, viewed tokens and tokens the feed saw trade. */
-const HOT_MS = 12_000;
-/** Every other token held in memory is read at least this often. */
-const COLD_CYCLE_MS = 10 * 60_000;
-const HOT_COUNT = 120;
-const MIN_COLD_SLICE = 50;
-const UNREAD_PER_TICK = 300;
+/** Looking for new launches, while someone uses the app. */
+const TAIL_MS = 30_000;
+/** The scan counts as caught up this long after it last reached the head. */
+const TAIL_CURRENT_MS = 2 * 60_000;
+/**
+ * This is a wallet, not an exchange: prices on screen are read once an hour, and only when a request
+ * asks for them. Quotes and swaps read their pool at that moment instead.
+ */
+const PRICE_MS = 60 * 60_000;
+const PRICE_RETRY_MS = 60_000;
+const PRICE_CHUNK = 200;
+/** The part of each list read first, so a page opened after a quiet spell is current. */
+const PRICE_FIRST = 100;
+const QUOTE_FRESH_MS = 15_000;
+const READY_TIMEOUT_MS = 4_000;
 const VIEW_MS = 3 * 60_000;
-const ACTIVE_S = 30 * 60;
 /** A chain read younger than this wins over the feed. */
 const CHAIN_FRESH_MS = 30_000;
-const FEED_STALE_MS = 10 * 60_000;
-const PAIR_USD_STALE_MS = 30 * 60_000;
+const FEED_STALE_MS = 2 * 60 * 60_000;
+const PAIR_USD_STALE_MS = 2 * 60 * 60_000;
 const PACE_MS = 150;
 const QUICK_RETRIES = 12;
 const MAX_BACKOFF_MS = 60_000;
@@ -56,16 +63,13 @@ const HELD_TOP = BALANCE_TOP;
 const HELD_NEWEST = BALANCE_NEWEST;
 const HELD_MAX = 6_000;
 const HELD_VIEW_MS = 30 * 60_000;
-/** The head of the list is read again from disk this often, for tokens that moved up. */
-const RELOAD_MS = 10 * 60_000;
 /** List pages past these ranks come from disk: the working set is complete only above them. */
 const MEMORY_RANKS: Record<TokenSort, number> = { top: 1_000, movers: 1_000, new: 500 };
-/** A token someone opens is read again when its last chain read is older than this. */
-const OPEN_FRESH_MS = 60_000;
 const OPEN_TIMEOUT_MS = 5_000;
 /** After a start, launches this recent (about a day of blocks) still get their metadata unasked. */
 const UNREAD_LOOKBACK_BLOCKS = 864_000;
 const UNREAD_AT_START = 1_000;
+const RANK_BATCH = 250;
 
 const ERC20_DECIMALS_ABI = parseAbi(["function decimals() view returns (uint8)"]);
 
@@ -85,6 +89,8 @@ interface IndexedToken extends KnownLaunch {
   poolId: Hex | null;
   feed: FeedQuote | null;
   viewedAt: number;
+  /** When the feed was last asked for it by address. */
+  askedAt: number;
   /** When it entered the working set. */
   heldAt: number;
 }
@@ -241,8 +247,8 @@ export interface IndexerOptions {
  * Discovers launches from the creation events of every launchpad factory (backfill toward the
  * earliest deploy block plus a tail of new blocks) and records all of them on disk. A bounded
  * working set (the top of the list, the newest launches, what people open and what the feed sees
- * trade) is held in memory with its metadata and prices: the top every few seconds, the rest in a
- * slow rotation. Any other launch is loaded, and its metadata read, when someone asks for it.
+ * trade) is held in memory with its metadata and prices, read once an hour while the app is in use.
+ * Any other launch is loaded, and its metadata read, when someone asks for it.
  * Prices from the launchpad's public feed are merged in; the chain decides which tokens exist.
  * Every failure is retried with backoff; whatever is indexed keeps being served.
  */
@@ -265,12 +271,14 @@ export class LaunchpadIndexer {
   private high: bigint | null = null;
   private rangeChanged = false;
   private nextTailAt = 0;
-  private nextReloadAt = 0;
-  private updatedAt: number | null = null;
+  private caughtUpAt = 0;
+  /** When the working set was last priced (ms). */
+  private pricedAt = 0;
+  /** When the first rows of each list were last priced (ms). */
+  private headPricedAt = 0;
+  private ranking = false;
   private view: TokenSummary[] | null = null;
   private readonly sorted = new Map<TokenSort, TokenSummary[]>();
-  private coldOrder: string[] = [];
-  private coldCursor = 0;
   private metaRunning = false;
   private saveTimer: NodeJS.Timeout | null = null;
   private readonly savedFile: string | null;
@@ -329,7 +337,22 @@ export class LaunchpadIndexer {
     this.save();
     const pair = this.store.pairOfPool(lower(poolId));
     if (pair !== null) return pair === ZERO_ADDRESS;
-    return this.indexing().done && this.now() < this.nextTailAt + HOT_MS ? false : null;
+    return this.indexing().done && this.now() - this.caughtUpAt <= TAIL_CURRENT_MS ? false : null;
+  }
+
+  /**
+   * Waits a moment for the first prices and the newest launches when a list is asked for after a
+   * quiet spell; never rejects. Afterwards whatever is known is served.
+   */
+  async ready(): Promise<void> {
+    const { signal } = this.controller;
+    const until = Date.now() + READY_TIMEOUT_MS;
+    const current = (): boolean => this.now() - this.headPricedAt <= PRICE_MS + PRICE_RETRY_MS && this.now() - this.caughtUpAt <= TAIL_CURRENT_MS;
+    while (this.running && !current() && Date.now() < until && !signal.aborted) await sleep(100, signal);
+  }
+
+  private get updatedAt(): number | null {
+    return this.headPricedAt === 0 ? null : Math.floor(this.headPricedAt / 1000);
   }
 
   list(query: { sort: TokenSort; q?: string; limit: number; offset: number }): TokenListResponse {
@@ -380,14 +403,14 @@ export class LaunchpadIndexer {
 
   /**
    * Brings a launch someone asks for up to date before it is served: its metadata when that was
-   * never read, its price when the last chain read is old. Never rejects; a slow chain leaves what
-   * is known.
+   * never read, its price when the last chain read is older than `maxAgeMs`. Never rejects; a slow
+   * chain leaves what is known.
    */
-  async open(address: Address): Promise<void> {
+  async open(address: Address, maxAgeMs: number = PRICE_MS): Promise<void> {
     const token = this.held(address);
     if (!token) return;
     token.viewedAt = this.now();
-    if (token.meta && token.market && this.now() - token.market.at <= OPEN_FRESH_MS) return;
+    if (token.meta && token.market && this.now() - token.market.at <= maxAgeMs) return;
     const key = lower(address);
     let reading = this.opening.get(key);
     if (!reading) {
@@ -399,6 +422,11 @@ export class LaunchpadIndexer {
     const timeout = new AbortController();
     await Promise.race([reading, sleep(OPEN_TIMEOUT_MS, timeout.signal)]);
     timeout.abort();
+  }
+
+  /** As `open`, with the pool read moments ago: what a quote or a swap is measured against. */
+  openForTrade(address: Address): Promise<void> {
+    return this.open(address, QUOTE_FRESH_MS);
   }
 
   private async readToken(token: IndexedToken): Promise<void> {
@@ -517,14 +545,17 @@ export class LaunchpadIndexer {
     }
     this.feedAt = Math.floor(at / 1000);
     this.changed();
+    void this.rankUnpriced();
   }
 
-  /** Viewed tokens the feed has not refreshed in the last hot interval. */
+  /** Viewed tokens the feed has not given this hour, each asked for once. */
   feedWanted(): Address[] {
     const now = this.now();
     const out: Address[] = [];
     for (const t of this.tokens.values()) {
-      if (now - t.viewedAt <= VIEW_MS && (!t.feed || now - t.feed.at > HOT_MS)) out.push(t.address);
+      if (now - t.viewedAt > VIEW_MS || now - Math.max(t.feed?.at ?? 0, t.askedAt) <= PRICE_MS) continue;
+      t.askedAt = now;
+      out.push(t.address);
     }
     return out;
   }
@@ -572,6 +603,7 @@ export class LaunchpadIndexer {
       poolId: null,
       feed: null,
       viewedAt: 0,
+      askedAt: 0,
       heldAt: this.now(),
     };
     this.attachPool(token);
@@ -601,7 +633,31 @@ export class LaunchpadIndexer {
   private holdHead(): void {
     for (const t of this.store.page("top", HELD_TOP)) this.hold(t);
     for (const t of this.store.page("new", HELD_NEWEST)) this.hold(t);
-    this.nextReloadAt = this.now() + RELOAD_MS;
+  }
+
+  /**
+   * Gives a market cap to launches on disk that were saved while the price of their pair was not
+   * known, a few at a time, so they take their place in the list.
+   */
+  private async rankUnpriced(): Promise<void> {
+    if (this.ranking) return;
+    this.ranking = true;
+    try {
+      for (const pair of [ASSETS.usdg, ...this.pairUsd.keys()] as Address[]) {
+        while (!this.controller.signal.aborted && this.pairEth(pair) !== null && this.pairDecimalsOf(pair) !== null) {
+          const found = this.store.unranked(pair, RANK_BATCH);
+          if (found.length === 0) break;
+          const now = this.now();
+          // An empty market ranks last, and is not looked at again.
+          this.store.rank(found.map((t) => ({ address: t.address, cap: this.summarize(this.tokens.get(lower(t.address)) ?? this.tokenOf(t), now)?.marketCapEth ?? 0 })));
+          await yieldLoop();
+        }
+      }
+    } catch (error) {
+      this.options.logger.warn({ kind: errorKind(error) }, "launchpad ranking failed");
+    } finally {
+      this.ranking = false;
+    }
   }
 
   /** Past the limit, drops the tokens used longest ago from memory; they stay on disk. */
@@ -631,8 +687,6 @@ export class LaunchpadIndexer {
 
   private async run(): Promise<void> {
     const signal = this.controller.signal;
-    // A saved index is priced while it loads, so give the first ETH price a moment to arrive.
-    for (let i = 0; this.savedFile !== null && i < 20 && this.currentEthUsd() === null && !signal.aborted; i += 1) await sleep(500, signal);
     await this.restore();
     void this.priceLoop();
     let failures = 0;
@@ -668,7 +722,8 @@ export class LaunchpadIndexer {
         this.moved();
         if (step.to < head) return PACE_MS;
       }
-      this.nextTailAt = this.now() + TAIL_MS;
+      this.caughtUpAt = this.now();
+      this.nextTailAt = this.caughtUpAt + TAIL_MS;
     }
     if (await this.verifyNext()) return PACE_MS;
     if (this.low !== null && this.low > EARLIEST_DEPLOY_BLOCK) {
@@ -726,70 +781,47 @@ export class LaunchpadIndexer {
     if (oldest !== undefined) this.metaQueue.delete(oldest);
   }
 
+  /** Prices the working set when a request needs it and the last read is an hour old. */
   private async priceLoop(): Promise<void> {
     const signal = this.controller.signal;
     while (!signal.aborted) {
       await waitForActivity(signal);
       if (signal.aborted) break;
-      try {
-        await this.refreshTick();
-      } catch (error) {
-        this.options.logger.warn({ kind: errorKind(error) }, "launchpad price refresh failed");
+      const due = this.pricedAt + PRICE_MS - this.now();
+      if (due <= 0) {
+        try {
+          await this.refreshPrices();
+          continue;
+        } catch (error) {
+          this.options.logger.warn({ kind: errorKind(error) }, "launchpad price refresh failed");
+        }
       }
-      await sleep(HOT_MS, signal);
+      await sleep(due > 0 ? Math.min(due, PRICE_RETRY_MS) : PRICE_RETRY_MS, signal);
     }
   }
 
-  private async refreshTick(): Promise<void> {
+  private async refreshPrices(): Promise<void> {
     void this.fillMetadata();
-    if (this.now() >= this.nextReloadAt) {
-      this.save();
-      this.holdHead();
+    this.save();
+    this.holdHead();
+    const first = [...this.sortedBy("top").slice(0, PRICE_FIRST), ...this.sortedBy("new").slice(0, PRICE_FIRST)];
+    const keys = [...new Set([...first, ...this.sortedBy("top")].map((s) => lower(s.address)))];
+    for (let i = 0; i < keys.length && !this.controller.signal.aborted; i += PRICE_CHUNK) {
+      const chunk = keys.slice(i, i + PRICE_CHUNK).flatMap((key) => this.tokens.get(key) ?? []);
+      await this.refreshMarkets(chunk);
+      if (i === 0) {
+        this.headPricedAt = this.now();
+        await this.fillTimestamps(chunk);
+      }
+      this.changed();
     }
-    const hot = this.hotSet();
-    await this.refreshMarkets([...hot, ...this.coldSlice(hot)]);
-    await this.fillTimestamps(hot);
-    this.updatedAt = Math.floor(this.now() / 1000);
+    if (this.controller.signal.aborted) return;
+    this.pricedAt = this.now();
+    this.store.setState("pricedAt", String(this.pricedAt));
     this.invalidate();
     this.takeSnapshot();
     this.changed();
     this.trim();
-  }
-
-  /** The top of the list, viewed tokens, tokens the feed saw trade recently, and never-read ones. */
-  private hotSet(): Set<IndexedToken> {
-    const now = this.now();
-    const hot = new Set<IndexedToken>();
-    for (const s of this.sortedBy("top").slice(0, HOT_COUNT)) {
-      const t = this.tokens.get(lower(s.address));
-      if (t) hot.add(t);
-    }
-    let unread = 0;
-    for (const t of this.tokens.values()) {
-      if (!t.meta) continue;
-      const lastTrade = t.feed?.lastTradeAt ?? null;
-      if (now - t.viewedAt <= VIEW_MS || (lastTrade !== null && now / 1000 - lastTrade <= ACTIVE_S)) hot.add(t);
-      else if (!t.market && unread < UNREAD_PER_TICK) {
-        hot.add(t);
-        unread += 1;
-      }
-    }
-    return hot;
-  }
-
-  /** The next slice of a rotation over the working set, sized to cover it once per cold cycle. */
-  private coldSlice(hot: ReadonlySet<IndexedToken>): IndexedToken[] {
-    const size = Math.max(MIN_COLD_SLICE, Math.ceil((this.tokens.size * HOT_MS) / COLD_CYCLE_MS));
-    const out: IndexedToken[] = [];
-    for (let seen = 0; out.length < size && seen < this.tokens.size; seen += 1) {
-      if (this.coldCursor >= this.coldOrder.length) {
-        this.coldOrder = [...this.tokens.keys()];
-        this.coldCursor = 0;
-      }
-      const t = this.tokens.get(this.coldOrder[this.coldCursor++]!);
-      if (t?.meta && !hot.has(t)) out.push(t);
-    }
-    return out;
   }
 
   private async refreshMarkets(tokens: readonly IndexedToken[]): Promise<void> {
@@ -1065,7 +1097,8 @@ export class LaunchpadIndexer {
       marketCapEth: significant(priceEth === null ? null : priceEth * capSupply),
       liquidity: t.market && t.market.kind !== "curve" ? t.market.liquidity : null,
       liquidityEth: significant(this.liquidityEth(t)),
-      change1h: changeOverHour(this.snapshots, lower(t.address), price, now),
+      // Against the hour before the price was read, not before now.
+      change1h: changeOverHour(this.snapshots, lower(t.address), price, this.pricedAt || now),
     };
   }
 
@@ -1127,6 +1160,7 @@ export class LaunchpadIndexer {
     const decimals = this.store.getState("pairDecimals");
     if (decimals !== null) for (const [pair, n] of Object.entries(JSON.parse(decimals) as Record<string, number>)) this.pairDecimals.set(pair, n);
     this.snapshots = this.store.snapshots().map((s) => ({ at: s.at, prices: new Map(Object.entries(s.prices)) }));
+    this.pricedAt = this.headPricedAt = Number(this.store.getState("pricedAt") ?? 0);
     // The seeded token was held before its saved state was loaded.
     this.tokens.delete(lower(LAUNCHPAD_TOKEN.address));
     this.held(LAUNCHPAD_TOKEN.address);

@@ -1,14 +1,14 @@
 import { useEffect, useState } from "react";
 import { api } from "./api";
 
-const TTL_MS = 5 * 60_000;
+const TTL_MS = 60 * 60_000;
 
 const cache = new Map<string, { at: number; value: number | null }>();
 const inflight = new Map<string, Promise<number | null>>();
 
 /**
  * Percent change over the last day of 5-minute candles, the same figure the token chart shows,
- * or null when the token has no candles. Cached per token for five minutes.
+ * or null when the token has no candles. Cached per token for an hour.
  */
 export function change24h(address: string): Promise<number | null> {
   const key = address.toLowerCase();

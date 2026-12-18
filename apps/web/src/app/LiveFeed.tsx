@@ -53,7 +53,7 @@ export function LiveFeed({ onPick }: { onPick: (address: string) => void }): Rea
     } catch {
       setOffline(true);
     }
-  }, 3000);
+  }, 10_000);
 
   useEffect(() => {
     if (seen.current.size > 400) seen.current = new Set(rows.map((r) => r.hash));
