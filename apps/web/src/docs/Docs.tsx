@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type MouseEve
 import { navigate } from "../lib/router";
 import { launchApp } from "../lib/launch";
 import { CookieConsent } from "../landing/CookieConsent";
-import { XGlyph, X_URL } from "../landing/Nav";
+import { PlaneGlyph, TELEGRAM_URL, XGlyph, X_URL } from "../landing/Nav";
 import { GROUPS, HOME, PAGES, groupOf } from "./pages";
 import { sectionId, type DocPage } from "./types";
 import { Tiles } from "./ui";
@@ -241,6 +241,7 @@ export function Docs({ path }: { path: string }): ReactNode {
           <Search onOpen={open} />
           <div className="docs-actions">
             <a className="docs-x" href={X_URL} target="_blank" rel="noopener noreferrer" aria-label="Qi Wallet on X"><XGlyph /></a>
+            <a className="docs-x" href={TELEGRAM_URL} target="_blank" rel="noopener noreferrer" aria-label="Qi Wallet on Telegram"><PlaneGlyph /></a>
             <a className="open-app" href="/app" onClick={(e) => { e.preventDefault(); launchApp(e.currentTarget.querySelector(".open-app-icon"), "/app"); }}>
               <span className="open-app-icon"><img src="/brand/app-icon-192.png" alt="" width="42" height="42" /></span>
               <span className="open-app-text"><small>Qi Wallet</small><b>Open app</b></span>
@@ -322,6 +323,7 @@ export function Docs({ path }: { path: string }): ReactNode {
           <a href="/" onClick={go("/")}>Website</a>
           <a href="/legal/terms" onClick={go("/legal/terms")}>Legal</a>
           <a href={X_URL} target="_blank" rel="noopener noreferrer">X</a>
+          <a href={TELEGRAM_URL} target="_blank" rel="noopener noreferrer">Telegram</a>
         </nav>
       </footer>
       <CookieConsent />

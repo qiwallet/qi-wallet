@@ -185,6 +185,6 @@ export function describe(code: string, params: Params = {}): string {
     const v = params[k];
     return v === undefined ? "" : formatParam(v);
   });
-  const tidy = text.replace(/s*(s*%?s*)/g, "");
+  const tidy = text.replace(/\s*\(\s*%?\s*\)/g, "");
   return tidy.charAt(0).toUpperCase() + tidy.slice(1);
 }

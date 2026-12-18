@@ -2,7 +2,7 @@ import { useEffect, type MouseEvent, type ReactNode } from "react";
 import { LEGAL_PATHS, navigate, type LegalPath } from "../lib/router";
 import { launchApp } from "../lib/launch";
 import { CookieConsent } from "../landing/CookieConsent";
-import { XGlyph, X_URL } from "../landing/Nav";
+import { PlaneGlyph, TELEGRAM_URL, XGlyph, X_URL } from "../landing/Nav";
 import { DOCS, UPDATED, type Block } from "./content";
 import "../landing/depth.css";
 import "./legal.css";
@@ -55,6 +55,7 @@ export function Legal({ path }: { path: string }): ReactNode {
           </a>
           <div className="legal-actions">
             <a className="legal-x" href={X_URL} target="_blank" rel="noopener noreferrer" aria-label="Qi Wallet on X"><XGlyph /></a>
+            <a className="legal-x" href={TELEGRAM_URL} target="_blank" rel="noopener noreferrer" aria-label="Qi Wallet on Telegram"><PlaneGlyph /></a>
             <a className="open-app" href="/app" onClick={(e) => { e.preventDefault(); launchApp(e.currentTarget.querySelector(".open-app-icon"), "/app"); }}>
               <span className="open-app-icon"><img src="/brand/app-icon-192.png" alt="" width="42" height="42" /></span>
               <span className="open-app-text"><small>Qi Wallet</small><b>Open app</b></span>

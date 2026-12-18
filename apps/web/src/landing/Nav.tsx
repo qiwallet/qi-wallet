@@ -20,6 +20,17 @@ function follow(target: string): void {
 
 export const X_URL = "https://x.com/qiwallet";
 
+export const TELEGRAM_URL = "https://t.me/qi_wallet";
+
+/** A paper plane in our own line style. */
+export function PlaneGlyph(): ReactNode {
+  return (
+    <svg className="plane" viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M21 3.5L2.8 10.6l6.4 2.6M21 3.5l-3 16.2-8.8-6.5M21 3.5L9.2 13.2v6.3l3.4-3.8" />
+    </svg>
+  );
+}
+
 export function XGlyph(): ReactNode {
   return (
     <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -74,6 +85,9 @@ export function Nav(): ReactNode {
         <div className="nav-actions">
           <a className="nav-social" href={X_URL} target="_blank" rel="noopener noreferrer" aria-label="Qi Wallet on X">
             <XGlyph />
+          </a>
+          <a className="nav-social" href={TELEGRAM_URL} target="_blank" rel="noopener noreferrer" aria-label="Qi Wallet on Telegram">
+            <PlaneGlyph />
           </a>
           <a className="open-app" href="/app" onClick={(e) => { e.preventDefault(); launchApp(e.currentTarget.querySelector(".open-app-icon"), "/app"); }}>
             <span className="open-app-icon"><img src="/brand/app-icon-192.png" alt="" width="42" height="42" /></span>

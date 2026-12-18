@@ -2,7 +2,7 @@ import { useLayoutEffect, useRef, type MouseEvent, type ReactNode } from "react"
 import { gsap, SplitText, ScrollTrigger, reducedMotion } from "../lib/motion";
 import { launchApp } from "../lib/launch";
 import { navigate } from "../lib/router";
-import { X_URL, XGlyph } from "./Nav";
+import { PlaneGlyph, TELEGRAM_URL, X_URL, XGlyph } from "./Nav";
 import { openCookieSettings } from "./CookieConsent";
 
 export function Footer(): ReactNode {
@@ -61,6 +61,7 @@ export function Footer(): ReactNode {
             <nav className="footer-links" aria-label="Community">
               <span className="footer-head mono">Community</span>
               <a className="footer-x" href={X_URL} target="_blank" rel="noopener noreferrer"><XGlyph />@qiwallet</a>
+              <a className="footer-x" href={TELEGRAM_URL} target="_blank" rel="noopener noreferrer" aria-label="Qi Wallet on Telegram"><PlaneGlyph />@qi_wallet</a>
             </nav>
           </div>
         </div>

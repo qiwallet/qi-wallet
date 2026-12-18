@@ -156,3 +156,12 @@ button {
     transition-duration: 0.001ms !important;
   }
 }
+
+/* Outline glyph inside the filled social buttons. */
+a > svg.plane {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.9;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
