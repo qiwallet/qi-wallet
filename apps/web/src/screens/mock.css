@@ -27,3 +27,6 @@
 .mock .native-viewport:has(.sheet) {
   z-index: 40;
 }
+.mock .scr-bar::before {
+  background: var(--bg);
+}
