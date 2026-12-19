@@ -36,16 +36,16 @@ export function UpgradeScreen({ back, backLabel }: Props): ReactNode {
     },
     {
       title: "Quantum Keys",
-      text: "A one-time hash key seed made on this device. Hash-based signatures do not rely on the math a quantum computer attacks.",
+      text: "A hash-based key made on this device. Its signatures do not rely on the math a quantum computer attacks.",
       state: seed ? "done" : "todo",
       chip: seed ? <Chip tone={seed.backedUp ? "accent" : "warn"}>{seed.backedUp ? "Ready" : "Back up"}</Chip> : <Chip tone="muted">Not set up</Chip>,
       action: { label: seed ? "Manage" : "Set up", run: () => navigate("/app/keys") },
     },
     {
       title: "Quantum Vault",
-      text: "Move ETH into a vault where every spend needs your wallet and a one-time hash signature. Live on testnet 46630.",
+      text: "A vault where every spend needs your wallet and your Quantum Key. The contract is deployed on chain 4663; rehearse a transfer in the app.",
       state: "soon",
-      chip: <Chip tone="muted">Testnet</Chip>,
+      chip: <Chip tone="muted">Rehearsal</Chip>,
       action: { label: "How it works", run: () => navigate("/docs/quantum-vault") },
     },
     {

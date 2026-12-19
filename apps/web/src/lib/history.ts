@@ -46,7 +46,7 @@ export type TradeItem = Base & {
 
 export type ReceiveItem = Base & { kind: "receive"; target: "wallet" | "vault"; uri: string };
 
-export type VaultItem = Base & { kind: "vault"; op: "open" | "deposit" | "exit" | "cancel"; amountWei: string; hash: Hex | null };
+export type VaultItem = Base & { kind: "vault"; op: "open" | "deposit" | "exit" | "cancel" | "rotate"; amountWei: string; hash: Hex | null };
 
 export type HistoryItem = TransferItem | BridgeItem | TradeItem | ReceiveItem | VaultItem;
 

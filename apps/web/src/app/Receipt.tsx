@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { copyText, shareText } from "../lib/feedback";
 import { fmtEth, shortHash, when } from "../lib/format";
 import type { ItemStatus } from "../lib/history";
-import { ACTION, keyLabel, SIGNATURE_BYTES, type QuantumReceipt } from "../lib/quantum";
+import { ACTION, SIGNATURE_BYTES, type QuantumReceipt } from "../lib/quantum";
 import { txUrl } from "../lib/wallet";
 import { Icon } from "../native/icons";
 import { Identicon } from "../native/Identicon";
@@ -10,14 +10,31 @@ import { Glyph, GroupedAddress } from "../native/ui";
 
 const TYPE: Record<ItemStatus, string> = { rehearsal: "Rehearsal", pending: "Pending", success: "Confirmed", failed: "Failed", expired: "Unconfirmed" };
 
+/** Size of a one-time signature, for receipts from before the reusable key. */
+const ONE_TIME_BYTES = 16_384;
+
+function keyLines(r: QuantumReceipt): { label: string; value: ReactNode; text: string; copy?: string }[] {
+  if ("publicKey" in r) {
+    return [
+      { label: "Quantum Key", value: shortHash(r.publicKey), text: r.publicKey, copy: r.publicKey },
+      { label: "Signature number", value: `#${r.signatureNo.toLocaleString("en-US")}`, text: String(r.signatureNo) },
+      { label: "Message", value: shortHash(r.messageHash), text: r.messageHash, copy: r.messageHash },
+      { label: "Signature", value: `${SIGNATURE_BYTES.toLocaleString("en-US")} bytes`, text: `${SIGNATURE_BYTES} bytes` },
+    ];
+  }
+  return [
+    { label: "Commitment before", value: shortHash(r.commitmentBefore), text: r.commitmentBefore, copy: r.commitmentBefore },
+    { label: "Commitment after", value: shortHash(r.commitmentAfter), text: r.commitmentAfter, copy: r.commitmentAfter },
+    { label: "Message hash", value: shortHash(r.messageHash), text: r.messageHash, copy: r.messageHash },
+    { label: "Signature", value: `${ONE_TIME_BYTES.toLocaleString("en-US")} bytes`, text: `${ONE_TIME_BYTES} bytes` },
+  ];
+}
+
 function receiptText(r: QuantumReceipt, status: ItemStatus): string {
   return [
     `Quantum Receipt (${TYPE[status]})`,
     `${fmtEth(r.amountWei, 8)} ETH to ${r.to}`,
-    `Quantum key #${keyLabel(r.keyIndex)}, next key #${keyLabel(r.keyIndex + 1)}`,
-    `Commitment before ${r.commitmentBefore}`,
-    `Commitment after ${r.commitmentAfter}`,
-    `Message hash ${r.messageHash}`,
+    ...keyLines(r).map((l) => `${l.label} ${l.text}`),
     `Signature verified on device: ${r.verified ? "yes" : "no"}`,
     r.hash ? `Transaction ${txUrl(r.hash)}` : null,
   ].filter(Boolean).join("\n");
@@ -56,11 +73,7 @@ export function ReceiptCard({ receipt: r, status }: { receipt: QuantumReceipt; s
         </div>
       </div>
       <div className="rc-lines">
-        <Line label="Quantum key" value={<>#{keyLabel(r.keyIndex)} <span className="rc-arrow">to</span> #{keyLabel(r.keyIndex + 1)}</>} />
-        <Line label="Commitment before" value={shortHash(r.commitmentBefore)} copy={r.commitmentBefore} />
-        <Line label="Commitment after" value={shortHash(r.commitmentAfter)} copy={r.commitmentAfter} />
-        <Line label="Message hash" value={shortHash(r.messageHash)} copy={r.messageHash} />
-        <Line label="Signature" value={`${SIGNATURE_BYTES.toLocaleString("en-US")} bytes`} />
+        {keyLines(r).map((l) => <Line key={l.label} label={l.label} value={l.value} {...(l.copy ? { copy: l.copy } : {})} />)}
         {r.hash && (
           <Line
             label="Transaction"

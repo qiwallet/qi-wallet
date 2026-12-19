@@ -78,7 +78,7 @@ export function ConnectHelpSheet(): ReactNode {
           {!local && (
             <button className="row" onClick={() => go("/app/create")}>
               <span className="row-icon">{Icon.plus}</span>
-              <span className="row-text"><span className="row-label">Create a new wallet</span><span className="row-sub">12 words, sealed on this device</span></span>
+              <span className="row-text"><span className="row-label">Create a new wallet</span><span className="row-sub">24 words, sealed on this device</span></span>
               <span className="row-chev">{Icon.chevron}</span>
             </button>
           )}

@@ -7,15 +7,14 @@ import { loadSeed, seedStore } from "../lib/keystore";
 import {
   ACTION,
   depositVault,
-  keyLabel,
   openVault,
   planKey,
   QUANTUM_VAULT,
   QuantumError,
   readVault,
-  rehearsals as rehearsalStore,
-  REHEARSAL_BASE,
   requestExit,
+  rotateKey,
+  settleRotation,
   signTransfer,
   submitTransfer,
   ZERO_ADDRESS,
@@ -31,7 +30,7 @@ import { Sheet } from "../native/Sheet";
 import { useNow } from "../native/hooks";
 import { Chip, Glyph, Segmented } from "../native/ui";
 
-type Op = "deposit" | "exit" | "cancel";
+type Op = "deposit" | "exit" | "cancel" | "rotate";
 
 function countdown(ms: number): string {
   const s = Math.max(0, Math.floor(ms / 1000));
@@ -48,7 +47,12 @@ export function useVault(account: Hex | null): { vault: VaultInfo | null; reload
       setVault(null);
       return;
     }
-    readVault(account).then(setVault).catch(() => setVault(null));
+    readVault(account)
+      .then((v) => {
+        settleRotation(v);
+        setVault(v);
+      })
+      .catch(() => setVault(null));
   }, [account]);
   useEffect(reload, [reload]);
   return { vault, reload };
@@ -59,7 +63,6 @@ type CardProps = { vault: VaultInfo | null; reload: () => void; receipts: number
 export function VaultCard({ vault, reload, receipts, openSignal }: CardProps): ReactNode {
   const account = useStore(accountStore);
   const seed = useStore(seedStore);
-  const rehearsals = useStore(rehearsalStore);
   const [sheet, setSheet] = useState(false);
   const live = QUANTUM_VAULT.address !== null;
   const now = useNow(60_000);
@@ -68,8 +71,6 @@ export function VaultCard({ vault, reload, receipts, openSignal }: CardProps): R
   useEffect(() => {
     if (openSignal > 0 && live && account) setSheet(true);
   }, [openSignal]);
-
-  const nextKey = live ? (vault?.exists ? keyLabel(Number(vault.nonce)) : "0") : keyLabel(REHEARSAL_BASE + rehearsals);
 
   return (
     <section className="vault">
@@ -84,8 +85,8 @@ export function VaultCard({ vault, reload, receipts, openSignal }: CardProps): R
       </div>
       <div className="vault-stats">
         {live && vault?.exists && <div><small>Balance</small><b className="mono">{fmtEth(vault.balance)} ETH</b></div>}
-        <div><small>Next key</small><b className="mono">#{nextKey}</b></div>
-        <div><small>Device key</small><b>{seed ? "Ready" : "None"}</b></div>
+        <div><small>Quantum Key</small><b>{seed ? "Ready" : "None"}</b></div>
+        {live && vault?.exists && <div><small>Spends</small><b className="mono">{vault.nonce.toString()}</b></div>}
         <div><small>Receipts</small><b className="mono">{receipts}</b></div>
       </div>
       {exitAt !== null && (
@@ -119,7 +120,7 @@ function VaultSheet({ open, onClose, account, vault, onDone }: { open: boolean; 
       if (!exists) {
         const seed = await loadSeed();
         if (!seed) {
-          setError("Create a quantum key first");
+          setError("Create a Quantum Key first");
           return;
         }
         hash = await openVault(account, seed, wei ?? 0n);
@@ -131,10 +132,18 @@ function VaultSheet({ open, onClose, account, vault, onDone }: { open: boolean; 
       } else if (op === "exit") {
         hash = await requestExit(account, account);
         kind = "exit";
+      } else if (op === "rotate") {
+        const seed = await loadSeed();
+        if (!seed) {
+          setError("Restore your Quantum Key first");
+          return;
+        }
+        hash = await rotateKey(seed, account);
+        kind = "rotate";
       } else {
         const seed = await loadSeed();
         if (!seed) {
-          setError("Restore your quantum key first");
+          setError("Restore your Quantum Key first");
           return;
         }
         const plan = await planKey(seed, account);
@@ -148,7 +157,7 @@ function VaultSheet({ open, onClose, account, vault, onDone }: { open: boolean; 
       onClose();
       window.setTimeout(onDone, 4000);
     } catch (e) {
-      setError(e instanceof QuantumError ? "The vault would refuse this" : walletError(e));
+      setError(e instanceof QuantumError ? (e.code === "rotate_first" ? "Move to your next key first" : "The vault would refuse this") : walletError(e));
     } finally {
       setBusy(false);
     }
@@ -162,7 +171,7 @@ function VaultSheet({ open, onClose, account, vault, onDone }: { open: boolean; 
             label="Action"
             value={op}
             onChange={setOp}
-            options={[{ value: "deposit", label: "Deposit" }, pendingExit ? { value: "cancel", label: "Cancel exit" } : { value: "exit", label: "Classical exit" }]}
+            options={[{ value: "deposit", label: "Deposit" }, { value: "rotate", label: "New key" }, pendingExit ? { value: "cancel", label: "Cancel exit" } : { value: "exit", label: "Classical exit" }]}
           />
         )}
         {(!exists || op === "deposit") && (
@@ -175,10 +184,11 @@ function VaultSheet({ open, onClose, account, vault, onDone }: { open: boolean; 
           </>
         )}
         {exists && op === "exit" && <p className="sheet-lead">Moves the whole vault to your wallet after {QUANTUM_VAULT.exitDelayDays} days.</p>}
-        {exists && op === "cancel" && <p className="sheet-lead">Signs with your next quantum key and stops the pending exit.</p>}
+        {exists && op === "cancel" && <p className="sheet-lead">Signs with your Quantum Key and stops the pending exit.</p>}
+        {exists && op === "rotate" && <p className="sheet-lead">Your current key signs once more and hands the vault to the next key from the same backup.</p>}
         {error && <p className="msg bad">{error}</p>}
         <HoldButton
-          label={!exists ? "Open vault" : op === "deposit" ? "Deposit" : op === "exit" ? "Request exit" : "Cancel exit"}
+          label={!exists ? "Open vault" : op === "deposit" ? "Deposit" : op === "exit" ? "Request exit" : op === "rotate" ? "Move to next key" : "Cancel exit"}
           onConfirm={() => void run()}
           busy={busy}
           disabled={exists && op === "deposit" && !wei}

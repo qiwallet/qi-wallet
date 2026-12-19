@@ -15,19 +15,19 @@ function slides(live: boolean): Slide[] {
       icon: Icon.quantum,
       step: "Quantum Transfer",
       title: "Two keys for every send",
-      text: "Your wallet and a one-time key made on this device both sign. Someone holding only one of them cannot move the funds.",
+      text: "Your wallet and a Quantum Key made on this device both sign every transfer. One signature without the other is refused.",
     },
     {
       icon: Icon.key,
       step: "Step 1",
       title: "Create your Quantum Key",
-      text: "Open Settings, then Quantum Keys. The key is made and kept on this device. Download the encrypted backup to use it on another device.",
+      text: "Open Settings, then Quantum Keys. The key is made and kept on this device. Wallets with 24 words bring it back from the phrase; others use the encrypted backup file.",
     },
     {
       icon: Icon.lock,
       step: "Step 2",
       title: "Open your Quantum Vault",
-      text: "Deposit ETH into the vault. From then on it moves only with your wallet signature plus your next one-time key.",
+      text: "Deposit ETH into the vault. Every Quantum Transfer then needs your wallet signature plus your Quantum Key.",
     },
     {
       icon: Icon.receive,
@@ -39,13 +39,13 @@ function slides(live: boolean): Slide[] {
       icon: Icon.hex,
       step: "Step 4",
       title: "Sign on this device",
-      text: "Your next one-time key signs the exact recipient, amount and expiry. The signature is checked here before anything is sent.",
+      text: "Your Quantum Key signs the exact recipient, amount and expiry with hashes alone. The signature is checked here before anything is sent.",
     },
     {
       icon: Icon.doc,
       step: "Step 5",
       title: "Confirm and keep the receipt",
-      text: "Confirm in your wallet. The receipt shows which key signed and which key comes next, so every key is used once.",
+      text: "Confirm in your wallet. The receipt shows the key that signed, the message and the signature number.",
     },
   ];
   if (!live) {

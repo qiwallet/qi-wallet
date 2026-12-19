@@ -49,7 +49,7 @@ let seq = 0;
 const SUGGESTIONS: { icon: ReactNode; text: string }[] = [
   { icon: Icon.quantum, text: "How does Quantum Transfer keep my ETH safe?" },
   { icon: Icon.trade, text: "What is trending on chain 4663 today?" },
-  { icon: Icon.key, text: "Explain Lamport signatures simply" },
+  { icon: Icon.key, text: "How does my Quantum Key work?" },
   { icon: Icon.hex, text: "Which QIW contract is the official one?" },
 ];
 

@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from "react";
 import { ago, fmtEth, fmtUnits, shortAddr, shortHash, when } from "../lib/format";
-import type { BridgeItem, HistoryItem, ItemStatus } from "../lib/history";
+import type { BridgeItem, HistoryItem, ItemStatus, VaultItem } from "../lib/history";
 import { ACTION } from "../lib/quantum";
 import { copyText } from "../lib/feedback";
 import { originTxUrl, txUrl, type Hex } from "../lib/wallet";
@@ -18,7 +18,7 @@ export function forAccount(items: HistoryItem[], account: Hex | null): HistoryIt
 
 const STATUS: Record<ItemStatus, string> = { pending: "Pending", success: "Confirmed", failed: "Failed", rehearsal: "Rehearsal", expired: "Unconfirmed" };
 
-const VAULT_OPS: Record<"open" | "deposit" | "exit" | "cancel", string> = { open: "Vault opened", deposit: "Vault deposit", exit: "Classical exit requested", cancel: "Classical exit canceled" };
+const VAULT_OPS: Record<VaultItem["op"], string> = { open: "Vault opened", deposit: "Vault deposit", exit: "Classical exit requested", cancel: "Classical exit canceled", rotate: "Vault key changed" };
 
 function describeItem(i: HistoryItem): { icon: ReactNode; title: string; sub: string; amount: string } {
   switch (i.kind) {

@@ -222,7 +222,7 @@ function Trade(): ReactNode {
 
 const STEPS = ["Recipient", "Quantum key", "Sign", "Rehearsal", "Receipt"];
 const MESSAGE_HASH = "0x09870528a401d83bbd29bf39570b853eca784130184f12725e4e37bf0f0f0a92";
-const VERIFY_MS = "1.6";
+const VERIFY_MS = "0.9";
 
 function Transfer(): ReactNode {
   const [signed, setSigned] = useState(reducedMotion());
@@ -242,8 +242,7 @@ function Transfer(): ReactNode {
             <Chip tone="accent">Rehearsal</Chip>
           </div>
           <div className="vault-stats">
-            <div><small>Next key</small><b className="mono">#R1</b></div>
-            <div><small>Device key</small><b>Ready</b></div>
+            <div><small>Quantum Key</small><b>Ready</b></div>
             <div><small>Receipts</small><b className="mono">0</b></div>
           </div>
         </section>
@@ -267,7 +266,7 @@ function Transfer(): ReactNode {
                   </div>
                   <div className="sign-facts" style={{ visibility: signed ? "visible" : "hidden" }}>
                     <b className="t-ok">Signature verified on this device</b>
-                    <span className="mono">256 secrets revealed · {VERIFY_MS} ms</span>
+                    <span className="mono">6,772 bytes of hashes · {VERIFY_MS} ms</span>
                     <span className="mono">Message {shortHash(MESSAGE_HASH)}</span>
                   </div>
                   <span className="btn lg" style={{ visibility: signed ? "visible" : "hidden" }}>Continue</span>

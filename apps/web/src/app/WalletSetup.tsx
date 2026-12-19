@@ -93,8 +93,8 @@ function Ready({ address, password }: { address: Hex; password: string }): React
   );
 }
 
-const pickThree = (): number[] => {
-  const all = Array.from({ length: 12 }, (_, i) => i);
+const pickThree = (count: number): number[] => {
+  const all = Array.from({ length: count }, (_, i) => i);
   const out: number[] = [];
   while (out.length < 3) {
     const n = all.splice(crypto.getRandomValues(new Uint32Array(1))[0]! % all.length, 1)[0]!;
@@ -116,7 +116,7 @@ export function CreateWalletScreen({ back, backLabel }: Props): ReactNode {
   const [step, setStep] = useState<"start" | "phrase" | "confirm" | "password" | "done">("start");
   const [phrase, setPhrase] = useState("");
   const [shown, setShown] = useState(false);
-  const [slots] = useState(pickThree);
+  const [slots, setSlots] = useState<number[]>([0, 1, 2]);
   const [picked, setPicked] = useState<(string | null)[]>([null, null, null]);
   const [shake, setShake] = useState(-1);
   const [password, setPassword] = useState("");
@@ -130,12 +130,15 @@ export function CreateWalletScreen({ back, backLabel }: Props): ReactNode {
 
   const words = phrase ? phrase.split(" ") : [];
   const choices = useMemo(
-    () => slots.map((i) => shuffle([words[i]!, ...shuffle([...new Set(words)].filter((w) => w !== words[i])).slice(0, 3)])),
-    [phrase],
+    () => (phrase ? slots.map((i) => shuffle([words[i]!, ...shuffle([...new Set(words)].filter((w) => w !== words[i])).slice(0, 3)])) : []),
+    [phrase, slots],
   );
 
   const begin = async (): Promise<void> => {
-    setPhrase(await draftPhrase());
+    const draft = await draftPhrase();
+    setSlots(pickThree(draft.split(" ").length));
+    setPicked([null, null, null]);
+    setPhrase(draft);
     setShown(false);
     setStep("phrase");
   };
@@ -181,9 +184,9 @@ export function CreateWalletScreen({ back, backLabel }: Props): ReactNode {
           <Glyph tone="quantum" size={56} />
           <b className="display">A wallet that lives on this device</b>
           <ul className="setup-facts">
-            <li>{Icon.doc}<span>12 words that bring your wallet back anywhere</span></li>
+            <li>{Icon.doc}<span>24 words that bring back your wallet and your Quantum Key</span></li>
             <li>{Icon.lock}<span>Sealed on this device with your password</span></li>
-            <li>{Icon.key}<span>A Quantum key made with it, ready for Quantum Transfer</span></li>
+            <li>{Icon.key}<span>A post-quantum key made from the same words</span></li>
           </ul>
           <button className="btn lg" onClick={() => void begin()}>{Icon.plus}Create my phrase</button>
           <button className="btn quiet" onClick={() => navigate("/app/import", { replace: true })}>I already have a wallet</button>

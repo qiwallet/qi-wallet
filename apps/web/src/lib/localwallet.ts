@@ -62,8 +62,18 @@ function activate(address: Hex): void {
   accountStore.set(address);
 }
 
-async function ensureQuantumSeed(): Promise<void> {
-  if (!seedStore.get()) await createSeed();
+/**
+ * A 24-word phrase brings its Quantum Key with it; any other wallet gets a random one. A random key
+ * already on this device stays, because only its own backup file can restore it.
+ */
+async function ensureQuantumSeed(mnemonic: string | null): Promise<void> {
+  const current = seedStore.get();
+  if (current && !current.fromPhrase) return;
+  const root = mnemonic ? (await keyring()).phraseQuantumRoot(mnemonic) : null;
+  if (root) {
+    await storeSeed(root, true);
+    root.fill(0);
+  } else await createSeed();
 }
 
 type Save = { mnemonic: string | null; accountIndex: number; key: Hex; password: string; backedUp: boolean; replace: boolean };
@@ -78,7 +88,7 @@ async function save(s: Save): Promise<Hex> {
   localRecord.set({ address, kind: s.mnemonic ? "phrase" : "key", envelope, createdAt: Date.now(), backedUp: s.backedUp });
   setUnlocked({ key: s.key, mnemonic: s.mnemonic, accountIndex: s.accountIndex });
   activate(address);
-  await ensureQuantumSeed().catch(() => undefined);
+  await ensureQuantumSeed(s.mnemonic).catch(() => undefined);
   return address;
 }
 
@@ -189,7 +199,8 @@ export function backupLocal(password: string): Promise<Blob> {
     const kr = await keyring();
     const secrets = await kr.openSecrets(record.envelope, password);
     const seed = await loadSeed().catch(() => null);
-    const quantumSeed = seed ? Array.from(seed, (b) => b.toString(16).padStart(2, "0")).join("") : null;
+    // A key that comes from a 24-word phrase is in the file already, as the phrase.
+    const quantumSeed = seed?.length === 32 ? Array.from(seed, (b) => b.toString(16).padStart(2, "0")).join("") : null;
     seed?.fill(0);
     const envelope = await kr.sealSecrets({ ...secrets, quantumSeed, createdAt: new Date(record.createdAt).toISOString() }, password);
     localRecord.set({ ...record, backedUp: true });

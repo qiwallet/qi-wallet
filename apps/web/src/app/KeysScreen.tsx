@@ -2,24 +2,20 @@ import { useState, type ReactNode } from "react";
 import { toast } from "../lib/feedback";
 import { shortHash, when } from "../lib/format";
 import { backupFile, createSeed, download, forgetSeed, loadSeed, restoreFile, seedStore, UnbackedKeyError } from "../lib/keystore";
-import { keyLabel, QUANTUM_VAULT, rehearsals, REHEARSAL_BASE } from "../lib/quantum";
-import { accountStore } from "../lib/state";
+import { keyStates } from "../lib/leanKey";
 import { useStore } from "../lib/store";
 import { HoldButton } from "../native/HoldButton";
 import { Icon } from "../native/icons";
 import { Screen } from "../native/Screen";
 import { Sheet } from "../native/Sheet";
 import { Chip, Field, Glyph, Row, Section, Spinner } from "../native/ui";
-import { useVault } from "./VaultCard";
 
 type Props = { back: () => void; backLabel: string };
 
 export function KeysScreen({ back, backLabel }: Props): ReactNode {
   const sealed = useStore(seedStore);
-  const used = useStore(rehearsals);
-  const account = useStore(accountStore);
-  const { vault } = useVault(account);
-  const nextKey = QUANTUM_VAULT.address ? (vault?.exists ? Number(vault.nonce) : 0) : REHEARSAL_BASE + used;
+  const states = useStore(keyStates);
+  const signatures = sealed ? ["vault", "rehearsal"].reduce((n, mode) => n + (states[`${sealed.fingerprint}:${mode}`]?.requests ?? 0), 0) : 0;
   const [password, setPassword] = useState("");
   const [file, setFile] = useState<File | null>(null);
   const [restorePw, setRestorePw] = useState("");
@@ -33,7 +29,7 @@ export function KeysScreen({ back, backLabel }: Props): ReactNode {
     setError("");
     try {
       await createSeed();
-      toast("Quantum key created", "ok");
+      toast("Quantum Key created", "ok");
     } catch {
       setError("Could not create a key on this device");
     } finally {
@@ -68,7 +64,7 @@ export function KeysScreen({ back, backLabel }: Props): ReactNode {
       await restoreFile(file, restorePw, replaceUnbacked);
       setRestorePw("");
       setFile(null);
-      toast("Quantum key restored", "ok");
+      toast("Quantum Key restored", "ok");
     } catch (e) {
       if (e instanceof UnbackedKeyError) setConfirmRestore(true);
       else setError("Wrong password or not a Qi key backup");
@@ -96,7 +92,7 @@ export function KeysScreen({ back, backLabel }: Props): ReactNode {
         <i className="vault-lattice" aria-hidden="true" />
         <Glyph tone={sealed ? "quantum" : "info"} size={40} />
         <div>
-          <b className="display">{sealed ? "Quantum key ready" : "No quantum key"}</b>
+          <b className="display">{sealed ? "Quantum Key ready" : "No Quantum Key"}</b>
           {sealed && <small className="mono">{shortHash(sealed.fingerprint)}</small>}
         </div>
         {sealed && <Chip tone={sealed.backedUp ? "accent" : "warn"}>{sealed.backedUp ? "Backed up" : "Not backed up"}</Chip>}
@@ -104,14 +100,15 @@ export function KeysScreen({ back, backLabel }: Props): ReactNode {
 
       {!sealed && (
         <button className="btn lg" onClick={() => void create()} disabled={busy !== ""}>
-          {busy === "create" ? <Spinner /> : Icon.key}Create quantum key
+          {busy === "create" ? <Spinner /> : Icon.key}Create Quantum Key
         </button>
       )}
 
       {sealed && (
         <div className="list">
           <Row icon={Icon.key} label="Created" value={when(sealed.createdAt)} />
-          <Row icon={Icon.hex} label={QUANTUM_VAULT.address ? "Next vault key" : "Next rehearsal key"} value={<span className="mono">#{keyLabel(nextKey)}</span>} />
+          <Row icon={Icon.hex} label="Signatures made" value={<span className="mono">{signatures.toLocaleString("en-US")}</span>} />
+          <Row icon={Icon.doc} label="Comes back with" value={sealed.fromPhrase ? "Your 24 words" : "Your backup file"} />
           <Row icon={Icon.lock} label="Stored" value="Encrypted on this device" />
         </div>
       )}
@@ -149,15 +146,15 @@ export function KeysScreen({ back, backLabel }: Props): ReactNode {
 
       {sealed && <button className="btn quiet danger-text" onClick={() => setConfirmForget(true)}>{Icon.trash}Remove key from this device</button>}
 
-      <Sheet open={confirmForget} onClose={() => setConfirmForget(false)} title="Remove quantum key">
+      <Sheet open={confirmForget} onClose={() => setConfirmForget(false)} title="Remove Quantum Key">
         <div className="stack">
-          <p className="sheet-lead">Only your backup file can bring this key back.</p>
+          <p className="sheet-lead">{sealed?.fromPhrase ? "Your 24 words or a backup file can bring this key back." : "Only your backup file can bring this key back."}</p>
           <HoldButton label="Remove key" tone="danger" onConfirm={() => void forget()} />
           <button className="btn quiet" onClick={() => setConfirmForget(false)}>Cancel</button>
         </div>
       </Sheet>
 
-      <Sheet open={confirmRestore} onClose={() => setConfirmRestore(false)} title="Replace quantum key">
+      <Sheet open={confirmRestore} onClose={() => setConfirmRestore(false)} title="Replace Quantum Key">
         <div className="stack">
           <p className="sheet-lead">The key on this device has no backup. Restoring replaces it.</p>
           <HoldButton label="Replace key" tone="danger" onConfirm={() => void restore(true)} />

@@ -3,20 +3,19 @@ import { findLookAlike } from "@qi/core";
 import { isAddress } from "../lib/api";
 import { navigate } from "../lib/router";
 import { toast } from "../lib/feedback";
-import { fmtEth, parseAmount, safeBig, shortAddr, shortHash, when } from "../lib/format";
+import { fmtEth, parseAmount, safeBig, shortAddr, shortHash } from "../lib/format";
 import { history, record, type TransferItem } from "../lib/history";
 import { createSeed, loadSeed, seedStore } from "../lib/keystore";
 import {
   ACTION,
-  keyLabel,
   planKey,
   QUANTUM_VAULT,
   QuantumError,
   receiptOf,
+  SIGNATURE_BYTES,
   signTransfer,
   submitTransfer,
   type KeyPlan,
-  type KeyUse,
   type QuantumReceipt,
   type SignedTransfer,
   type VaultAction,
@@ -37,7 +36,7 @@ import { ReceiptActions, ReceiptCard } from "./Receipt";
 
 type Step = 1 | 2 | 3 | 4 | 5;
 
-const STEP_NAMES = ["Recipient", "Quantum key", "Sign", "Confirm", "Receipt"];
+const STEP_NAMES = ["Recipient", "Quantum Key", "Sign", "Confirm", "Receipt"];
 
 type Props = { open: boolean; onClose: () => void; onOpenVault: () => void; vaultBalance: bigint | null };
 
@@ -67,7 +66,7 @@ function Flow({ onClose, onOpenVault, vaultBalance }: Omit<Props, "open">): Reac
   const receiptStatus = receipt ? items.find((i) => i.id === receipt.item.id)?.status ?? receipt.item.status : "rehearsal";
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const [held, setHeld] = useState<KeyUse | null>(null);
+  const [building, setBuilding] = useState(0);
   const [lookalikeOk, setLookalikeOk] = useState(false);
   const guarded = useStore(shieldOn);
 
@@ -87,12 +86,13 @@ function Flow({ onClose, onOpenVault, vaultBalance }: Omit<Props, "open">): Reac
     setStep(2);
     setError("");
     setPlan(null);
+    setBuilding(0);
     if (!seedStore.get()) return;
     setBusy(true);
     try {
       const seed = await loadSeed();
       if (!seed) throw new Error("no_seed");
-      setPlan(await planKey(seed, account));
+      setPlan(await planKey(seed, account, setBuilding));
     } catch (e) {
       setError(e instanceof QuantumError ? (e.code === "no_vault" ? "no_vault" : "key_mismatch") : "Could not read your quantum key");
     } finally {
@@ -113,31 +113,19 @@ function Flow({ onClose, onOpenVault, vaultBalance }: Omit<Props, "open">): Reac
     await goKey();
   };
 
-  const sign = async (resend?: KeyUse): Promise<void> => {
+  const sign = async (): Promise<void> => {
     if (!plan) return;
     setStep(3);
     setError("");
-    setHeld(null);
     setSigned(null);
     setBusy(true);
     try {
       const seed = await loadSeed();
       if (!seed) throw new Error("no_seed");
-      const request = resend
-        ? { action: resend.request.action, to: resend.request.to, amount: BigInt(resend.request.amount) }
-        : { action, to: recipient as Hex, amount: wei ?? 0n };
-      if (resend) {
-        setTo(resend.request.to);
-        setAmount(fmtEth(resend.request.amount, 18).replace(/,/g, ""));
-        setAction(resend.request.action);
-      }
-      const result = await signTransfer(seed, plan, account, request, resend ? BigInt(resend.expiry) : undefined);
+      const result = await signTransfer(seed, plan, account, { action, to: recipient as Hex, amount: wei ?? 0n });
       window.setTimeout(() => setSigned(result), 40);
-    } catch (e) {
-      if (e instanceof QuantumError && (e.code === "key_busy" || e.code === "key_spent") && e.use) {
-        setHeld(e.use);
-        setError(e.code);
-      } else setError("Signing failed. Nothing was sent.");
+    } catch {
+      setError("Signing failed. Nothing was sent.");
     } finally {
       setBusy(false);
     }
@@ -253,14 +241,14 @@ function Flow({ onClose, onOpenVault, vaultBalance }: Omit<Props, "open">): Reac
           {!seedInfo && (
             <div className="key-empty">
               <Glyph tone="quantum" size={40} />
-              <b>No quantum key on this device</b>
+              <b>No Quantum Key on this device</b>
               <div className="row-actions">
                 <button className="btn" onClick={() => void makeKey()} disabled={busy}>{busy ? <Spinner /> : Icon.key}Create key</button>
                 <button className="btn ghost" onClick={() => { onClose(); navigate("/app/keys"); }}>Restore</button>
               </div>
             </div>
           )}
-          {seedInfo && busy && <div className="quote loading"><Spinner />Deriving your one-time keys</div>}
+          {seedInfo && busy && <div className="quote loading"><Spinner />{building > 0 ? `Building your Quantum Key ${Math.round(building * 100)}%` : "Opening your Quantum Key"}</div>}
           {error === "no_vault" && (
             <div className="key-empty">
               <Glyph tone="info" size={32} />
@@ -276,19 +264,26 @@ function Flow({ onClose, onOpenVault, vaultBalance }: Omit<Props, "open">): Reac
             </div>
           )}
           {error && error !== "no_vault" && error !== "key_mismatch" && <p className="msg bad">{error}</p>}
-          {plan && (
+          {plan?.rotateFirst && (
+            <div className="key-empty">
+              <Glyph tone="info" size={32} />
+              <b>Move your vault to its next key first</b>
+              <button className="btn" onClick={() => { onClose(); onOpenVault(); }}>Open vault</button>
+            </div>
+          )}
+          {plan && !plan.rotateFirst && (
             <>
               <div className="keyplan">
                 <div className="kp-now">
                   <small>Signs with</small>
-                  <b className="mono">#{keyLabel(plan.keyIndex)}</b>
-                  <span className="mono">{shortHash(plan.commitment)}</span>
+                  <b>Quantum Key</b>
+                  <span className="mono">{shortHash(plan.publicKey)}</span>
                 </div>
                 <span className="kp-arrow">{Icon.quantum}</span>
                 <div className="kp-next">
-                  <small>Next key</small>
-                  <b className="mono">#{keyLabel(plan.keyIndex + 1)}</b>
-                  <span className="mono">{shortHash(plan.nextCommitment)}</span>
+                  <small>Signature</small>
+                  <b className="mono">#{(plan.requests + 1).toLocaleString("en-US")}</b>
+                  <span>Same key, every time</span>
                 </div>
               </div>
               {seedInfo && !seedInfo.backedUp && (
@@ -313,25 +308,11 @@ function Flow({ onClose, onOpenVault, vaultBalance }: Omit<Props, "open">): Reac
           {signed && (
             <div className="sign-facts">
               <b className={signed.verified ? "t-ok" : "t-bad"}>{signed.verified ? "Signature verified on this device" : "Signature check failed. Nothing was sent."}</b>
-              <span className="mono">256 secrets revealed · {signed.verifyMs.toFixed(1)} ms</span>
-              <span className="mono">Message {shortHash(signed.messageHash)}</span>
+              <span className="mono">{SIGNATURE_BYTES.toLocaleString("en-US")} bytes of hashes · {signed.verifyMs.toFixed(1)} ms</span>
+              <span className="mono">Message {shortHash(signed.message)}</span>
             </div>
           )}
-          {held && error === "key_busy" && (
-            <div className="key-empty">
-              <Glyph tone="attention" size={32} />
-              <b>Key #{plan ? keyLabel(plan.keyIndex) : ""} holds a signed transfer until {when(held.expiry)}</b>
-              <button className="btn" onClick={() => void sign(held)}>Resend it</button>
-            </div>
-          )}
-          {held && error === "key_spent" && (
-            <div className="key-empty">
-              <Glyph tone="blocked" size={32} />
-              <b>Key #{plan ? keyLabel(plan.keyIndex) : ""} signed a transfer that did not land</b>
-              <button className="btn" onClick={() => { onClose(); onOpenVault(); }}>Open vault</button>
-            </div>
-          )}
-          {error && !held && <p className="msg bad">{error}</p>}
+          {error && <p className="msg bad">{error}</p>}
           {signed?.verified && <button className="btn lg" onClick={() => setStep(4)}>Continue</button>}
         </div>
       )}
@@ -352,7 +333,7 @@ function Flow({ onClose, onOpenVault, vaultBalance }: Omit<Props, "open">): Reac
             </div>
             <div className="done">
               <Glyph tone="quantum" size={20} />
-              <b>Quantum key #{keyLabel(signed.plan.keyIndex)}</b>
+              <b>Quantum Key</b>
               <small>Verified</small>
             </div>
           </div>
