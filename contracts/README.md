@@ -6,13 +6,14 @@ hook, a verified contracts registry, a swap gate and an owner escape hatch. They
 account rather than on an account written from zero.
 
 Beside the account modules sits the Quantum Vault, a standalone contract that holds ETH behind the
-owner's wallet plus a hash-based one-time signature. Every spend needs both; the one backup path
+owner's wallet plus a hash-based signature. Every spend needs both; the one backup path
 that needs only the wallet (the classical exit) is timelocked and can be cancelled with the
-one-time key.
+Quantum Key.
 
 ## Status
 
-Phase 1, development only. **No external audit. Not deployed on mainnet.** `AUDIT.md` is an
+Phase 1. **No external audit.** Quantum Vault v3 is on mainnet with a cap of 0.05 ETH per vault, by the owner's
+exception to the audit rule (2026-12-19); nothing else here is. `AUDIT.md` is an
 internal self-review of the account modules. The Quantum Vault has an internal audit (manual review
 and security patch check, commit `03576fa`) in
 [`reviews/2026-12-09-quantum-vault.md`](reviews/2026-12-09-quantum-vault.md), with reproduction
@@ -20,7 +21,9 @@ tests in `test/QuantumVaultReview.t.sol`.
 
 | Contract | Where it runs |
 |---|---|
-| `QuantumVault` | v2 on testnet 46630 only, at `0x8CC131857864c84b87300De4b711a4C7582585d4`, source verified on the testnet explorer (record in `config/contracts/46630.json`; v1 at `0x0b3e713f00Ef4c75dc87e7abD6a8Ac2D0DfcFb76` is retired) |
+| `QuantumVaultV3` | Chain 4663 at `0x9192B9Eb5336DD8FEeb965a083e7DF2aFd76dfd6` and testnet 46630 at `0x8fEF00A27736528381F22C27BA4336E7872763C9`, source verified; the app does not open deposits |
+| leanSPHINCS verifier | `0x65af858d458f0ddD3191473930570205fA8c065F` on both chains, the authors' reference contract unchanged, code hash `0x7f4f01064748f915da5d2761162d0899c90e50e4071630be24cde7e2200375ba` |
+| `QuantumVault` | v2, replaced by v3; on testnet 46630 only, at `0x8CC131857864c84b87300De4b711a4C7582585d4`, source verified on the testnet explorer (record in `config/contracts/46630.json`; v1 at `0x0b3e713f00Ef4c75dc87e7abD6a8Ac2D0DfcFb76` is retired) |
 | Account modules, registries, `SafeSwap` | Nowhere; built and tested only |
 
 The account framework that will host the modules is still being chosen; until then the tests run
@@ -295,7 +298,11 @@ quote that figure, not the local one.
 
 ## Deploying the Quantum Vault
 
-Run once on testnet 46630 on 2026-12-09 with the defaults; never on mainnet. The script reads `MAX_VAULT_BALANCE` in wei (default
+Version 3 uses `script/DeployQuantumVaultV3.s.sol`, with the same settings as below. It deploys the reference verifier
+through CREATE2 when the chain does not have it yet, then the vault. Run on testnet 46630 and on chain 4663 on
+2026-12-19. The rest of this section is about version 2.
+
+The script reads `MAX_VAULT_BALANCE` in wei (default
 `50000000000000000`, 0.05 ETH) and `EXIT_DELAY` in seconds (default `604800`, 7 days), deploys,
 and prints the address. Signing uses whatever key source forge is given (a hardware wallet or an
 encrypted keystore account, never a raw key on the command line).

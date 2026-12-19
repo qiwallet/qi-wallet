@@ -12,7 +12,9 @@
     "launchpad-data-2026-12-09": "the launchpad's public market data listing on 2026-12-09 (base URL only in internal notes and the LAUNCHPAD_DATA_URL setting), every entry then checked on chain",
     "router-simulation-2026-12-09": "eth_simulateV1 through a public RPC on 2026-12-09: a quoter quote, then a router buy of 0.001 ETH and a sell of half the bought amount with minOut equal to the quote (status 1, one pool Swap log) and one unit higher (reverted)",
     "template-samples-2026-12-09": "runtime code of tokens from the launchpad public data listing (pages crawled on 2026-12-09, spread over each factory's lifetime with the listing's protocol, stage and time cursors), read with eth_getCode and view calls through a public RPC; every PUSH32 operand that differed inside a group is an immutable, and every masked hash in a group was identical",
-    "holder-balances-2026-12-09": "balanceOf reads through a public RPC on 2026-12-09 for three sample tokens per launch factory plus four graduated factoryV2 tokens"
+    "holder-balances-2026-12-09": "balanceOf reads through a public RPC on 2026-12-09 for three sample tokens per launch factory plus four graduated factoryV2 tokens",
+    "deploy-v3-2026-12-19": "forge script contracts/script/DeployQuantumVaultV3.s.sol broadcast from the project deployer through a public RPC on 2026-12-19 (eth_chainId 4663); receipts status 1; code, code hash, VERIFIER, MAX_VAULT_BALANCE, EXIT_DELAY and EXIT_WINDOW read back",
+    "e2e-v3-2026-12-19": "end-to-end run with @qi/pq-crypto on 2026-12-19, 19 of 19 checks with real transactions: open and deposit, withdraw, a second spend with the same key through a relayer, an expired request skipped, ROTATE, exit request, exit cancelled, vault emptied; nine attacks refused; 294,230 to 299,720 gas per spend. Hashes: fund 0x9fd3fa3e3ce5d4875d88a58393bb252d3050b5d6fca01839c057872ff7be33d5, open 0x4cbd8be241ab887095cbc63141647b40087caf39a491fe21d007e65d7f2bdef7, withdraw 0x04d78e72b4d366203cf1c450d73159f49082efb0569303ff6884c975be03dd42, relayed withdraw 0x1e7449300465fc8cc849c3bd3922de5d204c3bcf6014b6b268674a7a9f356a0d, expired 0x95f87584c327e16335335a2d4e6478363d1d9191d97b3341331575a0c6348d44, rotate 0x3d270068f6408ca1d001a272f0d9973aa491874f5d4a6083a214bac6bfdec6b2, request exit 0x1dfefb5bfbb1ca060b16cd463ac7169a5d3b7e98cd8abe73afb562ca9dbeae49, cancel exit 0xbb87ec5fa0518d232f2042a774a27c15a712bf4053aea9400b94cfe3b5885330, final withdraw 0x498af1f99baf0320925863f5a61938b1ab0014fd3fd2d5db7fcad3e239c29997, sweep 0xd68749c702838d90ac22d05432e8a0552ddabef7eccf0c1185c7751004bf9167"
   },
   "token": {
     "symbol": "QIW",
@@ -24,6 +26,47 @@
     "verifiedAt": "2026-12-18"
   },
   "contracts": {
+    "quantumVault": {
+      "version": 3,
+      "address": "0x9192B9Eb5336DD8FEeb965a083e7DF2aFd76dfd6",
+      "deployTx": "0x55820aa24b94259017c4208b52a9d5aa6b7c6fc4a0edc0bdf1533d0beb6e3f80",
+      "block": 141919426,
+      "codeSize": 9782,
+      "codeHash": "0xa172b09b4fbcab2fc4e5e2648fc0b678341bbaf2db87732b28b777d4683a2673",
+      "constructorArgs": {
+        "verifier": "0x65af858d458f0ddD3191473930570205fA8c065F",
+        "maxVaultBalance": "50000000000000000",
+        "exitDelay": 604800
+      },
+      "constants": {
+        "exitWindow": 604800,
+        "messageTag": "0x1ca888ab7a70add4bd860cea3da1b156ef1fae545fbdc74c298eeac5674b3752",
+        "eip712Domain": {
+          "name": "Qi Quantum Vault",
+          "version": "3"
+        },
+        "quantumSendTypehash": "0xb2ba392f7c158fe2666d53a56a81cb69b53b8987955113dacbc2ec8f4d2b5c41"
+      },
+      "compiler": "solc 0.8.39+commit.ce47f2c8, optimizer 200 runs, evm cancun, bytecode hash none",
+      "sourceCommit": "ff397ab",
+      "sourceVerified": "Sourcify, creation and runtime match (bytecode_hash none)",
+      "externalAudit": false,
+      "e2e": "e2e-v3-2026-12-19",
+      "deployer": "0x0EE1281BD75D0225E04Bc7d708D60BCC265a6A2B",
+      "source": "deploy-v3-2026-12-19",
+      "verifiedAt": "2026-12-19"
+    },
+    "leanSphincsVerifier": {
+      "address": "0x65af858d458f0ddD3191473930570205fA8c065F",
+      "deployTx": "0xeadb3cc59746793fd3d98a993d61f1c10a3f68454d07fadf62335918bd9db790",
+      "block": 141919415,
+      "codeSize": 10362,
+      "codeHash": "0x7f4f01064748f915da5d2761162d0899c90e50e4071630be24cde7e2200375ba",
+      "note": "reference verifier of leanSPHINCS v0.1 (commit 8cc0d76), init code unchanged, CREATE2 with salt 0",
+      "deployer": "0x0EE1281BD75D0225E04Bc7d708D60BCC265a6A2B",
+      "source": "deploy-v3-2026-12-19",
+      "verifiedAt": "2026-12-19"
+    },
     "entryPointV07": {
       "address": "0x0000000071727De22E5E9d8BAf0edAc6f37da032",
       "codeSize": 16035,
