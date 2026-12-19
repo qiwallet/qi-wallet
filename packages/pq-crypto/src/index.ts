@@ -27,3 +27,19 @@ export {
   type LamportSignature,
   type VaultMessage,
 } from "./lamport";
+export {
+  LEAN_CACHE_BYTES,
+  LEAN_MESSAGE_BYTES,
+  LEAN_PUBLIC_KEY_BYTES,
+  LEAN_SEED_BYTES,
+  LEAN_SIGNATURE_BYTES,
+  LEAN_SIGNING_LIMIT,
+  leanKey,
+  leanMessage,
+  leanSeedFromBip39,
+  leanSeedFromQuantumSeed,
+  leanVerify,
+  type LeanKey,
+  type LeanKeyOptions,
+} from "./leansphincs";
+export { vaultV3Message, VAULT_V3_MESSAGE_TAG, type VaultV3Context, type VaultV3Request } from "./vault-v3";
