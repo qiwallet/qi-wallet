@@ -1,6 +1,7 @@
 import { HDKey } from "@scure/bip32";
 import { generateMnemonic, mnemonicToSeedSync, validateMnemonic } from "@scure/bip39";
 import { wordlist } from "@scure/bip39/wordlists/english";
+import { leanRootFromBip39 } from "@qi/pq-crypto";
 import type { Hex } from "viem";
 import { isAccountKey } from "./account";
 import { KeyringError } from "./errors";
@@ -30,9 +31,25 @@ export function isPhrase(text: string): boolean {
   return validateMnemonic(phrase, wordlist);
 }
 
-/** A new 12-word phrase from 128 bits of the platform's secure random source. */
+/** Words in a new phrase. The Quantum Key derivation needs the 256 bits that only 24 words carry. */
+export const NEW_PHRASE_WORDS = 24;
+
+/** A new 24-word phrase from 256 bits of the platform's secure random source. */
 export function newPhrase(): string {
-  return generateMnemonic(wordlist, 128);
+  return generateMnemonic(wordlist, 256);
+}
+
+/** The node every Quantum Key of a 24-word phrase descends from, or null for a shorter phrase. */
+export function phraseQuantumRoot(phrase: string): Uint8Array | null {
+  if (!isPhrase(phrase)) throw new KeyringError("bad_phrase");
+  const text = normalizePhrase(phrase);
+  if (text.split(" ").length !== NEW_PHRASE_WORDS) return null;
+  const seed = mnemonicToSeedSync(text);
+  try {
+    return leanRootFromBip39(seed);
+  } finally {
+    seed.fill(0);
+  }
 }
 
 /** The account key at m/44'/60'/0'/0/index, the path every common wallet uses first. */

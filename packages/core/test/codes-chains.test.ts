@@ -24,7 +24,8 @@ describe("chains", () => {
 
   it("exposes the chain 4663 address book with verification metadata", () => {
     expect(contract4663("permit2")).toBe("0x000000000022D473030F116dDEE9F6B43aC78BA3");
-    expect(CHAIN_4663_CONTRACTS.every((c) => c.verifiedAt === "2026-12-08")).toBe(true);
+    expect(CHAIN_4663_CONTRACTS.every((c) => /^2026-\d\d-\d\d$/.test(c.verifiedAt) && c.source !== "")).toBe(true);
+    expect(contract4663("quantumVault")).toBe("0x9192B9Eb5336DD8FEeb965a083e7DF2aFd76dfd6");
     expect(getChain(4663)?.policy.safeSwap).toEqual([]);
     expect(() => contract4663("nope")).toThrow();
   });

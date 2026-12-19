@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { accountAddress } from "../src/account";
 import { KeyringError } from "../src/errors";
-import { isPhrase, newPhrase, normalizePhrase, phraseKey, secretIn } from "../src/phrase";
+import { isPhrase, newPhrase, normalizePhrase, phraseKey, phraseQuantumRoot, secretIn } from "../src/phrase";
+import { leanSeedFromRoot } from "@qi/pq-crypto";
+import vectors from "../../pq-crypto/test/fixtures/leansphincs-vectors.json" with { type: "json" };
 import { decodeSecrets, encodeSecrets, openSecrets, sealSecrets } from "../src/secrets";
 
 // The public BIP-39 test phrase. Its first account on m/44'/60'/0'/0/0 is the address every
@@ -33,11 +35,26 @@ describe("recovery phrases", () => {
     expect(() => phraseKey("abandon abandon about")).toThrow(KeyringError);
   });
 
-  it("makes new valid 12-word phrases", () => {
+  it("makes new valid 24-word phrases", () => {
     const a = newPhrase();
-    expect(a.split(" ")).toHaveLength(12);
+    expect(a.split(" ")).toHaveLength(24);
     expect(isPhrase(a)).toBe(true);
     expect(newPhrase()).not.toBe(a);
+  });
+});
+
+describe("quantum key root", () => {
+  const published = vectors.derivation.find((v) => v.passphrase === "")!;
+
+  it("gives the published key seed of a 24-word phrase", () => {
+    const root = phraseQuantumRoot(published.mnemonic)!;
+    expect(root).toHaveLength(64);
+    expect(Array.from(leanSeedFromRoot(root, 0, 0), (b) => b.toString(16).padStart(2, "0")).join("")).toBe(published.seed);
+  });
+
+  it("gives none for a shorter phrase and refuses an invalid one", () => {
+    expect(phraseQuantumRoot(TEST_PHRASE)).toBeNull();
+    expect(() => phraseQuantumRoot("abandon about")).toThrow(KeyringError);
   });
 });
 

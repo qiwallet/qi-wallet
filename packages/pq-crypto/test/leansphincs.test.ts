@@ -6,8 +6,10 @@ import {
   LEAN_SIGNATURE_BYTES,
   leanKey,
   leanMessage,
+  leanRootFromBip39,
   leanSeedFromBip39,
   leanSeedFromQuantumSeed,
+  leanSeedFromRoot,
   leanVerify,
   type LeanKey,
 } from "../src";
@@ -40,6 +42,16 @@ describe("reference vectors", () => {
   it.each(vectors.derivation.map((v, i) => [i, v] as const))("public key of phrase %i", (_, v) => {
     expect(bytesToHex(keyOf(v.seed).publicKey)).toBe(v.publicKey);
   }, SLOW);
+
+  it("derives the same seeds from the key root", () => {
+    const first = vectors.derivation[0]!;
+    const root = leanRootFromBip39(hexToBytes(first.bip39Seed!));
+    expect(bytesToHex(leanSeedFromRoot(root))).toBe(first.seed);
+    expect(bytesToHex(leanSeedFromRoot(root, 1, 0))).toBe(first.account1);
+    expect(bytesToHex(leanSeedFromRoot(root, 0, 1))).toBe(first.index1);
+    expect(() => leanSeedFromRoot(root.subarray(1))).toThrow();
+    expect(() => leanSeedFromRoot(root, 2 ** 31)).toThrow();
+  });
 
   it("derives the documented seeds", () => {
     for (const v of vectors.derivation) if ("bip39Seed" in v && v.bip39Seed) expect(bytesToHex(leanSeedFromBip39(hexToBytes(v.bip39Seed)))).toBe(v.seed);

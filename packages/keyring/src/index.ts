@@ -1,5 +1,5 @@
 export { accountAddress, isAccountKey, newAccountKey, signerFor, type Signer } from "./account";
-export { isPhrase, isPhraseWord, newPhrase, normalizePhrase, PHRASE_ACCOUNTS, PHRASE_LENGTHS, PHRASE_WORDLIST, phraseKey, secretIn } from "./phrase";
+export { isPhrase, isPhraseWord, NEW_PHRASE_WORDS, newPhrase, normalizePhrase, PHRASE_ACCOUNTS, PHRASE_LENGTHS, PHRASE_WORDLIST, phraseKey, phraseQuantumRoot, secretIn } from "./phrase";
 export { ERR, KeyringError, ProviderRpcError, toProviderError, type KeyringErrorCode } from "./errors";
 export {
   BACKUP_KIND,

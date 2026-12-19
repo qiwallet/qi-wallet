@@ -9,3 +9,4 @@ export * from "./domain";
 export * from "./data";
 export * from "./logger";
 export { QUANTUM_VAULT_ABI } from "./abi/quantumVault";
+export { QUANTUM_VAULT_V3_ABI } from "./abi/quantumVaultV3";

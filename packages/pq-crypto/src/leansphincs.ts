@@ -409,12 +409,11 @@ const PURPOSE = 44;
 /** CRC-32 of "leanSPHINCS", the scheme's level in the derivation path. */
 const SCHEME = 1_272_979_177;
 
-function deriveSeed(label: string, secret: Uint8Array, account: number, index: number): Uint8Array {
-  for (const level of [account, index]) {
+/** Hardened children only, so a node reveals nothing about the levels above it. Returns a new node; the input is kept. */
+function descend(from: Uint8Array, levels: readonly number[]): Uint8Array {
+  let node = from.slice();
+  for (const level of levels) {
     if (!Number.isInteger(level) || level < 0 || level >= HARDENED) throw new Error("account and index must be below 2^31");
-  }
-  let node = hmac(sha512, utf8ToBytes(label), secret);
-  for (const level of [PURPOSE, SCHEME, account, 0, index]) {
     const data = new Uint8Array(37);
     data.set(node.subarray(0, 32), 1);
     writeU32(data, 33, HARDENED + level);
@@ -423,9 +422,46 @@ function deriveSeed(label: string, secret: Uint8Array, account: number, index: n
     data.fill(0);
     node = next;
   }
+  return node;
+}
+
+function rootOf(label: string, secret: Uint8Array): Uint8Array {
+  const master = hmac(sha512, utf8ToBytes(label), secret);
+  const root = descend(master, [PURPOSE, SCHEME]);
+  master.fill(0);
+  return root;
+}
+
+function seedOf(root: Uint8Array, account: number, index: number): Uint8Array {
+  const node = descend(root, [account, 0, index]);
   const seed = node.slice(0, 32);
   node.fill(0);
   return seed;
+}
+
+function deriveSeed(label: string, secret: Uint8Array, account: number, index: number): Uint8Array {
+  const root = rootOf(label, secret);
+  const seed = seedOf(root, account, index);
+  root.fill(0);
+  return seed;
+}
+
+/** Size of the node every key of a phrase descends from. */
+export const LEAN_ROOT_BYTES = 64;
+
+/**
+ * The node m/44'/1272979177' of a 24-word phrase. A device keeps this instead of the phrase: it gives
+ * every Quantum Key and nothing about the phrase or the account keys.
+ */
+export function leanRootFromBip39(bip39Seed: Uint8Array): Uint8Array {
+  if (!(bip39Seed instanceof Uint8Array) || bip39Seed.length !== 64) throw new Error("the BIP-39 seed must be 64 bytes");
+  return rootOf("leanSPHINCS seed", bip39Seed);
+}
+
+/** The key seed at account and index below a root, equal to `leanSeedFromBip39` for the same phrase. */
+export function leanSeedFromRoot(root: Uint8Array, account = 0, index = 0): Uint8Array {
+  if (!(root instanceof Uint8Array) || root.length !== LEAN_ROOT_BYTES) throw new Error("the key root must be 64 bytes");
+  return seedOf(root, account, index);
 }
 
 /** The scheme's own derivation, from the 64-byte BIP-39 seed of a 24-word phrase. `@qi/keyring` enforces the word count. */
