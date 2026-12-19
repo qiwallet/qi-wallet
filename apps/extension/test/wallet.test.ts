@@ -115,6 +115,15 @@ describe("storage", () => {
     expect(s.sites).toEqual([]);
   });
 
+  it("stores no separate Quantum seed for a 24-word phrase, which brings its own key", async () => {
+    const w = world();
+    const phrase = `${"abandon ".repeat(23)}art`;
+    await w.wallet.run("save", { ...draft, phrase });
+    const secrets = await openSecrets(w.disk!.record!.envelope, PASSWORD);
+    expect(secrets.mnemonic).toBe(phrase);
+    expect(secrets.quantumSeed).toBeNull();
+  });
+
   it("refuses a short password, a bad phrase and a bad key", async () => {
     const w = world();
     expect(await code(w.wallet.run("save", { ...draft, password: "short" }))).toBe("weak_password");

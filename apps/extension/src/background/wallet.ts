@@ -14,6 +14,7 @@ import {
   sealSecrets,
   signerFor,
   type RequestArgs,
+  NEW_PHRASE_WORDS,
   type Review,
   type WalletSecrets,
 } from "@qi/keyring";
@@ -169,8 +170,10 @@ export class Wallet {
     const address = accountAddress(secrets.accountKey).toLowerCase() as Hex;
     const current = this.disk.record;
     if (current && current.address !== address && !draft.replace) throw new Error("has_wallet");
-    // A wallet made here gets its own Quantum seed; one in a backup file is kept as it is.
-    const quantumSeed = secrets.quantumSeed ?? hex(newVaultSeed());
+    // A 24-word phrase brings its Quantum Key with it. Any other wallet gets a random Quantum seed, and
+    // one in a backup file is kept as it is.
+    const fromPhrase = secrets.mnemonic?.split(" ").length === NEW_PHRASE_WORDS;
+    const quantumSeed = secrets.quantumSeed ?? (fromPhrase ? null : hex(newVaultSeed()));
     const envelope = await sealSecrets({ ...secrets, quantumSeed }, draft.password);
     const other = current !== null && current.address !== address;
     this.rejectAll("The wallet changed");
