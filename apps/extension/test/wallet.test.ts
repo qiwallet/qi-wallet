@@ -19,10 +19,10 @@ const TOKEN = "0x5fc5360D0400a0Fd4f2af552ADD042D716F1d168";
 const FRIEND = "0x5B38Da6a701c568545dCfcB03FcB875f56beddC4";
 const draft: Draft = { from: "phrase", phrase: PHRASE, index: 0, password: PASSWORD, replace: false };
 
-type World = { wallet: Wallet; disk: DiskState | null; memory: MemoryState | null; sent: Hex[]; opened: number; setups: number; clock: number; state: () => Promise<Snapshot>; restart: () => Wallet };
+type World = { wallet: Wallet; disk: DiskState | null; memory: MemoryState | null; sent: Hex[]; opened: number; released: number; setups: number; clock: number; state: () => Promise<Snapshot>; restart: () => Wallet };
 
 function world(seed: { disk: DiskState; memory: MemoryState | null } | null = null): World {
-  const w = { disk: seed?.disk ?? null, memory: seed?.memory ?? null, sent: [] as Hex[], opened: 0, setups: 0, clock: seed?.memory?.lastActive ?? 1_797_000_000_000 } as World;
+  const w = { disk: seed?.disk ?? null, memory: seed?.memory ?? null, sent: [] as Hex[], opened: 0, released: 0, setups: 0, clock: seed?.memory?.lastActive ?? 1_797_000_000_000 } as World;
   const platform: Platform = {
     disk: { read: async () => w.disk, write: async (v) => void (w.disk = v) },
     memory: { read: async () => w.memory, write: async (v) => void (w.memory = v) },
@@ -36,6 +36,7 @@ function world(seed: { disk: DiskState; memory: MemoryState | null } | null = nu
       throw new Error(`unexpected ${method}`);
     },
     openApproval: async () => void w.opened++,
+    releaseApproval: () => void w.released++,
     openSetup: async () => void w.setups++,
     changed: () => undefined,
     now: () => w.clock,
@@ -182,6 +183,18 @@ describe("sites", () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+
+  it("keeps the approval window while another request waits and lets it close after the last one", async () => {
+    const w = await connected();
+    const signing = w.wallet.request(SITE, { method: "personal_sign", params: ["hello", ME] });
+    await waiting(w);
+    expect(await w.wallet.run("done", null)).toBe(false);
+    expect(w.released).toBe(0);
+    await answer(w, false);
+    expect(await code(signing)).toBe(4001);
+    expect(await w.wallet.run("done", null)).toBe(true);
+    expect(w.released).toBe(1);
   });
 
   it("keeps the network per site and refuses networks it does not serve", async () => {

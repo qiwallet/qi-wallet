@@ -45,7 +45,7 @@ export function Backup({ kind, back }: { kind: Snapshot["kind"]; back: () => voi
             </Field>
             {error && <p className="msg bad">{error}</p>}
             <button className="btn lg" disabled={!password || busy} onClick={() => void act(save)}>{Icon.download}Download backup file</button>
-            <HoldButton label={`Show ${what}`} busy={busy} disabled={!password} onConfirm={() => void act(reveal)} />
+            <HoldButton label={`Show ${what}`} tone="danger" busy={busy} disabled={!password} onConfirm={() => void act(reveal)} />
           </>
         ) : kind === "phrase" ? (
           <div className="phrase-grid shown">

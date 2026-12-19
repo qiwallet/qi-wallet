@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { describe } from "../../../web/src/app/codes";
 import { fmtEth, fmtUnits, safeBig, shortAddr } from "../../../web/src/lib/format";
 import { HoldButton } from "../../../web/src/native/HoldButton";
@@ -11,8 +11,9 @@ import { call, errorText } from "./client";
 import { tokenInfo } from "./data";
 import { Unlock } from "./Unlock";
 
-/** Covers the gap between an unlock and the signing request that follows it, while the fee is read. */
-const CLOSE_AFTER_MS = 4_000;
+/** After an unlock the request itself still follows, once its fee has been read. */
+const CLOSE_AFTER_UNLOCK_MS = 4_000;
+const CLOSE_AFTER_MS = 250;
 
 const hostOf = (origin: string): string => (origin === INTERNAL ? "Qi Wallet" : new URL(origin).host);
 
@@ -134,9 +135,11 @@ function Request({ p, shield, address }: { p: Pending; shield: boolean; address:
 export function Approve({ state, closes }: { state: Snapshot; closes: boolean }): ReactNode {
   const p = state.pending[0];
   const empty = p === undefined;
+  const last = useRef<Pending["kind"] | null>(null);
+  if (p) last.current = p.kind;
   useEffect(() => {
     if (!empty || !closes) return;
-    const t = window.setTimeout(() => window.close(), CLOSE_AFTER_MS);
+    const t = window.setTimeout(() => void call("done", null).then((ok) => ok && window.close()), last.current === "unlock" ? CLOSE_AFTER_UNLOCK_MS : CLOSE_AFTER_MS);
     return () => window.clearTimeout(t);
   }, [empty, closes]);
 

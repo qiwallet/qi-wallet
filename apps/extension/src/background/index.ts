@@ -57,6 +57,11 @@ async function showApproval(): Promise<void> {
 
 const openApproval = (): Promise<void> => (opening ??= showApproval().finally(() => (opening = null)));
 
+/** The window is about to close itself: a request that arrives now opens a new one and is not refused with it. */
+function releaseApproval(): void {
+  approvalWindow = null;
+}
+
 chrome.windows.onRemoved.addListener((id) => {
   if (id !== approvalWindow) return;
   approvalWindow = null;
@@ -90,6 +95,7 @@ const wallet = new Wallet({
   memory: area<MemoryState>(chrome.storage.session, "unlocked"),
   rpc,
   openApproval,
+  releaseApproval,
   openSetup,
   changed,
   now: () => Date.now(),

@@ -63,6 +63,8 @@ export type UiOps = {
   backup: { args: { password: string }; value: string };
   remove: { args: null; value: null };
   answer: { args: { id: string; ok: boolean }; value: null };
+  /** The approval window has nothing left to show; true lets it close. */
+  done: { args: null; value: boolean };
   chain: { args: { chainId: number }; value: null };
   shield: { args: { on: boolean }; value: null };
   autoLock: { args: { minutes: AutoLock }; value: null };

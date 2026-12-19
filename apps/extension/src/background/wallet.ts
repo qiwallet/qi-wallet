@@ -37,6 +37,8 @@ export interface Platform {
   rpc(chainId: number, method: string, params: unknown[]): Promise<unknown>;
   /** Opens the approval window, or brings the open one forward. */
   openApproval(): Promise<void>;
+  /** Forgets the approval window, which closes itself next. */
+  releaseApproval(): void;
   /** Opens the create or import page. */
   openSetup(): Promise<void>;
   /** Called after every change the screens or connected pages may care about. */
@@ -368,6 +370,11 @@ export class Wallet {
     answer: async ({ id, ok }) => {
       this.answer(id, ok);
       return null;
+    },
+    done: async () => {
+      if (this.asks.length > 0) return false;
+      this.platform.releaseApproval();
+      return true;
     },
     chain: async ({ chainId }) => {
       if (!CHAIN_IDS.includes(chainId)) throw new Error("bad_chain");
