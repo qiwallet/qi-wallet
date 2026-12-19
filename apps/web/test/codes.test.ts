@@ -20,6 +20,10 @@ suite("plain words", () => {
     expect(unlimited).toMatchObject(SHIELD_RESULT);
   });
 
+  it("writes a native amount in ETH, not in wei", () => {
+    expect(describe("intent_native_transfer", { to: `0x${SPENDER}`, value: "1000000000000000" })).toBe("Sends 0.001 ETH to 0x7a3f…91c2.");
+  });
+
   it("drops an empty bracket when a figure is missing", () => {
     expect(describe("check_holders_indexing")).toBe("Holder data is still being indexed");
     expect(describe("check_holders_indexing", { progress: 40 })).toBe("Holder data is still being indexed (40%)");

@@ -1,4 +1,5 @@
 import { errorLabel, type Params } from "../lib/api";
+import { fmtEth } from "../lib/format";
 
 const CODES: Record<string, string> = {
   intent_native_transfer: "Sends {value} ETH to {to}.",
@@ -205,6 +206,8 @@ export function describe(code: string, params: Params = {}): string {
       const raw = Number(params[k.slice(0, -3)]);
       return Number.isFinite(raw) ? (raw / 100).toFixed(raw % 100 === 0 ? 0 : 1) : "?";
     }
+    // Native amounts arrive in wei.
+    if (k === "value") return fmtEth(String(params.value ?? "0"));
     const v = params[k];
     return v === undefined ? "" : formatParam(v);
   });
