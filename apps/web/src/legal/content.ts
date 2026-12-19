@@ -4,7 +4,7 @@ export type Block = string | { list: string[] } | { table: string[][] };
 export type Section = { h: string; body: Block[] };
 export type LegalDoc = { title: string; short: string; intro: string; sections: Section[] };
 
-export const UPDATED = "December 11, 2026";
+export const UPDATED = "December 19, 2026";
 
 export const DOCS: Record<LegalPath, LegalDoc> = {
   "/legal/terms": {
@@ -137,6 +137,7 @@ export const DOCS: Record<LegalPath, LegalDoc> = {
         body: [
           "Your settings, transaction history, address book, quantum keys, passkey identifier and app lock preferences are stored in your browser on your device. They are not sent to our servers. You can delete them at any time from Settings or by clearing your browser data.",
           "Quantum keys are generated on your device. Backups are encrypted on your device before you export them.",
+          "The Qi Wallet browser extension keeps your wallet, sealed with your password, your connected sites and your activity in the extension's own storage on your device. Removing the extension deletes them.",
         ],
       },
       {
@@ -144,6 +145,7 @@ export const DOCS: Record<LegalPath, LegalDoc> = {
         body: [
           { list: [
             "Public blockchain data. When you check an address, open a token or view balances, our servers read public blockchain data for that address or token to answer the request. Addresses you check are not stored with any identifying data.",
+            "Browser extension. To show balances and send transactions, the extension sends your wallet address, the blockchain reads a connected site asks for, and the transactions you signed to our servers, which pass them to the network. It does not send us the sites you visit or anything on their pages, and requests are judged on your device. Data handled by the extension is used only to run the wallet, in line with the user data policy of the browser's web store, including its Limited Use requirements.",
             "Technical data. Our hosting provider processes your IP address to deliver the site and to apply rate limits. Our request logs record the route, status and duration of a request, never the address you checked.",
             "Qi Mind. When you ask Qi Mind a question, the text of the open conversation is sent through our servers to an AI model provider to write the answer, together with public market data from our index. A pasted address or signing request is checked by our own services first. We do not store the conversation or write its text to our logs; it stays in your open browser tab until you close it or start a new chat. Do not paste a recovery phrase, private key or password into Qi Mind.",
             "Bridge requests. When you request a Quantum Swap quote, the amount, the networks and your wallet address are sent to the bridge service that prices and executes the transfer.",
@@ -154,7 +156,7 @@ export const DOCS: Record<LegalPath, LegalDoc> = {
       },
       {
         h: "3. What we never do",
-        body: [{ list: ["Sell or rent your data.", "Show ads or use advertising trackers.", "Use third-party analytics or tracking pixels.", "Ask for your recovery phrase or private key, or receive it. What you type on the app's import screen stays on your device."] }],
+        body: [{ list: ["Sell or rent your data.", "Show ads or use advertising trackers.", "Use third-party analytics or tracking pixels.", "Ask for your recovery phrase or private key, or receive it. What you type on the import screen of the app or the extension stays on your device."] }],
       },
       {
         h: "4. Third parties",

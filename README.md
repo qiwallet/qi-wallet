@@ -117,6 +117,7 @@ browser reads the chain only through our API, and the vault has no admin.
 | Workspace | Package | Purpose |
 |---|---|---|
 | [`apps/web`](apps/web) | `@qi/web` | Landing page, docs, legal pages and the Qi Wallet app |
+| [`apps/extension`](apps/extension) | `@qi/extension` | Browser extension: the wallet for any site, with Quantum Shield on every request (not in a web store yet) |
 | [`apps/api`](apps/api) | `@qi/api` | One service: the JSON API under `/api` plus the built web app |
 | [`packages/core`](packages/core) | `@qi/core` | Request decoder, Quantum Shield rules, stable codes, chain config, data clients |
 | [`packages/pq-crypto`](packages/pq-crypto) | `@qi/pq-crypto` | ML-DSA, X-Wing, Lamport one-time keys and the encrypted backup |
@@ -190,6 +191,8 @@ The container drops to the unprivileged `node` user after handing it the data vo
 npm run typecheck   # every workspace
 npm test            # Vitest in every workspace that has tests
 npm run build       # web and API bundles
+npm run package -w @qi/extension   # the extension, as apps/extension/dist and a zip in release/
+npm run smoke -w @qi/extension     # a page connects and signs through those built files
 
 cd contracts
 npm ci              # the pinned Solidity library

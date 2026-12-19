@@ -5,6 +5,7 @@ WORKDIR /app
 COPY package.json package-lock.json tsconfig.base.json ./
 COPY apps/api/package.json apps/api/package.json
 COPY apps/web/package.json apps/web/package.json
+COPY apps/extension/package.json apps/extension/package.json
 COPY packages/core/package.json packages/core/package.json
 COPY packages/pq-crypto/package.json packages/pq-crypto/package.json
 COPY packages/risk-engine/package.json packages/risk-engine/package.json

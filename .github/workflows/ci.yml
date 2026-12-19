@@ -44,6 +44,20 @@ jobs:
       - name: Build
         run: npm run build
 
+      - name: Package the extension
+        run: npm run package -w @qi/extension
+
+      - name: Run the packaged extension's scripts
+        run: npm run smoke -w @qi/extension
+
+      - name: Keep the extension zip
+        if: matrix.node == 24
+        uses: actions/upload-artifact@v4
+        with:
+          name: qi-wallet-extension
+          path: apps/extension/release/*.zip
+          if-no-files-found: error
+
   contracts:
     name: Contracts
     runs-on: ubuntu-latest

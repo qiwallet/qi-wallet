@@ -1,0 +1,23 @@
+{
+  "manifest_version": 3,
+  "name": "Qi Wallet",
+  "short_name": "Qi Wallet",
+  "description": "A wallet that reads every request before you sign it, in plain words. Your keys stay on your device.",
+  "minimum_chrome_version": "116",
+  "icons": { "16": "icons/icon-16.png", "32": "icons/icon-32.png", "48": "icons/icon-48.png", "128": "icons/icon-128.png" },
+  "action": {
+    "default_title": "Qi Wallet",
+    "default_popup": "index.html",
+    "default_icon": { "16": "icons/icon-16.png", "32": "icons/icon-32.png" }
+  },
+  "background": { "service_worker": "background.js" },
+  "content_scripts": [
+    { "matches": ["https://*/*", "http://localhost/*", "http://127.0.0.1/*"], "js": ["content.js"], "run_at": "document_start" },
+    { "matches": ["https://*/*", "http://localhost/*", "http://127.0.0.1/*"], "js": ["inpage.js"], "run_at": "document_start", "world": "MAIN" }
+  ],
+  "permissions": ["storage", "alarms"],
+  "host_permissions": ["https://qiwallet.tech/*"],
+  "content_security_policy": {
+    "extension_pages": "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://qiwallet.tech; font-src 'self'; connect-src https://qiwallet.tech; base-uri 'none'; form-action 'none'; frame-ancestors 'none'; object-src 'none'"
+  }
+}

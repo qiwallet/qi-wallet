@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
-import { evaluateRequest, type DecodeResult } from "@qi/core";
+import { assessSigning, type SigningVerdict } from "@qi/core";
 import type { Review } from "@qi/keyring";
 import { describe } from "../app/codes";
 import { shieldOn } from "../app/shield";
@@ -12,30 +12,6 @@ import { HoldButton } from "./HoldButton";
 import { Icon } from "./icons";
 import { Sheet } from "./Sheet";
 import { Field, Glyph, Row, Spinner, VERDICT_WORD } from "./ui";
-
-/**
- * Shield rules that stop a built-in signature while Quantum Shield is on. The account-level rules
- * that deny unknown contracts and new recipients are left out: they are written for the Qi account's
- * on-chain policy, and the app's own trade, swap and transfer flows already check those targets.
- */
-const HARD_RULES = new Set([
-  "rule_unlimited_approval",
-  "rule_operator_not_registry",
-  "rule_permit_spender_not_allowed",
-  "rule_typed_data_permit_like",
-  "rule_marketplace_order",
-  "rule_transfer_from_self",
-  "rule_delegatecall",
-  "rule_delegate_unknown",
-  "rule_authorization_all_chains",
-  "rule_blind_signature",
-  "rule_chain_mismatch",
-  "rule_malformed_request",
-  "rule_recipient_lookalike",
-  "rule_siwe_domain_mismatch",
-  "rule_siwe_address_mismatch",
-  "rule_siwe_chain_mismatch",
-]);
 
 export function chainName(id: number): string {
   if (id === CHAIN.id) return CHAIN.name;
@@ -87,22 +63,15 @@ export function UnlockSheet(): ReactNode {
 
 type Tx = { to?: string; value?: string; data?: string; gas?: string; maxFeePerGas?: string };
 
-function verdictOf(review: Review): { result: DecodeResult; tone: "safe" | "attention" | "blocked"; hard: DecodeResult["reasons"] } {
-  const result = evaluateRequest({
+const verdictOf = (review: Review): SigningVerdict =>
+  assessSigning({
     kind: review.kind,
     payload: review.payload,
-    context: {
-      chainId: review.chainId,
-      origin: window.location.origin,
-      mode: "normal",
-      from: review.from,
-      addressBook: addressBook.get().map((c) => ({ address: c.address, addedAt: c.addedAt, label: c.label })),
-    },
-  } as Parameters<typeof evaluateRequest>[0]);
-  const hard = result.reasons.filter((r) => HARD_RULES.has(r.code));
-  const tone = hard.length > 0 ? "blocked" : result.verdict === "blocked" ? "attention" : result.verdict;
-  return { result, tone, hard };
-}
+    chainId: review.chainId,
+    origin: window.location.origin,
+    from: review.from,
+    addressBook: addressBook.get().map((c) => ({ address: c.address, addedAt: c.addedAt, label: c.label })),
+  });
 
 export function SignSheet(): ReactNode {
   const ask = useStore(signAsk);

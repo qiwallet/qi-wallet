@@ -8,6 +8,9 @@ under Added, Changed, Fixed and Security. Dates are UTC. Quantum Check keeps its
 
 ### Added
 
+- **The browser extension**, version 0.1.0 (`apps/extension`), not in a web store yet. Sites find it through EIP-6963.
+  Every request is read on your device and shown in plain words; dangerous ones are stopped while Quantum Shield is on.
+  It opens the same recovery phrases and backup files as the web app and asks for two browser permissions.
 - **The official QIW contract** `0x6143cc761677c5C536D3Fd7Aae74644FBD8e8b79` on chain 4663, shown with a copy button on
   the website and in the docs, first on the Quantum Trade screen and marked Official on its token page.
 - **A wallet inside the app.** Create one with a 12-word recovery phrase (you confirm three words),
@@ -47,6 +50,10 @@ under Added, Changed, Fixed and Security. Dates are UTC. Quantum Check keeps its
 - Token links on Quantum Trade come from the launchpad feed.
 - The Quantum Shield switch and the Quantum Keys status moved to Settings.
 - The live ETH price moved from the landing page to the wallet dashboard.
+
+### Fixed
+
+- **The signing sheet showed native amounts in wei.** It now reads "Sends 0.001 ETH" instead of the raw number.
 
 ### Security
 
