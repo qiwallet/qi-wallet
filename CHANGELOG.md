@@ -8,12 +8,20 @@ under Added, Changed, Fixed and Security. Dates are UTC. Quantum Check keeps its
 
 ### Added
 
+- **The Quantum Key**, one reusable hash-based key in place of one-time keys. It uses leanSPHINCS v0.1: signatures shrink
+  from 16,384 to 6,772 bytes. The app builds it in a background worker, counts every signing request and verifies each
+  signature on the device. Quantum Transfer rehearses with it.
+- **Quantum Vault v3**, deployed on testnet 46630 and on chain 4663 at `0x9192B9Eb5336DD8FEeb965a083e7DF2aFd76dfd6`, source verified.
+  A spend needs the wallet and the Quantum Key, and costs about 295,000 gas, 56% less than v2. No admin, a cap of
+  0.05 ETH per vault, and no external audit yet. The app does not open deposits.
+- **24-word recovery phrases for new wallets**, in the app and the extension. The same words bring back the Quantum Key.
+  Wallets with 12 words keep working.
 - **The browser extension**, version 0.1.0 (`apps/extension`), not in a web store yet. Sites find it through EIP-6963.
   Every request is read on your device and shown in plain words; dangerous ones are stopped while Quantum Shield is on.
   It opens the same recovery phrases and backup files as the web app and asks for two browser permissions.
 - **The official QIW contract** `0x6143cc761677c5C536D3Fd7Aae74644FBD8e8b79` on chain 4663, shown with a copy button on
   the website and in the docs, first on the Quantum Trade screen and marked Official on its token page.
-- **A wallet inside the app.** Create one with a 12-word recovery phrase (you confirm three words),
+- **A wallet inside the app.** Create one with a recovery phrase (you confirm three words),
   or import one by recovery phrase, private key or Qi backup file. It is sealed on your device with
   your password, locks itself after the auto-lock time, and asks before every signature with the
   network, amount, fee and the Quantum Shield reading. Show the phrase or key again, or download an

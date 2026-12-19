@@ -5,24 +5,24 @@ import { QubitButton } from "../components/QubitButton";
 
 const STEPS = [
   {
-    k: "Generate",
-    t: "512 secrets, made on your device",
-    b: "Your device draws 256 pairs of random 32-byte secrets and hashes each one with keccak256. The hash of all 512 hashes is your commitment: 32 bytes, the only thing the vault ever stores.",
+    k: "Build",
+    t: "A tree of hashes, made on your device",
+    b: "Your device grows a tree of 1,024 hashed branches from one secret. Its root is your public key: 40 bytes, the only part the vault ever stores.",
   },
   {
     k: "Sign",
-    t: "Every bit opens one secret",
-    b: "The transfer is hashed into 256 bits: amount, recipient, chain, vault, nonce, expiry and your next key. For each bit you reveal one secret of its pair. A 0 opens the first, a 1 opens the second.",
+    t: "Every signature opens its own path",
+    b: "The transfer is hashed into 40 bytes: amount, recipient, chain, vault, nonce and expiry. Those bytes choose which leaves to open and the path that leads them up to the root.",
   },
   {
     k: "Verify",
-    t: "The vault rebuilds your key",
-    b: "The contract hashes every revealed secret, adds the hashes you kept closed and rebuilds the commitment. One wrong byte anywhere and it no longer matches. Your wallet signature is checked in the same call.",
+    t: "The vault climbs back to your root",
+    b: "The contract hashes the opened leaves up the path. Only the right transfer arrives at your root, and one changed bit anywhere ends somewhere else. Your wallet signature is checked in the same call.",
   },
   {
-    k: "Rotate",
-    t: "Used once, then retired",
-    b: "The same transfer installs your next commitment. A revealed key can never sign again, so a recorded signature is worth nothing to anyone who copies it.",
+    k: "Repeat",
+    t: "The same key, again and again",
+    b: "Each signature opens a path of its own, so one key serves more than 100,000 of them. Your vault can still move to a new key whenever you want.",
   },
 ];
 
@@ -47,14 +47,14 @@ function Board({ step }: { step: number }): ReactNode {
         <i />
       </div>
       <div className="lp-commit">
-        <span className="lp-commit-label mono">Commitment</span>
+        <span className="lp-commit-label mono">Root</span>
         <span className="lp-commit-key mono">
-          <b className="old">key #7 0x5f2c…a91e</b>
-          <b className="new">key #8 0x93d0…17b4</b>
+          <b className="old">signature #7</b>
+          <b className="new">signature #8</b>
         </span>
         <span className="lp-commit-ok">Match</span>
       </div>
-      <div className="lp-caption mono">16 of 256 pairs shown</div>
+      <div className="lp-caption mono">16 branches shown</div>
     </div>
   );
 }
@@ -85,9 +85,9 @@ export function Tech(): ReactNode {
           <span className="eyebrow" data-reveal="eyebrow">Under the hood</span>
           <h2 className="display" data-reveal="lines">Hash-based signatures. The math quantum computers cannot shortcut.</h2>
           <p data-reveal="up">
-            Quantum Transfer signs with keys made of hashes, the oldest and best understood idea in post-quantum
-            cryptography and the same family as the standardized SLH-DSA, LMS and XMSS schemes. We bring it to everyday ETH
-            transfers, on top of the wallet you already use.
+            Your Quantum Key is made of hashes, the oldest and best understood idea in post-quantum cryptography and the
+            same family as the standardized SLH-DSA. We bring it to everyday ETH transfers, on top of the wallet you already
+            use.
           </p>
         </div>
 
@@ -121,17 +121,17 @@ export function Tech(): ReactNode {
           </article>
           <article className="vs-card glass accent" data-tilt="6">
             <span className="vs-tag mono z1">Quantum Transfer</span>
-            <h3 className="display z2">keccak256 one-time keys</h3>
+            <h3 className="display z2">A hash-based Quantum Key</h3>
             <p className="z1">
-              Against hashes, the best known quantum attack is Grover's search, which only takes a square root: 2^256
-              becomes 2^128. That is still far beyond any computer that will ever be built.
+              Hashes have no structure for Shor's algorithm to use. The best known quantum attack is Grover's search: faster
+              guessing, with no shortcut to your key.
             </p>
-            <div className="vs-meter ok z2"><i /><span className="mono">Holds at 2^128</span></div>
+            <div className="vs-meter ok z2"><i /><span className="mono">No known shortcut</span></div>
           </article>
         </div>
 
         <div className="tech-more" data-reveal="up">
-          <QubitButton variant="glass" href="/docs/one-time-signatures" onClick={() => navigate("/docs/one-time-signatures")}>Read the full specification</QubitButton>
+          <QubitButton variant="glass" href="/docs/quantum-key" onClick={() => navigate("/docs/quantum-key")}>Read the full specification</QubitButton>
         </div>
       </div>
     </section>

@@ -6,7 +6,7 @@ const CLAIMS: Claim[] = [
   {
     shape: "hex",
     t: "Two keys, two kinds of math",
-    b: "Every Quantum Transfer needs your wallet's ECDSA signature and a one-time keccak256 signature. A quantum computer that derives your wallet key still cannot move vault ETH.",
+    b: "Every Quantum Transfer needs your wallet's ECDSA signature and a hash-based one from your Quantum Key. The vault refuses either one alone.",
   },
   {
     shape: "bolt",
@@ -50,10 +50,10 @@ export function Security(): ReactNode {
           ))}
         </div>
         <div className="claims-proof" data-reveal="up">
-          <span><b className="display">247</b> automated contract tests</span>
+          <span><b className="display">329</b> automated contract tests</span>
           <span><b className="display">0</b> admin keys</span>
-          <span><b className="display">32 B</b> stored per vault key</span>
-          <span><b className="display">2^128</b> quantum work to forge</span>
+          <span><b className="display">19/19</b> live checks on chain 4663</span>
+          <span><b className="display">7 days</b> public exit delay</span>
         </div>
       </div>
     </section>

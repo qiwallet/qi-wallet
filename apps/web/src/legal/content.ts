@@ -40,7 +40,7 @@ export const DOCS: Record<LegalPath, LegalDoc> = {
       {
         h: "4. Quantum features",
         body: [
-          "Quantum Transfer and Quantum Vault rely on one-time keys. Each key must sign exactly once; Qi Wallet arms a new key with every transfer. If your quantum key backup is lost, a vault can only be emptied through the classical exit after its public timelock.",
+          "Quantum Transfer and Quantum Vault rely on a hash-based Quantum Key next to your wallet key. If the recovery phrase or backup file of your Quantum Key is lost, a vault can only be emptied through the classical exit after its public timelock.",
           "Quantum features may be released in stages, on test networks first, and may carry limits such as a maximum vault balance. Quantum Staking is planned and is not available yet.",
         ],
       },
@@ -248,7 +248,7 @@ export const DOCS: Record<LegalPath, LegalDoc> = {
       {
         h: "3. Cryptography risk",
         body: [
-          "Quantum Transfer combines a one-time hash-based signature with your wallet's ECDSA signature. Its security assumes keccak256 remains preimage resistant. A one-time key that signs twice leaks part of itself; Qi Wallet arms a new key with every transfer to prevent this. The progress of quantum computing is uncertain, and the outer transaction and the networks themselves still rely on classical signatures.",
+          "Quantum Transfer combines a hash-based signature with your wallet's ECDSA signature. The hash-based scheme, leanSPHINCS v0.1, is new: its authors are still having it reviewed and advise against relying on it in production, and it may change. Qi Wallet therefore keeps your wallet signature required and limits each vault. One key may serve a limited number of signatures; Qi Wallet counts them and moves to a new key in time. The progress of quantum computing is uncertain, and the outer transaction and the networks themselves still rely on classical signatures.",
         ],
       },
       {

@@ -16,9 +16,9 @@ const introduction: DocPage = {
             <DocLink to="quantum-shield">Quantum Shield</DocLink> reads any request in plain words and, while it is on,
             stops buys of tokens that fail Quantum Check.{" "}
             <DocLink to="quantum-check">Quantum Check</DocLink> judges a token before you swap.{" "}
-            <DocLink to="quantum-transfer">Quantum Transfer</DocLink> signs ETH transfers with hash-based one-time
-            signatures that a quantum computer cannot forge: a rehearsal on mainnet today, with the Quantum Vault live on
-            testnet 46630.
+            <DocLink to="quantum-transfer">Quantum Transfer</DocLink> adds a hash-based signature to
+            ETH transfers, from one reusable Quantum Key. In the app it is a rehearsal today, and the Quantum Vault that
+            checks it is deployed on chain 4663.
           </p>
           <p>
             Around that core sit the tools you expect from a daily wallet: Quantum Trade for launches, Quantum Swap for moving
@@ -32,9 +32,9 @@ const introduction: DocPage = {
       body: (
         <Cards
           items={[
-            ["Two kinds of math", "A Quantum Vault spend needs your wallet's signature and a hash-based one-time signature. Breaking one is not enough."],
-            ["Rotation inside the signature", "Every quantum signature commits the next key in the same message. Rotation costs no extra transaction and can never be skipped."],
-            ["32 bytes on chain", "The vault stores one hash per owner instead of a 16 KB public key. The signature carries everything else."],
+            ["Two kinds of math", "A Quantum Transfer needs your wallet's signature and a hash-based one from your Quantum Key. One without the other is refused."],
+            ["One key, many signatures", "The Quantum Key signs again and again. Signatures are 59% smaller than the one-time ones it replaces, and a spend costs less than half the gas."],
+            ["24 words, everything back", "One recovery phrase restores your wallet and your Quantum Key, through a derivation that uses hashes only."],
             ["Refuse, not warn", "Shield and Check decide with stable rule codes. With the Shield on, a failed check stops the buy, and every block comes with its reason and a next safe step."],
             ["Fail closed", "When a mandatory check cannot run, the answer is reject. Silence never counts as safe."],
             ["Crypto agility", "The planned Qi account keeps signature schemes in a registry, so it can change its math without moving funds."],
@@ -48,7 +48,7 @@ const introduction: DocPage = {
         <Tiles
           items={[
             ["quickstart", "Quickstart", "From install to your first Quantum Transfer."],
-            ["one-time-signatures", "One-time signatures", "The scheme, our parameters and the half-open signature."],
+            ["quantum-key", "Quantum Key", "The scheme, the numbers and how the app treats the key."],
             ["message-binding", "Message binding", "Ten fields that pin a signature to one transfer."],
             ["quantum-shield", "Quantum Shield", "Rule codes, three states and deny by default."],
             ["quantum-check", "Quantum Check", "Ten checks and the fail-closed law."],
@@ -72,8 +72,8 @@ const quickstart: DocPage = {
         <Steps
           items={[
             ["Open Qi Wallet", <p>Launch the app from the website. It installs to your home screen and runs full screen.</p>],
-            ["Get a wallet", <p>Tap Connect wallet. Create a new wallet in the app (12 words, sealed on your device with your password), import one you already have with its recovery phrase, private key or Qi backup file, or connect the wallet you already use from its app browser or a browser extension. Keys stay on your device; Qi Wallet's servers never see them.</p>],
-            ["Write down your phrase", <p>A new wallet shows its 12 words once and asks for three of them back. Then download the encrypted backup file from Settings, which also holds your Quantum key.</p>],
+            ["Get a wallet", <p>Tap Connect wallet. Create a new wallet in the app (24 words, sealed on your device with your password), import one you already have with its recovery phrase, private key or Qi backup file, or connect the wallet you already use from its app browser or a browser extension. Keys stay on your device; Qi Wallet's servers never see them.</p>],
+            ["Write down your phrase", <p>A new wallet shows its 24 words once and asks for three of them back. The same words bring back your Quantum Key. An encrypted backup file is one tap away in Settings.</p>],
             ["Lock with a passkey", <p>Unlock with the biometrics or PIN your device already uses. See <DocLink to="passkey-lock">Passkey lock</DocLink>.</p>],
             ["Fund it", <p>Show your Quantum Receive code. The chain id is inside it, so the sender pays on the right network.</p>],
             ["Scan yourself", <p>Run Quantum Radar on your address to see what is exposed today.</p>],
@@ -86,22 +86,22 @@ const quickstart: DocPage = {
       body: (
         <Steps
           items={[
-            ["Create a quantum key", <p>On the Quantum key step the app creates a 32-byte seed with your device's random source. Every one-time key is derived from it, and nothing is sent anywhere.</p>],
+            ["Get your Quantum Key", <p>A wallet with 24 words already has it. Any other wallet creates one on the Quantum Key step, from your device's random source. Nothing is sent anywhere.</p>],
             ["Compose", <p>Send to any address or to a Quantum Vault, then enter the recipient and the amount. Quantum Shield holds a look-alike of a saved contact until you confirm it. The signature expires ten minutes after it is made.</p>],
-            ["Sign", <p>The current one-time key signs the transfer and commits the next key in the same message. The app verifies the signature on your device right away.</p>],
-            ["Rehearse", <p>On mainnet today the transfer is a rehearsal: signed and verified on your device, with nothing sent. The <DocLink to="quantum-vault">Quantum Vault</DocLink> that settles transfers on chain is live on testnet 46630.</p>],
-            ["Keep the receipt", <p>Every transfer, rehearsal included, ends with a Quantum Receipt: the key used, the key armed, the message hash and the signature that was verified.</p>],
+            ["Sign", <p>The Quantum Key signs the exact transfer, and the app verifies the signature on your device right away.</p>],
+            ["Rehearse", <p>In the app the transfer is a rehearsal today: signed and verified on your device, with nothing sent. The <DocLink to="quantum-vault">Quantum Vault</DocLink> that settles transfers is deployed on chain 4663.</p>],
+            ["Keep the receipt", <p>Every transfer, rehearsal included, ends with a Quantum Receipt: the key that signed, the signature number and the message that was verified.</p>],
           ]}
         />
       ),
     },
     {
-      h: "Back up the seed",
+      h: "Back up your keys",
       body: (
         <KeyIdea title="One backup covers every future key">
-          Every one-time key is derived from the same seed, so a single encrypted backup restores the whole chain of keys. The
-          file is sealed with a password-derived key and authenticated encryption. Details in{" "}
-          <DocLink to="key-schedule">Key schedule and rotation</DocLink>.
+          Every Quantum Key of a wallet comes from the same secret, so the 24 words, or one encrypted file, restore them all.
+          The file is sealed with a password-derived key and authenticated encryption. Details in{" "}
+          <DocLink to="key-schedule">Phrase, backup and rotation</DocLink>.
         </KeyIdea>
       ),
     },
@@ -119,10 +119,10 @@ const architecture: DocPage = {
       body: (
         <Layers
           rows={[
-            ["L1", "Device", "Keys, the one-time seed and the passkey live here. Signing happens here and nowhere else."],
+            ["L1", "Device", "Your wallet key, the Quantum Key and the passkey live here. Signing happens here and nowhere else."],
             ["L2", "Quantum Shield", "Decodes any request into plain language and applies the rule set, so you see a verdict and its reason."],
             ["L3", "Services", "Quantum Check, Quantum Radar and the live index read the chain through one API. They advise and never hold keys."],
-            ["L4", "Contracts", "The Quantum Vault verifies one-time signatures and enforces rotation, limits and the exit timelock. Live on testnet 46630."],
+            ["L4", "Contracts", "The Quantum Vault verifies Quantum Key signatures and enforces the nonce, the cap and the exit timelock. Deployed on chain 4663."],
             ["L5", "Chain 4663", "Blocks about every 100 ms, gas in ETH and a native P-256 verifier for passkeys."],
           ]}
         />
@@ -135,8 +135,8 @@ const architecture: DocPage = {
           nodes={[
             { t: "You", s: "compose" },
             { t: "Shield", s: "decode + rules" },
-            { t: "Device", s: "one-time signature" },
-            { t: "Vault", s: "verify + rotate", accent: true },
+            { t: "Device", s: "Quantum Key signature" },
+            { t: "Vault", s: "verify both", accent: true },
             { t: "Receipt", s: "verifiable" },
           ]}
         />

@@ -77,7 +77,7 @@ export function Hero(): ReactNode {
           </h1>
           <p className="hero-lead">
             One wallet for Quantum Trade, Quantum Shield and Quantum Transfer. Read any request in plain words, run every
-            buy through Quantum Check, and sign with hash-based one-time keys that tomorrow's computers cannot forge.
+            buy through Quantum Check, and add a hash-based Quantum Key made for the day today's signatures break.
           </p>
           <div className="hero-cta">
             <QubitButton href="/app" onClick={(e) => launchApp(e.currentTarget, "/app")}>Open Qi Wallet</QubitButton>

@@ -35,8 +35,12 @@ const NOT_FOUND: DocPage = {
   ],
 };
 
+/** Pages that changed name; old links keep working. */
+const MOVED: Record<string, string> = { "one-time-signatures": "quantum-key" };
+
 function pageFor(path: string): DocPage {
-  const slug = path.replace(/^\/docs\/?/, "");
+  const asked = path.replace(/^\/docs\/?/, "");
+  const slug = MOVED[asked] ?? asked;
   if (!slug) return HOME;
   return PAGES.find((p) => p.slug === slug) ?? NOT_FOUND;
 }

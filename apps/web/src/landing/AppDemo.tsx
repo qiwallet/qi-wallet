@@ -19,7 +19,7 @@ const STEPS: Step[] = [
   {
     id: "transfer",
     title: "Quantum Transfer",
-    body: "A small step-by-step sheet signs your transfer with a one-time hash key, verifies it on your device and hands you a Quantum Receipt.",
+    body: "A small step-by-step sheet signs your transfer with your Quantum Key, verifies it on your device and hands you a Quantum Receipt.",
   },
   {
     id: "radar",

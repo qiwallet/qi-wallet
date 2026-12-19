@@ -20,10 +20,10 @@ quantum-safe signatures. A connected outside wallet keeps working exactly as tod
 
 ## 2. Create
 
-1. A 12-word recovery phrase from 128 bits of the platform's secure random source (BIP-39,
+1. A 24-word recovery phrase from 256 bits of the platform's secure random source (BIP-39,
    English list). The account is the first standard Ethereum path, `m/44'/60'/0'/0/0`, so the
    phrase also opens the same address in any other wallet.
-2. The phrase is shown once, behind a tap, as twelve numbered words. The user confirms three
+2. The phrase is shown once, behind a tap, as numbered words. The user confirms three
    words picked at random before going on. Copy is allowed; screenshots cannot be blocked on the
    web and nothing pretends otherwise.
 3. The user sets a password (at least 12 characters, `PASSWORD_MIN_LENGTH` in `@qi/keyring`).
@@ -135,7 +135,8 @@ address stay exposed. The vault holds ETH only, up to its cap.
 
 ## Decisions (owner, 2026-12-11)
 
-1. New wallets use a 12-word phrase, so they move to any other wallet.
+1. New wallets use a 24-word phrase (2026-12-19; 12 words before that), so they move to any other wallet and
+   their Quantum Key comes back with the phrase. Wallets with 12 words keep working and can still be imported.
 2. Import by recovery phrase is allowed on `/app/import` only. The legal pages now say nobody from
    Qi Wallet ever asks for a phrase anywhere else.
 3. Quantum Upgrade step 3 waits for the vault v2 client update, then goes live on testnet.

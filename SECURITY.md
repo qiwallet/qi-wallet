@@ -12,14 +12,18 @@ Read this first. It is the honest state of the project today.
   `contracts/reviews/2026-12-09-quantum-vault.md`. Its 2 medium findings are fixed in vault v2
   (commit `2c4afce`), reviewed in the same report. `contracts/AUDIT.md` is an internal self-review of the account modules against our
   threat model. Neither replaces an external audit by an independent firm.
-- **The Quantum Vault is on testnet only.** Vault v2 is deployed on testnet 46630 at
-  `0x8CC131857864c84b87300De4b711a4C7582585d4`, with source verified on the testnet explorer. No
-  Quantum Vault is deployed on mainnet (chain 4663), and the app runs Quantum Transfer in rehearsal
-  mode until one is.
-- **The Lamport verifier has not been reviewed by a cryptographer.** It is a textbook construction
-  over keccak256, written in this repository. The post-quantum library we wrap has a self-audit only.
+- **Quantum Vault v3 is deployed without an external audit.** It runs on chain 4663 at
+  `0x9192B9Eb5336DD8FEeb965a083e7DF2aFd76dfd6` and on testnet 46630 at
+  `0x8fEF00A27736528381F22C27BA4336E7872763C9`, source verified on both. The project rules ask for an
+  external audit before a mainnet deployment; the owner set that aside for this contract on 2026-12-19. Each vault is
+  capped at 0.05 ETH, there is no admin, and the app does not open deposits: it runs Quantum Transfer in rehearsal mode.
+- **Its signature scheme is new.** leanSPHINCS v0.1 is still under review by its authors, who advise against using it in
+  production. Every spend therefore also needs the wallet signature, and the classical exit needs no Quantum Key. The
+  verifier is their reference contract, unchanged, pinned by code hash. The signer is ours, checked byte for byte
+  against their published vectors, and has not been reviewed by a cryptographer. Neither has the Lamport verifier of
+  versions 1 and 2. The post-quantum library we wrap has a self-audit only.
 - **The Quantum Vault's classical exit is classical.** It needs only the wallet key: after a public
-  7-day delay it moves the whole balance unless a one-time signature cancels it, so owners must watch
+  7-day delay it moves the whole balance unless the Quantum Key cancels it, so owners must watch
   for exit requests they did not make.
 - **The account modules are not deployed.** The validator, policy hook, escape hatch, swap gate and
   registries in `contracts/` are built and tested, and run nowhere.
@@ -33,8 +37,8 @@ Read this first. It is the honest state of the project today.
 - **Quantum Check filters contract-level traps, not market risk.** A token that passes can still lose
   value.
 
-Nothing in this repository asks anyone to place mainnet funds in a contract we wrote. No mainnet
-deployment happens without an external audit and the owner's explicit approval.
+Nothing in this repository or the app asks anyone to place mainnet funds in a contract we wrote. A mainnet
+deployment needs an external audit and the owner's explicit approval; vault v3 is the one exception, described above.
 
 ## Supported versions
 
@@ -43,7 +47,7 @@ Qi Wallet is pre-1.0 and ships from `main`.
 | Version | Supported |
 |---|---|
 | `main` and the live deployment | Yes |
-| Quantum Vault on testnet 46630 (address above) | Yes |
+| Quantum Vault v3 on chain 4663 and testnet 46630 (addresses above) | Yes |
 | Older commits, forks and self-hosted copies | No |
 
 ## Reporting a vulnerability
@@ -70,7 +74,7 @@ reporters in the advisory unless you ask us not to. We do not offer a bug bounty
 
 In scope:
 
-- **Contracts** (`contracts/`): the Quantum Vault, including its testnet deployment, the Lamport
+- **Contracts** (`contracts/`): the Quantum Vault, including its deployments, the Lamport
   verifier, and the account modules (validator, policy hook, escape hatch, swap gate, registries).
   Examples: a spend without both signatures, a one-time key accepted twice, signature replay across
   chains, vaults or nonces, a timelock that can be skipped, a policy rule that can be bypassed.

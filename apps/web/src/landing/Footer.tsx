@@ -49,7 +49,7 @@ export function Footer(): ReactNode {
             <nav className="footer-links" aria-label="Docs">
               <span className="footer-head mono">Docs</span>
               <a href="/docs" onClick={page("/docs")}>Introduction</a>
-              <a href="/docs/one-time-signatures" onClick={page("/docs/one-time-signatures")}>One-time signatures</a>
+              <a href="/docs/quantum-key" onClick={page("/docs/quantum-key")}>Quantum Key</a>
               <a href="/docs/quantum-shield" onClick={page("/docs/quantum-shield")}>Quantum Shield</a>
               <a href="/docs/api" onClick={page("/docs/api")}>API reference</a>
             </nav>

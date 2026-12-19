@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 
-export type DocStatus = "Live" | "Testnet" | "Next" | "Planned";
+export type DocStatus = "Live" | "Deployed" | "Rehearsal" | "Testnet" | "Next" | "Planned";
 
 export interface DocSection {
   h: string;

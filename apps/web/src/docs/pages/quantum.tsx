@@ -1,11 +1,11 @@
 import type { DocPage } from "../types";
-import { Cards, Code, DocLink, Flow, KeyIdea, LamportFigure, Steps, Table } from "../ui";
+import { Cards, Code, DocLink, Flow, KeyIdea, Steps, Table } from "../ui";
 
 const quantumTransfer: DocPage = {
   slug: "quantum-transfer",
   title: "Quantum Transfer",
-  status: "Testnet",
-  lead: "Send ETH with a signature a quantum computer cannot forge. Every transfer uses a fresh one-time key and retires it in the same step.",
+  status: "Rehearsal",
+  lead: "Send ETH with two signatures: the one your wallet always makes, and a hash-based one from your Quantum Key.",
   keywords: "send transfer quantum resistant post-quantum vault",
   sections: [
     {
@@ -18,9 +18,8 @@ const quantumTransfer: DocPage = {
             the private key. Every address that has ever sent is waiting on that day.
           </p>
           <p>
-            Hash functions carry none of that structure. The best known quantum attack on a keccak256 preimage is Grover's
-            search, which still needs about 2<sup>128</sup> operations. Quantum Transfer moves the part of the signature that
-            matters onto hashes alone.
+            Hash functions carry none of that structure. The best known quantum attack on them is Grover's search, which speeds
+            up guessing and finds no shortcut. Quantum Transfer adds a signature made of hashes alone.
           </p>
         </>
       ),
@@ -30,11 +29,11 @@ const quantumTransfer: DocPage = {
       body: (
         <Steps
           items={[
-            ["Arm", "A 32-byte seed on your device derives key #0. Its 32-byte commitment opens your vault."],
-            ["Compose", "Action, recipient, amount, expiry and the commitment of the next key form the message."],
-            ["Sign", "For each of the 256 digest bits, one secret is revealed and the other half is sent as its hash."],
-            ["Verify", "The vault rebuilds the full public key from the signature and compares its hash with the commitment."],
-            ["Rotate", "The next commitment is installed, the nonce moves forward and the used key is retired for good."],
+            ["Prepare", "Your device builds the Quantum Key. Its 40-byte public key opens your vault."],
+            ["Compose", "Action, recipient, amount and expiry form the message, tied to one chain, one vault and one nonce."],
+            ["Sign", "The Quantum Key signs on your device. The signature is 6,772 bytes of hashes."],
+            ["Check", "The app verifies the signature before anything is sent."],
+            ["Verify", "The vault checks your wallet and the Quantum Key signature, moves the nonce forward and runs the action."],
           ]}
         />
       ),
@@ -42,10 +41,11 @@ const quantumTransfer: DocPage = {
     {
       h: "Two keys, two kinds of math",
       body: (
-        <KeyIdea title="A vault stays safe while either key holds">
-          Every vault call must come from your wallet address and carry a valid one-time signature. A quantum attacker who
-          derives the wallet's ECDSA key still lacks the one-time secret. A thief who copies the one-time seed still lacks the
-          wallet. Each layer covers the failure of the other.
+        <KeyIdea title="One signature without the other is refused">
+          A Quantum Transfer must come from your wallet and carry a valid Quantum Key signature. A quantum attacker who derives
+          the wallet's ECDSA key still lacks the Quantum Key. A thief who copies the Quantum Key still lacks the wallet. The one
+          path that needs only the wallet is the <DocLink to="classical-exit">classical exit</DocLink>, which waits 7 days in
+          public and can be cancelled with the Quantum Key.
         </KeyIdea>
       ),
     },
@@ -56,39 +56,54 @@ const quantumTransfer: DocPage = {
           <Table
             head={["Action", "Id", "Effect"]}
             rows={[
-              [<code>TRANSFER_TO_VAULT</code>, "1", "Moves ETH into another owner's vault, so it stays behind quantum keys end to end."],
+              [<code>TRANSFER_TO_VAULT</code>, "1", "Moves ETH into another owner's vault."],
               [<code>WITHDRAW</code>, "2", "Sends ETH from the vault to any address."],
               [<code>CANCEL_EXIT</code>, "3", "Stops a pending classical exit. Recipient and amount must be zero."],
-              [<code>ROTATE</code>, "4", "Retires the current key and arms the next one without moving ETH. Recipient and amount must be zero."],
+              [<code>ROTATE</code>, "4", "Replaces the Quantum Key with a new one without moving ETH."],
             ]}
           />
           <p>
-            Once a one-time signature verifies, its key is retired whatever happens next. An action that cannot run when it lands,
-            for example an expired request or a short balance, is skipped with <code>SpendSkipped</code> and a reason, and the ETH
-            stays in the vault. A published signature never leaves its key current.
+            Every verified signature uses up its nonce, whatever happens next. An action that cannot run when it lands, for
+            example an expired request or a short balance, is skipped with <code>SpendSkipped</code> and a reason, and the ETH
+            stays in the vault.
           </p>
         </>
+      ),
+    },
+    {
+      h: "Where it runs today",
+      body: (
+        <p>
+          In the app a Quantum Transfer is a rehearsal: the full signature is made and verified on your device and nothing is
+          sent. Rehearsals use a key of their own, so practice never touches a vault key. The vault contract is deployed on
+          chain 4663 and on testnet 46630; addresses are in <DocLink to="specifications">Specifications</DocLink>.
+        </p>
       ),
     },
   ],
 };
 
-const oneTimeSignatures: DocPage = {
-  slug: "one-time-signatures",
-  title: "Hash-based one-time signatures",
-  lead: "The signature scheme behind every Quantum Transfer, with our exact parameters and the change that makes it cheap to verify on chain.",
-  keywords: "lamport keccak hash signature ots grover preimage",
+const quantumKey: DocPage = {
+  slug: "quantum-key",
+  title: "Quantum Key",
+  lead: "One hash-based key that signs again and again. It replaces the one-time keys of earlier versions.",
+  keywords: "leansphincs sphincs stateless hash signature reusable one-time lamport grover",
   sections: [
     {
-      h: "The scheme in one picture",
+      h: "The scheme",
       body: (
         <>
           <p>
-            A one-time key is 256 pairs of 32-byte secrets. To sign a 256-bit digest, you go bit by bit: reveal the first secret
-            of the pair when the bit is 0 and the second when it is 1. Anyone can hash what you revealed and match it against
-            your public key. Forging a signature means finding a secret from its hash, which is a preimage attack on keccak256.
+            The Quantum Key uses leanSPHINCS v0.1, a stateless hash-based signature designed for post-quantum accounts and for
+            cheap checks on chain. It belongs to the same family as SLH-DSA, the hash-based signature standardized in FIPS 205,
+            with parameters of its own. Forging a signature means breaking the hash function; there is no curve and no lattice in
+            it.
           </p>
-          <LamportFigure />
+          <p>
+            Our signer follows the reference implementation and matches its published signatures byte for byte. The scheme is
+            young and still being reviewed by its authors, which is why the vault never relies on it alone: your wallet signature
+            stays required, and the vault has a low cap.
+          </p>
         </>
       ),
     },
@@ -98,62 +113,47 @@ const oneTimeSignatures: DocPage = {
         <Table
           head={["Item", "Value"]}
           rows={[
-            ["Hash", "keccak256"],
-            ["Digest", "256 bits, read most significant bit first"],
-            ["Secret key", "256 × 2 × 32 bytes = 16,384 bytes"],
-            ["Public key", "512 hashes = 16,384 bytes"],
-            ["Stored on chain", "32 bytes (one commitment)"],
-            ["Signature", "256 revealed secrets + 256 hashes = 16,384 bytes"],
-            ["Gas per transfer", "about 678,000, the EIP-7623 calldata floor, measured on testnet 46630"],
-            ["Quantum security", "about 2^128 work (Grover on a 256-bit preimage)"],
+            ["Scheme", "leanSPHINCS v0.1, standard profile"],
+            ["Hash", "Keccak, 160-bit tree nodes"],
+            ["Public key", "40 bytes, stored in the vault"],
+            ["Signature", "6,772 bytes"],
+            ["Signed message", "40 bytes"],
+            ["Signing requests per key", "130,687 at most; the app asks for a new key at 100,000"],
+            ["Gas per spend", "about 295,000, measured on chain 4663 and testnet 46630"],
           ]}
         />
       ),
     },
     {
-      h: "The half-open signature",
+      h: "From one-time keys to one key",
       body: (
         <>
           <p>
-            A textbook verifier keeps the full 16 KB public key in storage. We keep a single hash of it instead, and let the
-            signature carry the rest. For every bit the signature holds the revealed secret and the public hash of the secret
-            that stays hidden. The verifier hashes each revealed secret into its slot, drops the provided hash into the other
-            slot and hashes all 512 slots together. One equality with the stored commitment proves all 256 revealed secrets at
-            once.
+            Earlier versions signed every transfer with a fresh one-time key. That worked, and it was heavy: 16 KB per signature
+            and a new commitment with each spend. One reusable key removes both.
           </p>
-          <Code label="verifier, solidity">{`for (uint256 i; i < 256; ++i) {
-    uint256 shownAt = 2 * i + ((bits >> (255 - i)) & 1);
-    publicKey[shownAt]     = keccak256(abi.encode(revealed[i]));
-    publicKey[shownAt ^ 1] = others[i];
-}
-return keccak256(abi.encodePacked(publicKey)) == commitment;`}</Code>
-          <p>
-            Storage per vault key drops from 16,384 bytes to 32. Calldata is not free, though. Testnet 46630 applies the
-            EIP-7623 calldata floor of 10 gas per calldata token, and a quantum transfer carries about 16 KB of calldata, so the
-            floor, not the verifier's compute, sets the price. We measured about 678,000 gas per transfer on testnet 46630.
-          </p>
-          <Code label="calldata floor, measured on testnet 46630">{`tokens = zero bytes + 4 × non-zero bytes
-       = 168 + 4 × 16,380 = 65,688
-floor  = 21,000 + 10 × 65,688 = 677,880 gas`}</Code>
+          <Table
+            head={["", "One-time keys (v2)", "Quantum Key (v3)"]}
+            rows={[
+              ["Signatures per key", "1", "Up to 130,687"],
+              ["Signature size", "16,384 bytes", "6,772 bytes"],
+              ["Gas per spend", "677,880", "about 295,000"],
+              ["After a lost send", "Resend the same signature", "Sign again"],
+            ]}
+          />
         </>
       ),
     },
     {
-      h: "One key, one signature",
+      h: "How the app treats the key",
       body: (
-        <>
-          <p>
-            A second signature with the same key reveals the other secret for every bit where the two digests differ. With both,
-            an attacker can sign some third digests. Qi Wallet makes reuse impossible at three levels.
-          </p>
-          <Cards
-            items={[
-              ["On the device", "The signing object is bound to one digest. Asked to sign a different one, it refuses."],
-              ["On the chain", "A commitment can be installed only once per owner. A key that was ever used is refused forever."],
-              ["After a failure", "A verified signature always retires its key, even when the action is skipped. A send that never reached the chain is resent with the same signature."],
-            ]}
-          />
-        </>
+        <Cards
+          items={[
+            ["Counted first", "Every signing request is counted before it starts, so an interrupted one can only count too much."],
+            ["Checked before use", "Each signature is verified on the device, twice, before it leaves the signing step."],
+            ["Off the main thread", "The key is built in a background worker. The public part of its tree is kept, so the next start takes moments."],
+          ]}
+        />
       ),
     },
   ],
@@ -161,50 +161,50 @@ floor  = 21,000 + 10 × 65,688 = 677,880 gas`}</Code>
 
 const keySchedule: DocPage = {
   slug: "key-schedule",
-  title: "Key schedule and rotation",
-  lead: "One 32-byte seed derives every key a vault will ever use. Each key signs exactly once and introduces the next.",
-  keywords: "seed derivation rotation backup scrypt aes gcm quantum keys",
+  title: "Phrase, backup and rotation",
+  lead: "24 words bring back your wallet and your Quantum Key. A backup file does the same for wallets with fewer words.",
+  keywords: "seed derivation rotation backup scrypt aes gcm quantum keys recovery phrase 24 words",
   sections: [
     {
-      h: "Deriving the secrets",
+      h: "Deriving the key",
       body: (
         <>
-          <Code label="derivation">{`seed          = 32 random bytes from the device
-sk[n][i][b]   = keccak256(seed ‖ uint32 n ‖ uint16 i ‖ uint8 b)
-pk[n][i][b]   = keccak256(sk[n][i][b])
-commitment[n] = keccak256(pk[n][0][0] ‖ pk[n][0][1] ‖ … ‖ pk[n][255][1])`}</Code>
+          <Code label="from a 24-word phrase">{`seed  = BIP-39 seed of the phrase (64 bytes)
+root  = HMAC-SHA512("leanSPHINCS seed", seed)
+path  = m / 44' / 1272979177' / account' / 0' / index'
+key   = keygen(first 32 bytes at that path)`}</Code>
           <p>
-            <code>n</code> is the key index, <code>i</code> the bit position from 0 to 255 and <code>b</code> the side of the
-            pair. Keys are computed on demand, so the device never stores more than the seed.
+            Every step is hardened and uses hashes only. The app keeps the node above the accounts, encrypted on the device. That
+            node gives your Quantum Keys and reveals nothing about the phrase or your account key.
           </p>
         </>
       ),
     },
     {
-      h: "The chain of keys",
+      h: "Why 24 words",
       body: (
-        <Flow
-          nodes={[
-            { t: "Key #0", s: "opens the vault" },
-            { t: "Key #1", s: "committed by #0" },
-            { t: "Key #2", s: "committed by #1" },
-            { t: "Key #n+1", s: "always armed", accent: true },
-          ]}
-        />
+        <p>
+          A 12-word phrase carries 128 bits, and a quantum search cuts that in half. 24 words carry 256 bits, so new wallets get
+          24. Wallets with 12 words keep working: their Quantum Key comes from 32 random bytes made on the device, and the
+          encrypted backup file brings it back.
+        </p>
       ),
     },
     {
-      h: "Rotation inside the message",
+      h: "Moving to the next key",
       body: (
         <>
+          <Flow
+            nodes={[
+              { t: "Key #0", s: "opens the vault" },
+              { t: "ROTATE", s: "signed by key #0" },
+              { t: "Key #1", s: "takes over", accent: true },
+            ]}
+          />
           <p>
-            The commitment of the next key is one of the signed fields. Nobody can swap in a key of their own without breaking
-            the signature, the vault is never left without a valid next key, and rotation needs no transaction of its own.
+            A phrase or a file restores the key, not the number of times it has signed. After a restore the app asks the old key
+            for one last signature: the one that hands the vault to the next key.
           </p>
-          <KeyIdea title="Retired means retired">
-            Each installed commitment is recorded per owner. Even after a vault closes and opens again, the nonce keeps counting
-            and every earlier key stays unusable.
-          </KeyIdea>
         </>
       ),
     },
@@ -228,18 +228,19 @@ commitment[n] = keccak256(pk[n][0][0] ‖ pk[n][0][1] ‖ … ‖ pk[n][255][1])
 const messageBinding: DocPage = {
   slug: "message-binding",
   title: "Message binding",
-  lead: "A one-time signature is only as strong as what it signs. Ours binds ten fields, so a signature cannot be moved, replayed or stretched.",
+  lead: "A signature is only as strong as what it signs. Ours binds ten fields, so it cannot be moved, replayed or stretched.",
   keywords: "digest replay domain separation nonce expiry chainid abi encode",
   sections: [
     {
-      h: "The digest",
+      h: "The message",
       body: (
-        <Code label="digest">{`digest = keccak256(
-  abi.encode(MESSAGE_TAG, chainid, vault, owner, nonce) ‖
-  abi.encode(action, to, amount, nextCommitment, expiry)
-)
+        <Code label="40 signed bytes">{`data = abi.encode(MESSAGE_TAG, chainid, vault, owner, nonce)
+     ‖ abi.encode(action, to, amount, keccak256(newKey), expiry)
 
-MESSAGE_TAG = keccak256("QI_QUANTUM_VAULT_V1")`}</Code>
+message = keccak256(0x00 ‖ data)
+        ‖ first 8 bytes of keccak256(0x01 ‖ data)
+
+MESSAGE_TAG = keccak256("QI_QUANTUM_VAULT_V3")`}</Code>
       ),
     },
     {
@@ -248,7 +249,7 @@ MESSAGE_TAG = keccak256("QI_QUANTUM_VAULT_V1")`}</Code>
         <Table
           head={["Field", "Stops"]}
           rows={[
-            [<code>MESSAGE_TAG</code>, "Reuse of the signature in any other protocol or a future vault version"],
+            [<code>MESSAGE_TAG</code>, "Reuse of the signature in any other protocol or vault version"],
             [<code>chainid</code>, "Replay on another chain"],
             [<code>vault</code>, "Replay against another deployment"],
             [<code>owner</code>, "Use of the signature by anyone else"],
@@ -256,19 +257,19 @@ MESSAGE_TAG = keccak256("QI_QUANTUM_VAULT_V1")`}</Code>
             [<code>action</code>, "Turning a cancel into a withdrawal"],
             [<code>to</code>, "Redirecting the funds"],
             [<code>amount</code>, "Changing the value"],
-            [<code>nextCommitment</code>, "Swapping in an attacker's next key"],
+            [<code>newKey</code>, "Swapping in an attacker's key during a rotation"],
             [<code>expiry</code>, "Holding a signature back to use later"],
           ]}
         />
       ),
     },
     {
-      h: "Same digest everywhere",
+      h: "Same message everywhere",
       body: (
         <p>
-          The app computes the digest locally and the vault exposes the same computation as a view function,{" "}
-          <code>messageHash(owner, nonce, action, to, amount, nextCommitment, expiry)</code>. Anyone can check a digest before
-          it is signed, and anyone can recompute it from a receipt afterwards.
+          The app computes the message locally and the vault exposes the same computation as a view function,{" "}
+          <code>messageOf(owner, nonce, request)</code>. Anyone can compare the two before signing, and anyone can recompute the
+          message from a receipt afterwards.
         </p>
       ),
     },
@@ -278,18 +279,18 @@ MESSAGE_TAG = keccak256("QI_QUANTUM_VAULT_V1")`}</Code>
 const quantumVault: DocPage = {
   slug: "quantum-vault",
   title: "Quantum Vault",
-  status: "Testnet",
-  lead: "The contract that holds ETH behind quantum keys. No admin, no upgrade path, no fees: it answers to your keys and nothing else.",
-  keywords: "contract solidity interface events errors limits",
+  status: "Deployed",
+  lead: "The contract behind Quantum Transfer. No admin, no upgrade path, no fees: it answers to your keys and nothing else.",
+  keywords: "contract solidity interface events errors limits v3",
   sections: [
     {
       h: "Lifecycle",
       body: (
         <Steps
           items={[
-            ["Open", <p><code>open(commitment)</code> installs key #0, with an optional deposit in the same call.</p>],
+            ["Open", <p><code>open(publicKey)</code> stores your 40-byte Quantum Key, with an optional deposit in the same call.</p>],
             ["Fund", <p><code>deposit()</code> or <code>depositTo(owner)</code>. Anyone may fund an open vault, except while a classical exit is waiting or executable.</p>],
-            ["Spend", <p><code>quantumSend(...)</code> from your wallet, or <code>quantumSendFor(...)</code> with your wallet's EIP-712 signature through any relayer, verifies the current key, installs the next one and runs the action or skips it with a reason.</p>],
+            ["Spend", <p><code>quantumSend(...)</code> from your wallet, or <code>quantumSendFor(...)</code> with your wallet's EIP-712 signature through any relayer, verifies the Quantum Key signature and runs the action or skips it with a reason.</p>],
             ["Exit", <p><code>requestClassicalExit</code> and <code>executeClassicalExit</code>, the guarded way out.</p>],
           ]}
         />
@@ -298,50 +299,51 @@ const quantumVault: DocPage = {
     {
       h: "Interface",
       body: (
-        <Code label="QuantumVault, solidity">{`function open(bytes32 commitment) external payable;
+        <Code label="QuantumVaultV3, solidity">{`struct Request {
+    uint8 action;
+    address to;
+    uint256 amount;
+    bytes newKey;   // ROTATE only, 40 bytes
+    uint64 expiry;
+}
+
+function open(bytes calldata publicKey) external payable;
 function deposit() external payable;
 function depositTo(address owner) external payable;
 
 function quantumSend(
-    uint8 action,
-    address to,
-    uint256 amount,
-    bytes32 nextCommitment,
-    uint64 expiry,
-    bytes32[256] calldata revealed,
-    bytes32[256] calldata others
+    Request calldata request,
+    bytes calldata signature
 ) external;
 
 function quantumSendFor(
     address owner,
-    uint8 action,
-    address to,
-    uint256 amount,
-    bytes32 nextCommitment,
-    uint64 expiry,
+    Request calldata request,
     bytes calldata ownerSignature,
-    bytes32[256] calldata revealed,
-    bytes32[256] calldata others
+    bytes calldata signature
 ) external;
 
 function requestClassicalExit(address to) external;
 function executeClassicalExit() external;
 
-function messageHash(
-    address owner, uint256 nonce, uint8 action, address to,
-    uint256 amount, bytes32 nextCommitment, uint64 expiry
-) external view returns (bytes32);
-function sendTypedDataHash(
-    address owner, uint256 nonce, uint8 action, address to,
-    uint256 amount, bytes32 nextCommitment, uint64 expiry
-) external view returns (bytes32);
-function previewSend(
-    address owner, uint8 action, address to,
-    uint256 amount, bytes32 nextCommitment, uint64 expiry
-) external view returns (uint8 reason);
+function messageOf(address owner, uint256 nonce, Request calldata request)
+    external view returns (bytes memory);
+function sendTypedDataHash(address owner, uint256 nonce, Request calldata request)
+    external view returns (bytes32);
+function previewSend(address owner, Request calldata request)
+    external view returns (uint8 reason);
 function vaultOf(address owner) external view returns (VaultInfo memory);
-function exitState(address owner) external view returns (uint8);
-function isCommitmentUsed(address owner, bytes32 commitment) external view returns (bool);`}</Code>
+function exitState(address owner) external view returns (uint8);`}</Code>
+      ),
+    },
+    {
+      h: "The verifier",
+      body: (
+        <p>
+          Signatures are checked by the reference leanSPHINCS verifier, a separate contract with no owner. The vault accepts it
+          only if its code hash is the published one, checks that once at deployment and keeps the address for good. A change in
+          the scheme means a new vault version, never a switch in place.
+        </p>
       ),
     },
     {
@@ -350,14 +352,15 @@ function isCommitmentUsed(address owner, bytes32 commitment) external view retur
         <Table
           head={["Event", "Emitted when"]}
           rows={[
-            [<code>VaultOpened(owner, commitment, nonce)</code>, "A vault opens with its first key"],
+            [<code>VaultOpened(owner, publicKey, nonce)</code>, "A vault opens with its Quantum Key"],
             [<code>Deposited(owner, from, amount)</code>, "ETH arrives, from the owner or anyone else"],
-            [<code>KeyRotated(owner, nonce, commitment)</code>, "A quantum signature retires a key and arms the next"],
+            [<code>SpendVerified(owner, nonce, action)</code>, "A Quantum Key signature passed and its nonce is used up"],
+            [<code>KeyRotated(owner, publicKey)</code>, "A new Quantum Key takes over"],
             [<code>TransferredToVault(from, to, amount)</code>, "ETH moves vault to vault"],
             [<code>Withdrawn(owner, to, amount)</code>, "ETH leaves the vault"],
-            [<code>SpendSkipped(owner, nonce, reason)</code>, "A verified request could not run: its key is retired and the ETH stays"],
+            [<code>SpendSkipped(owner, nonce, reason)</code>, "A verified request could not run and the ETH stays"],
             [<code>ClassicalExitRequested(owner, to, executableAt)</code>, "The wallet key alone asks for an exit"],
-            [<code>ClassicalExitCancelled(owner)</code>, "A quantum signature stops that exit"],
+            [<code>ClassicalExitCancelled(owner)</code>, "A Quantum Key signature stops that exit"],
             [<code>ClassicalExitExecuted(owner, to, amount)</code>, "The exit completes and the vault closes"],
           ]}
         />
@@ -369,11 +372,11 @@ function isCommitmentUsed(address owner, bytes32 commitment) external view retur
         <Table
           head={["Constant", "Value"]}
           rows={[
-            [<code>EXIT_DELAY</code>, "7 days by default, fixed at deployment between 1 and 90 days"],
+            [<code>EXIT_DELAY</code>, "7 days, fixed at deployment"],
             [<code>EXIT_WINDOW</code>, "7 days to execute a matured exit"],
             [<code>MAX_VAULT_BALANCE</code>, "0.05 ETH per vault"],
-            [<code>MESSAGE_TAG</code>, <code>keccak256("QI_QUANTUM_VAULT_V1")</code>],
-            ["EIP-712 domain", <span><code>Qi Quantum Vault</code>, version <code>2</code>, for relayed requests</span>],
+            [<code>MESSAGE_TAG</code>, <code>keccak256("QI_QUANTUM_VAULT_V3")</code>],
+            ["EIP-712 domain", <span><code>Qi Quantum Vault</code>, version <code>3</code>, for relayed requests</span>],
             ["Skip reasons", "1 expired, 2 insufficient balance, 3 no receiver, 4 receiver exiting, 5 receiver cap, 6 no exit, 7 payout failed"],
             ["Exit states", "0 none, 1 waiting, 2 executable, 3 expired"],
           ]}
@@ -386,9 +389,11 @@ function isCommitmentUsed(address owner, bytes32 commitment) external view retur
         <Table
           head={["Error", "Meaning"]}
           rows={[
-            [<code>InvalidSignature()</code>, "The rebuilt public key does not hash to the commitment"],
-            [<code>CommitmentReused()</code>, "This key was installed for the owner before"],
+            [<code>InvalidSignature()</code>, "The signature does not fit the key, the message or the size"],
             [<code>InvalidOwnerSignature()</code>, "A relayed request lacks a valid wallet signature"],
+            [<code>InvalidKey()</code>, "A key is not 40 bytes, is the current one, or came with an action that takes none"],
+            [<code>VaultExists()</code>, "The owner already has an open vault"],
+            [<code>NoVault(owner)</code>, "The owner has no open vault"],
             [<code>CapExceeded(balance, cap)</code>, "The deposit would lift the vault above its cap"],
             [<code>ExitPending()</code>, "A deposit while a classical exit is waiting or executable"],
             [<code>InvalidRecipient()</code>, "A transfer or withdrawal to the zero address"],
@@ -397,7 +402,6 @@ function isCommitmentUsed(address owner, bytes32 commitment) external view retur
             [<code>InsufficientGas()</code>, "The payout was starved of gas; the same request can be sent again"],
             [<code>ExitNotReady(executableAt)</code>, "The exit delay has not passed yet"],
             [<code>ExitExpired(expiredAt)</code>, "The execution window has closed"],
-            [<code>NoVault(owner)</code>, "The owner has no open vault"],
           ]}
         />
       ),
@@ -408,15 +412,16 @@ function isCommitmentUsed(address owner, bytes32 commitment) external view retur
 const classicalExit: DocPage = {
   slug: "classical-exit",
   title: "Classical exit",
-  lead: "A way out that never depends on the one-time seed, guarded so that only a quantum signature can stop it.",
+  lead: "A way out that never depends on the Quantum Key, guarded so that only a Quantum Key signature can stop it.",
   keywords: "recovery timelock exit cancel lost seed",
   sections: [
     {
       h: "Why it exists",
       body: (
         <p>
-          A seed can be lost. The classical exit lets the wallet key alone recover the vault: request an exit to an address,
-          wait out the delay, then move the whole balance there inside the execution window. The vault closes when it completes.
+          A key can be lost, and a young signature scheme can turn out to have a flaw. The classical exit lets the wallet key
+          alone recover the vault: request an exit to an address, wait out the delay, then move the whole balance there inside
+          the execution window. The vault closes when it completes.
         </p>
       ),
     },
@@ -436,10 +441,9 @@ const classicalExit: DocPage = {
     {
       h: "The guard",
       body: (
-        <KeyIdea title="Only a quantum signature can cancel">
-          Because a request needs only the wallet key, the exit is watched. Every device alerts on{" "}
-          <code>ClassicalExitRequested</code>, and a <code>CANCEL_EXIT</code> signed with the one-time key stops it. An attacker
-          holding only the wallet key cannot cancel your cancel and cannot spend before the delay ends. A new request replaces
+        <KeyIdea title="Only the Quantum Key can cancel">
+          A request needs only the wallet key, so it happens in public: <code>ClassicalExitRequested</code> is on chain for 7
+          days before anything can move. A <code>CANCEL_EXIT</code> signed with the Quantum Key stops it. A new request replaces
           the pending one and restarts the clock. While an exit is waiting or executable, deposits are refused, so nothing new
           leaves with it. <code>exitState</code> tells a waiting exit from an executable or expired one.
         </KeyIdea>
@@ -449,9 +453,8 @@ const classicalExit: DocPage = {
       h: "Opening again",
       body: (
         <p>
-          After an exit, <code>open()</code> works again for the same owner. The exit moves the nonce past the key that was
-          current, so the new vault starts at the key index equal to the nonce, and every earlier commitment stays refused. No
-          retired key ever comes back.
+          After an exit, <code>open()</code> works again for the same owner with a fresh key. The nonce keeps counting, so no
+          signature made for the closed vault fits the new one.
         </p>
       ),
     },
@@ -461,8 +464,8 @@ const classicalExit: DocPage = {
 const quantumReceipt: DocPage = {
   slug: "quantum-receipt",
   title: "Quantum Receipt",
-  lead: "Every Quantum Transfer leaves a receipt that anyone can verify from public chain data, without trusting Qi Wallet.",
-  keywords: "receipt proof verify independent audit",
+  lead: "Every Quantum Transfer leaves a receipt. One that settled on chain can be verified by anyone from public data.",
+  keywords: "receipt verify independent",
   sections: [
     {
       h: "What a receipt shows",
@@ -470,12 +473,12 @@ const quantumReceipt: DocPage = {
         <Table
           head={["Field", "Meaning"]}
           rows={[
-            ["Transaction", "The hash of the transaction that carried the signature"],
+            ["Transaction", "The hash of the transaction that carried the signature; a rehearsal has none"],
             ["Action", "Transfer to vault, withdraw or cancel exit, with recipient and amount"],
-            ["Key retired", "The index of the one-time key that signed, now unusable"],
-            ["Key armed", "The commitment of the next key, installed in the same step"],
-            ["Digest", "The 32-byte message the key signed"],
-            ["Signature", "16,384 bytes, verified on device before sending and by the vault on chain"],
+            ["Quantum Key", "The 40-byte public key that signed"],
+            ["Signature number", "How many times this device has signed with that key"],
+            ["Message", "The 40 bytes the key signed"],
+            ["Signature", "6,772 bytes, verified on the device before sending and by the vault on chain"],
           ]}
         />
       ),
@@ -486,10 +489,10 @@ const quantumReceipt: DocPage = {
         <Steps
           items={[
             ["Read the call", <p>The <code>quantumSend</code> input holds every signed field and the full signature.</p>],
-            ["Recompute the digest", <p>Call <code>messageHash</code> on the vault with those fields, or compute it locally with the layout in <DocLink to="message-binding">Message binding</DocLink>.</p>],
-            ["Rebuild the public key", "Hash each revealed secret into its slot and place each provided hash in the other slot."],
-            ["Compare", <p>The hash of the 512 slots must equal the commitment active at that nonce, taken from the previous <code>KeyRotated</code> or <code>VaultOpened</code> event.</p>],
-            ["Check the rotation", <p>The transaction's <code>KeyRotated</code> event shows the next nonce and the newly armed commitment.</p>],
+            ["Recompute the message", <p>Call <code>messageOf</code> on the vault with those fields, or compute it locally with the layout in <DocLink to="message-binding">Message binding</DocLink>.</p>],
+            ["Find the key", <p>The key in force comes from the last <code>VaultOpened</code> or <code>KeyRotated</code> event before the transaction.</p>],
+            ["Ask the verifier", <p>Call <code>verify(publicKey, message, signature)</code> on the verifier contract. It answers true or false and belongs to nobody.</p>],
+            ["Check the nonce", <p>The <code>SpendVerified</code> event shows the nonce that this signature used up.</p>],
           ]}
         />
       ),
@@ -501,14 +504,15 @@ const securityModel: DocPage = {
   slug: "security-model",
   title: "Security model",
   lead: "What the design relies on, what each layer answers, and where the quantum layer applies.",
-  keywords: "threat model assumptions attacks defense",
+  keywords: "threat model assumptions attacks defense tested",
   sections: [
     {
       h: "Assumptions",
       body: (
         <ul>
-          <li>keccak256 resists preimage search: about 2<sup>256</sup> work classically and 2<sup>128</sup> with Grover.</li>
-          <li>The device's random source produces an unpredictable seed.</li>
+          <li>Keccak resists preimage and second-preimage search, for quantum computers too.</li>
+          <li>leanSPHINCS is as strong as its authors claim. If it is not, the wallet signature is still required.</li>
+          <li>The device's random source produces an unpredictable phrase or seed.</li>
           <li>The device is not under an attacker's control at the moment it signs.</li>
         </ul>
       ),
@@ -519,12 +523,12 @@ const securityModel: DocPage = {
         <Table
           head={["Threat", "Answer"]}
           rows={[
-            ["A quantum computer derives the wallet key", "Vault spends still need the one-time signature"],
-            ["The seed is copied", "Vault spends still need the wallet"],
+            ["A quantum computer derives the wallet key", "Vault spends still need the Quantum Key signature"],
+            ["The Quantum Key is copied", "Vault spends still need the wallet"],
+            ["A flaw in the new scheme", "The wallet signature still stands, the cap limits the amount, and the classical exit needs no Quantum Key"],
             ["Signature replay", "Ten bound fields, including chain id, vault, nonce and expiry"],
-            ["One-time key reuse", "Refused on the device and on chain"],
-            ["A failed send makes a signature public", "The same signature is resent; no second digest is ever signed"],
-            ["The wallet key requests an exit", "A 7-day delay, alerts on every device and a quantum-signed cancel"],
+            ["One key signs too often", "Requests are counted, and the app moves on well before the limit"],
+            ["The wallet key requests an exit", "A 7-day delay in public and a cancel signed by the Quantum Key"],
             ["Contract takeover", "There is no admin role and no upgrade path"],
             ["A drainer request", <>Quantum Shield reads it in plain words and marks it Blocked with the reason. See <DocLink to="quantum-shield">Quantum Shield</DocLink>.</>],
             ["A rug token", <>Quantum Check rejects it, and Quantum Shield stops the buy while it is on. See <DocLink to="quantum-check">Quantum Check</DocLink>.</>],
@@ -533,12 +537,33 @@ const securityModel: DocPage = {
       ),
     },
     {
+      h: "What we tested",
+      body: (
+        <>
+          <p>
+            These are our own tests, run before and after deployment. They are not an external audit, and none has been done
+            yet.
+          </p>
+          <Table
+            head={["Test", "Result"]}
+            rows={[
+              ["Reference signatures", "Our signer reproduces all five published signatures byte for byte"],
+              ["Contract suite", "329 tests, with fuzzing and invariants"],
+              ["Live run on testnet 46630", "19 of 19 checks"],
+              ["Live run on chain 4663", "19 of 19 checks, with real ETH"],
+              ["Refused in each live run", "A changed bit, amount or recipient, a signature for another chain, a wrong Quantum Key, a Quantum Key without the wallet, a replay, a retired key and an early exit"],
+            ]}
+          />
+        </>
+      ),
+    },
+    {
       h: "Scope",
       body: (
         <p>
           The quantum layer protects what sits in a Quantum Vault. Assets held at an ordinary address keep that address's
-          signature math until they move into a vault. The full list of limits lives in the{" "}
-          <DocLink to="/legal/risk">Risk disclosure</DocLink>.
+          signature math until they move into a vault, and the chain itself still relies on classical signatures. The full list
+          of limits lives in the <DocLink to="/legal/risk">Risk disclosure</DocLink>.
         </p>
       ),
     },
@@ -547,7 +572,7 @@ const securityModel: DocPage = {
 
 export const QUANTUM: DocPage[] = [
   quantumTransfer,
-  oneTimeSignatures,
+  quantumKey,
   keySchedule,
   messageBinding,
   quantumVault,

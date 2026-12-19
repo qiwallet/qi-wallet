@@ -1,8 +1,18 @@
 import type { DocPage } from "../types";
 import { Code, KeyIdea, Table } from "../ui";
 
-const VAULT_TESTNET = "0x8CC131857864c84b87300De4b711a4C7582585d4";
-const VAULT_TESTNET_EXPLORER = `https://explorer.testnet.chain.robinhood.com/address/${VAULT_TESTNET}`;
+const VAULT = "0x9192B9Eb5336DD8FEeb965a083e7DF2aFd76dfd6";
+const VAULT_TESTNET = "0x8fEF00A27736528381F22C27BA4336E7872763C9";
+/** The reference verifier has the same address on both chains. */
+const VERIFIER = "0x65af858d458f0ddD3191473930570205fA8c065F";
+const EXPLORER = "https://robinhoodchain.blockscout.com/address/";
+const EXPLORER_TESTNET = "https://explorer.testnet.chain.robinhood.com/address/";
+
+const contractLink = (base: string, address: string) => (
+  <a className="doc-link" href={base + address} target="_blank" rel="noopener noreferrer">
+    <code style={{ whiteSpace: "normal", overflowWrap: "anywhere" }}>{address}</code>
+  </a>
+);
 
 const api: DocPage = {
   slug: "api",
@@ -177,14 +187,14 @@ const specifications: DocPage = {
         <Table
           head={["Item", "Value"]}
           rows={[
-            ["Signature scheme", "Hash-based one-time signatures over keccak256"],
-            ["Signature size", "16,384 bytes"],
-            ["Stored per vault key", "32 bytes"],
-            ["Gas per transfer", "about 678,000, the EIP-7623 calldata floor, measured on testnet 46630"],
-            ["Quantum work to forge", "about 2^128"],
-            ["Seed", "32 bytes from the device's random source"],
+            ["Signature scheme", "leanSPHINCS v0.1, stateless and hash-based"],
+            ["Signature size", "6,772 bytes"],
+            ["Public key", "40 bytes"],
+            ["Signing requests per key", "130,687 at most; the app moves on at 100,000"],
+            ["Gas per spend", "about 295,000, measured on chain 4663"],
+            ["Key source", "A 24-word phrase, or 32 random bytes from the device"],
             ["Signed fields", "10"],
-            ["Exit delay", "7 days by default"],
+            ["Exit delay", "7 days"],
             ["Exit window", "7 days"],
             ["Vault cap", "0.05 ETH"],
           ]}
@@ -197,16 +207,12 @@ const specifications: DocPage = {
         <Table
           head={["Item", "Value"]}
           rows={[
-            ["Testnet 46630", <span className="doc-status next">Testnet</span>],
-            [
-              "Address",
-              <a className="doc-link" href={VAULT_TESTNET_EXPLORER} target="_blank" rel="noopener noreferrer">
-                <code style={{ whiteSpace: "normal", overflowWrap: "anywhere" }}>{VAULT_TESTNET}</code>
-              </a>,
-            ],
-            ["Source", "Verified on the testnet explorer"],
-            ["Settings", "Vault cap 0.05 ETH, exit delay 7 days"],
-            ["Chain 4663", <span className="doc-status next">Next</span>],
+            ["Vault, chain 4663", contractLink(EXPLORER, VAULT)],
+            ["Vault, testnet 46630", contractLink(EXPLORER_TESTNET, VAULT_TESTNET)],
+            ["Verifier, both chains", contractLink(EXPLORER, VERIFIER)],
+            ["Verifier code hash", <code style={{ overflowWrap: "anywhere" }}>0x7f4f01064748f915da5d2761162d0899c90e50e4071630be24cde7e2200375ba</code>],
+            ["Source", "Version 3, verified on both chains"],
+            ["Settings", "Vault cap 0.05 ETH, exit delay 7 days, no admin"],
           ]}
         />
       ),
@@ -258,11 +264,10 @@ const glossary: DocPage = {
         <Table
           head={["Term", "Meaning"]}
           rows={[
-            ["Commitment", "The keccak256 hash of a one-time public key, the only thing the vault stores for it"],
-            ["Digest", "The 32-byte hash of a message that a key signs"],
-            ["One-time key", "A key that may sign exactly one digest, then retires"],
-            ["Half-open signature", "Revealed secrets plus the hashes of the hidden ones, so the verifier needs only the commitment"],
-            ["Rotation", "Installing the next key's commitment in the same signed step that uses the current key"],
+            ["Quantum Key", "The reusable hash-based key that signs next to your wallet"],
+            ["Stateless signature", "One that needs no memory of earlier signatures, unlike a one-time key"],
+            ["One-time key", "A key that may sign exactly once; the app used them before the Quantum Key"],
+            ["Rotation", "Replacing a vault's Quantum Key, signed by the key it replaces"],
             ["Nonce", "The counter of a vault's spends; it never goes back"],
             ["Classical exit", "A recovery path that needs only the wallet key and waits out a delay"],
             ["Shor's algorithm", "A quantum algorithm that breaks elliptic-curve signatures such as ECDSA"],

@@ -54,9 +54,9 @@ wallet for the page. The worker takes a page's origin from the browser, never fr
 46630, with per-client rate limits and the fallback list of RPC endpoints. The API never logs
 addresses or calldata from it. The network is kept per site.
 
-**Key storage.** A 12-word phrase from the browser's random source (or an imported phrase or key),
+**Key storage.** A 24-word phrase from the browser's random source (or an imported phrase or key),
 sealed at rest with a key derived from the user's password (scrypt) and AES-256-GCM, together with
-a Quantum seed. While unlocked, the account key alone sits in the browser's session store: in memory,
+a Quantum seed where the phrase has fewer than 24 words (a 24-word phrase brings its own Quantum Key). While unlocked, the account key alone sits in the browser's session store: in memory,
 never on disk, readable by the extension's own pages and worker only. Browsers stop an idle worker
 after 30 seconds, so worker memory alone would lock the wallet all the time. The key is cleared on
 lock, after 15 minutes without use by default (reads by a page do not count as use), and when the

@@ -98,31 +98,6 @@ export function Flow({ nodes }: { nodes: { t: string; s?: string; accent?: boole
   );
 }
 
-const PAIRS = [1, 0, 1, 1, 0, 0, 1, 0, 1, 1, 1, 0];
-
-export function LamportFigure(): ReactNode {
-  return (
-    <figure className="doc-figure" aria-label="Twelve secret pairs; for each digest bit one secret is revealed and the other half is sent as its public hash">
-      <div className="lf-row lf-bits">
-        <span className="lf-label mono">digest bits</span>
-        {PAIRS.map((b, i) => <span key={i} className="mono">{b}</span>)}
-      </div>
-      <div className="lf-row">
-        <span className="lf-label mono">sk[i][0]</span>
-        {PAIRS.map((b, i) => <i key={i} className={b === 0 ? "on" : ""} />)}
-      </div>
-      <div className="lf-row">
-        <span className="lf-label mono">sk[i][1]</span>
-        {PAIRS.map((b, i) => <i key={i} className={b === 1 ? "on" : ""} />)}
-      </div>
-      <figcaption>
-        <span><i className="on" />revealed secret</span>
-        <span><i />sent as its public hash</span>
-      </figcaption>
-    </figure>
-  );
-}
-
 export function DocLink({ to, children }: { to: string; children: ReactNode }): ReactNode {
   const href = to.startsWith("/") ? to : `/docs/${to}`;
   const go = (e: MouseEvent<HTMLAnchorElement>): void => {

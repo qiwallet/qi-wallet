@@ -1,7 +1,8 @@
 # Quantum Key
 
-Status: **proposed, not approved**. Testnet only. No mainnet deployment without an external audit and the owner's
-explicit yes.
+Status: **approved by the owner on 2026-12-19 and built.** The vault is deployed on testnet 46630 and on chain 4663.
+The owner set aside the rule that asks for an external audit before a mainnet deployment, for this contract only. The
+app rehearses; opening deposits to users is a separate decision that has not been made.
 
 ## Goal
 
@@ -12,7 +13,7 @@ candidate for post-quantum accounts on Ethereum and Arbitrum chains.
 |---|---|---|
 | Signatures per key | 1 | 130,687 |
 | Signature | 16,384 bytes | 6,772 bytes |
-| Gas per spend | 677,880 measured | about 300,000, to be measured |
+| Gas per spend | 677,880 measured | 294,230 to 299,720 measured on chain 4663 |
 
 ## Scope
 
@@ -20,7 +21,7 @@ candidate for post-quantum accounts on Ethereum and Arbitrum chains.
    refuses 12 words, so those wallets use the random Quantum seed already in their backup file.
 2. **`@qi/pq-crypto`: key generation, signing and local verification**, checked against the reference vectors. Derivation
    follows `wallet/key-derivation.md` in the leanSPHINCS repository.
-3. **Quantum Vault v3 on testnet 46630.** It stores the 40-byte public key and calls the reference verifier at an address
+3. **Quantum Vault v3 on testnet 46630, then on chain 4663.** It stores the 40-byte public key and calls the reference verifier at an address
    whose code hash is pinned. The nonce, two-key rule, skip semantics, relay path and exit delay stay as in v2.
 4. **Rehearsal in the app**, as with v2.
 
@@ -47,7 +48,19 @@ candidate for post-quantum accounts on Ethereum and Arbitrum chains.
 - The account itself and the transaction that carries a spend still use ECDSA.
 - The wallet-only exit stays, so a stolen wallet key can start one. The owner has the exit delay to cancel it.
 
-## Open question
+## Results (2026-12-19)
 
-If key creation takes more than a few seconds on a phone, is a one-time setup with a progress bar acceptable, or should
-the signer move to WebAssembly first?
+- All five published signatures and the three published phrase keys are reproduced byte for byte.
+- 329 contract tests pass, 46 of them for version 3, with 3,072 random calls in its invariant run.
+- The same live run passes 19 of 19 checks on testnet 46630 and on chain 4663 with real ETH. Nine of them are attacks
+  the vault refuses; one is an expired request that moves nothing.
+- Key creation takes about 0.65 s on the development laptop and runs in a worker with progress, so WebAssembly is not
+  needed. **Not timed on a phone yet.**
+- Rehearsals derive their key from an account of their own, so practice never counts against a vault key.
+
+## Before deposits open in the app
+
+- The owner's decision, with the missing external audit in view.
+- A vault run through the app itself on testnet 46630: open, deposit, send, new key, exit and cancel.
+- A phone timing for key creation.
+- The api's vault events (`apps/api/src/live.ts`) still decode version 2.
