@@ -1,6 +1,6 @@
 import { api, ApiError, type BridgeState, type CampaignRecord, type TradeSide } from "./api";
 import { randomId } from "./format";
-import type { QuantumReceipt } from "./quantum";
+import { spendRan, type QuantumReceipt } from "./quantum";
 import { persisted } from "./store";
 import type { Hex } from "./wallet";
 
@@ -46,7 +46,7 @@ export type TradeItem = Base & {
 
 export type ReceiveItem = Base & { kind: "receive"; target: "wallet" | "vault"; uri: string };
 
-export type VaultItem = Base & { kind: "vault"; op: "open" | "deposit" | "exit" | "cancel" | "rotate"; amountWei: string; hash: Hex | null };
+export type VaultItem = Base & { kind: "vault"; op: "open" | "deposit" | "exit" | "cancel" | "rotate" | "close"; amountWei: string; hash: Hex | null };
 
 export type HistoryItem = TransferItem | BridgeItem | TradeItem | ReceiveItem | VaultItem;
 
@@ -142,7 +142,9 @@ async function checkPending(): Promise<void> {
         if (stale) patch(item.id, { status: "expired" });
         continue;
       }
-      const ok = s.status === "success";
+      // A vault spend can be mined and still be skipped, with the funds left in the vault.
+      const signedSpend = item.kind === "transfer" || (item.kind === "vault" && (item.op === "rotate" || item.op === "cancel"));
+      const ok = s.status === "success" && (!signedSpend || (await spendRan(hash)));
       patch(item.id, { status: ok ? "success" : "failed", ...(ok && item.kind === "trade" ? { credit: newCredit() } : {}) } as Partial<TradeItem>);
     } catch (e) {
       if (stale && !unanswered(e)) patch(item.id, { status: "expired" });

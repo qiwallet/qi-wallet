@@ -61,6 +61,10 @@ under Added, Changed, Fixed and Security. Dates are UTC. Quantum Check keeps its
 
 ### Fixed
 
+- **Quantum Vault screens, ready for real vaults.** The app can finish a classical exit after its delay and shows an exit that
+  pays another address. A key change survives a closed page, each wallet on a device keeps its own vault key, and a mined
+  spend the vault skipped is shown as failed. Vault reads go through our API, so the wallet's current network does not
+  matter. A vault opens only with a Quantum Key that is backed up. The live feed reads the events of vault v3.
 - **The signing sheet showed native amounts in wei.** It now reads "Sends 0.001 ETH" instead of the raw number.
 
 ### Security

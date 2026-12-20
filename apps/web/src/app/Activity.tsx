@@ -18,7 +18,7 @@ export function forAccount(items: HistoryItem[], account: Hex | null): HistoryIt
 
 const STATUS: Record<ItemStatus, string> = { pending: "Pending", success: "Confirmed", failed: "Failed", rehearsal: "Rehearsal", expired: "Unconfirmed" };
 
-const VAULT_OPS: Record<VaultItem["op"], string> = { open: "Vault opened", deposit: "Vault deposit", exit: "Classical exit requested", cancel: "Classical exit canceled", rotate: "Vault key changed" };
+const VAULT_OPS: Record<VaultItem["op"], string> = { open: "Vault opened", deposit: "Vault deposit", exit: "Classical exit requested", cancel: "Classical exit canceled", rotate: "Vault key changed", close: "Vault closed" };
 
 function describeItem(i: HistoryItem): { icon: ReactNode; title: string; sub: string; amount: string } {
   switch (i.kind) {

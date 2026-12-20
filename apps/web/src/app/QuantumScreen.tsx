@@ -16,12 +16,16 @@ export function QuantumScreen({ startNew }: { startNew: boolean }): ReactNode {
   const account = useStore(accountStore);
   const items = useStore(history);
   const transfers = useMemo(() => items.filter((i) => i.kind === "transfer"), [items]);
-  const { vault, reload } = useVault(account);
+  const { vault, unread, reload } = useVault(account);
   // The guide opens on every visit until the user opts out; a requested transfer waits for it.
   const [guide, setGuide] = useState(() => !transferGuideSeen.get());
   const [flow, setFlow] = useState(() => startNew && transferGuideSeen.get());
   const [pendingFlow, setPendingFlow] = useState(() => startNew && !transferGuideSeen.get());
   const [vaultFocus, setVaultFocus] = useState(0);
+
+  // Read the vault again once one of its transactions settles.
+  const settled = items.filter((i) => (i.kind === "vault" || i.kind === "transfer") && i.status !== "pending").length;
+  useEffect(reload, [reload, settled]);
 
   useEffect(() => {
     if (startNew) window.history.replaceState(window.history.state, "", window.location.pathname);
@@ -41,7 +45,7 @@ export function QuantumScreen({ startNew }: { startNew: boolean }): ReactNode {
 
   return (
     <Screen title="Quantum Transfer">
-      <VaultCard vault={vault} reload={reload} receipts={transfers.length} openSignal={vaultFocus} />
+      <VaultCard vault={vault} unread={unread} reload={reload} receipts={transfers.length} openSignal={vaultFocus} />
       <div className="cta">
         <QubitButton icon={Icon.quantum} onClick={() => setFlow(true)}>New Quantum Transfer</QubitButton>
         <button className="link-btn cta-help" onClick={() => setGuide(true)}>{Icon.info}How it works</button>

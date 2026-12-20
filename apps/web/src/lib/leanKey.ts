@@ -16,8 +16,12 @@ export type KeyState = {
   requests: number;
 };
 
-/** One entry per key store and purpose. A restored store starts without one, so its count is unknown. */
+/** One entry per key store, purpose and vault owner. A restored store starts without one, so its count is unknown. */
 export const keyStates = persisted<Record<string, KeyState>>("qi-quantum-key", {});
+
+/** Requests served by one key. Two wallets on a device can open their vaults with the same key, so every entry counts. */
+export const requestsOf = (publicKey: Hex): number =>
+  Object.values(keyStates.get()).reduce((n, s) => (s.publicKey.toLowerCase() === publicKey.toLowerCase() ? n + s.requests : n), 0);
 
 const toHex = (b: Uint8Array): Hex => `0x${Array.from(b, (x) => x.toString(16).padStart(2, "0")).join("")}`;
 
@@ -89,9 +93,9 @@ export type LeanSigned = { signature: Hex; verified: boolean; verifyMs: number; 
 export async function signWith(slot: string, seed: Uint8Array, message: Uint8Array): Promise<LeanSigned> {
   const state = keyStates.get()[slot];
   if (!state) throw new Error("no_key");
-  if (state.requests >= KEY_STOP) throw new Error("key_used_up");
-  const requests = state.requests + 1;
-  keyStates.set((all) => ({ ...all, [slot]: { ...state, requests } }));
+  const requests = requestsOf(state.publicKey) + 1;
+  if (requests > KEY_STOP) throw new Error("key_used_up");
+  keyStates.set((all) => ({ ...all, [slot]: { ...state, requests: state.requests + 1 } }));
   const r = await run({ seed: seed.slice(), cache: fromBase64(state.cache), message });
   if (!r.signature || toHex(r.publicKey) !== state.publicKey) throw new Error("key_mismatch");
   return { signature: toHex(r.signature), verified: r.verified, verifyMs: r.verifyMs, requests };

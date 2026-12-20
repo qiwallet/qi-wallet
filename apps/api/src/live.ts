@@ -1,5 +1,5 @@
 import { decodeEventLog, formatEther, getAddress, toEventSelector, type Address, type Hex, type PublicClient } from "viem";
-import { errorKind, QUANTUM_VAULT_ABI, type Logger } from "@qi/core";
+import { errorKind, QUANTUM_VAULT_V3_ABI, type Logger } from "@qi/core";
 import type { ChainLog, LogsClient } from "./logs/client";
 
 export type LiveKind = "exposed" | "smart-account" | "deploy" | "quantum";
@@ -106,7 +106,7 @@ export function summarizeBlock(raw: RawBlock, entryPoints: ReadonlySet<string>):
 
 const QUANTUM_EVENTS = ["VaultOpened", "KeyRotated", "TransferredToVault", "Withdrawn"] as const;
 const QUANTUM_TOPICS = QUANTUM_EVENTS.map((name) => {
-  const item = QUANTUM_VAULT_ABI.find((e) => e.type === "event" && e.name === name);
+  const item = QUANTUM_VAULT_V3_ABI.find((e) => e.type === "event" && e.name === name);
   if (!item || item.type !== "event") throw new Error(`missing vault event ${name}`);
   return toEventSelector(item);
 });
@@ -114,7 +114,7 @@ const QUANTUM_TOPICS = QUANTUM_EVENTS.map((name) => {
 /** A vault log as a feed event; time comes from the log or the caller. */
 export function quantumEvent(log: ChainLog, vault: Address, time: number): LiveEvent | null {
   try {
-    const parsed = decodeEventLog({ abi: QUANTUM_VAULT_ABI, data: log.data, topics: log.topics as [Hex, ...Hex[]] });
+    const parsed = decodeEventLog({ abi: QUANTUM_VAULT_V3_ABI, data: log.data, topics: log.topics as [Hex, ...Hex[]] });
     const base = { hash: log.transactionHash, block: Number(log.blockNumber), time, kind: "quantum" as const };
     switch (parsed.eventName) {
       case "VaultOpened":

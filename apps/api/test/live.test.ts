@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { encodeAbiParameters, encodeEventTopics, type Address, type Hex, type PublicClient } from "viem";
-import { noopLogger, QUANTUM_VAULT_ABI } from "@qi/core";
+import { noopLogger, QUANTUM_VAULT_V3_ABI } from "@qi/core";
 import { classifyTransaction, LiveFeed, quantumEvent, summarizeBlock } from "../src/live";
 import { LogsClient } from "../src/logs/client";
 
@@ -47,14 +47,14 @@ describe("live feed classification", () => {
     const owner: Address = "0x2222222222222222222222222222222222222222";
     const log = (eventName: "VaultOpened" | "TransferredToVault", args: Record<string, unknown>, data: Hex) => ({
       address: VAULT,
-      topics: encodeEventTopics({ abi: QUANTUM_VAULT_ABI, eventName, args } as Parameters<typeof encodeEventTopics>[0]) as Hex[],
+      topics: encodeEventTopics({ abi: QUANTUM_VAULT_V3_ABI, eventName, args } as Parameters<typeof encodeEventTopics>[0]) as Hex[],
       data,
       blockNumber: 10n,
       blockTimestamp: 1_765_280_000,
       transactionHash: `0x${"9".repeat(64)}` as Hex,
       logIndex: 0,
     });
-    const opened = log("VaultOpened", { owner }, encodeAbiParameters([{ type: "bytes32" }, { type: "uint256" }], [`0x${"aa".repeat(32)}`, 1n]));
+    const opened = log("VaultOpened", { owner }, encodeAbiParameters([{ type: "bytes" }, { type: "uint256" }], [`0x${"aa".repeat(40)}`, 1n]));
     expect(quantumEvent(opened, VAULT, 1_765_280_000)).toEqual({
       hash: `0x${"9".repeat(64)}`,
       block: 10,

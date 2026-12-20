@@ -15,6 +15,7 @@ import {
   SIGNATURE_BYTES,
   signTransfer,
   submitTransfer,
+  vaultMessage,
   type KeyPlan,
   type QuantumReceipt,
   type SignedTransfer,
@@ -94,7 +95,8 @@ function Flow({ onClose, onOpenVault, vaultBalance }: Omit<Props, "open">): Reac
       if (!seed) throw new Error("no_seed");
       setPlan(await planKey(seed, account, setBuilding));
     } catch (e) {
-      setError(e instanceof QuantumError ? (e.code === "no_vault" ? "no_vault" : "key_mismatch") : "Could not read your quantum key");
+      const known = e instanceof QuantumError && (e.code === "no_vault" || e.code === "key_mismatch");
+      setError(known ? e.code : e instanceof QuantumError ? "Could not reach the network" : "Could not read your Quantum Key");
     } finally {
       setBusy(false);
     }
@@ -142,7 +144,7 @@ function Flow({ onClose, onOpenVault, vaultBalance }: Omit<Props, "open">): Reac
       setReceipt({ r, item });
       setStep(5);
     } catch (e) {
-      setError(e instanceof QuantumError ? "The vault would refuse this transfer. Nothing was sent." : walletError(e));
+      setError(vaultMessage(e) ?? walletError(e));
     } finally {
       setBusy(false);
     }

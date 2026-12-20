@@ -189,13 +189,6 @@ export async function switchChain(chainId: number): Promise<void> {
   }
 }
 
-export async function call(to: Hex, data: Hex, from?: Hex, value: bigint = 0n): Promise<Hex> {
-  const tx: Record<string, string> = { to, data };
-  if (from) tx.from = from;
-  if (value > 0n) tx.value = toHexQty(value);
-  return (await need().request({ method: "eth_call", params: [tx, "latest"] })) as Hex;
-}
-
 export async function sendTx(tx: { from: Hex; to: Hex; data?: Hex; value?: bigint; chainId?: number }): Promise<Hex> {
   const p = need();
   await switchChain(tx.chainId ?? CHAIN.id);

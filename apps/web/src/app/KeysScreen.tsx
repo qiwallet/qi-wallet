@@ -15,7 +15,7 @@ type Props = { back: () => void; backLabel: string };
 export function KeysScreen({ back, backLabel }: Props): ReactNode {
   const sealed = useStore(seedStore);
   const states = useStore(keyStates);
-  const signatures = sealed ? ["vault", "rehearsal"].reduce((n, mode) => n + (states[`${sealed.fingerprint}:${mode}`]?.requests ?? 0), 0) : 0;
+  const signatures = sealed ? Object.entries(states).reduce((n, [slot, s]) => (slot.startsWith(`${sealed.fingerprint}:`) ? n + s.requests : n), 0) : 0;
   const [password, setPassword] = useState("");
   const [file, setFile] = useState<File | null>(null);
   const [restorePw, setRestorePw] = useState("");
