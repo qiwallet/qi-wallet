@@ -16,7 +16,7 @@ Read this first. It is the honest state of the project today.
   `0x9192B9Eb5336DD8FEeb965a083e7DF2aFd76dfd6` and on testnet 46630 at
   `0x8fEF00A27736528381F22C27BA4336E7872763C9`, source verified on both. The project rules ask for an
   external audit before a mainnet deployment; the owner set that aside for this contract on 2026-12-19. Each vault is
-  capped at 0.05 ETH, there is no admin, and the app does not open deposits: it runs Quantum Transfer in rehearsal mode.
+  capped at 0.05 ETH, there is no admin, and the app takes deposits.
 - **Its signature scheme is new.** leanSPHINCS v0.1 is still under review by its authors, who advise against using it in
   production. Every spend therefore also needs the wallet signature, and the classical exit needs no Quantum Key. The
   verifier is their reference contract, unchanged, pinned by code hash. The signer is ours, checked byte for byte
@@ -37,7 +37,7 @@ Read this first. It is the honest state of the project today.
 - **Quantum Check filters contract-level traps, not market risk.** A token that passes can still lose
   value.
 
-Nothing in this repository or the app asks anyone to place mainnet funds in a contract we wrote. A mainnet
+Quantum Vault v3 is the only contract of ours that the app sends mainnet funds to. Any other mainnet
 deployment needs an external audit and the owner's explicit approval; vault v3 is the one exception, described above.
 
 ## Supported versions

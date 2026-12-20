@@ -8,11 +8,11 @@ import { persisted } from "./store";
 import { CHAIN, sendTx, type Hex } from "./wallet";
 
 /**
- * Address null: the app rehearses. The vault itself is in config/contracts/4663.json.
+ * The vault in config/contracts/4663.json. With address null the app rehearses.
  * `deposits` false stops new deposits while every open vault stays usable.
  */
 export const QUANTUM_VAULT: { address: Hex | null; deposits: boolean; maxVaultBalanceEth: string; exitDelayDays: number } = {
-  address: null,
+  address: "0x9192B9Eb5336DD8FEeb965a083e7DF2aFd76dfd6",
   deposits: true,
   maxVaultBalanceEth: "0.05",
   exitDelayDays: 7,

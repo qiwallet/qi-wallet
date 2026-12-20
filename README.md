@@ -41,7 +41,7 @@ your hash-based Quantum Key, made on your device.
 > [!IMPORTANT]
 > The app is live on chain 4663. The contracts have **no external audit**, and leanSPHINCS, the signature
 > scheme of Quantum Vault v3, is still under review by its authors. The vault is deployed on chain 4663
-> with a cap of 0.05 ETH per vault; the app rehearses and does not open deposits. Our services are not
+> with a cap of 0.05 ETH per vault, and the app takes deposits. Use only what you are comfortable testing with. Our services are not
 > TEE-attested yet. Details in [SECURITY.md](SECURITY.md).
 
 **Contents:** [Why](#why-qi-wallet) · [Features](#features) · [How it works](#how-it-works) ·
@@ -78,8 +78,8 @@ private from the chain: anything you sign on chain 4663 is public.
 | **Quantum Radar** | Free exposure check for any address on chain 4663 and three other EVM chains: exposed public key, approvals, delegations, address poisoning. Plus a live feed of keys being exposed. | Live |
 | **Quantum Trade** | Launchpad tokens on chain 4663, listed live with price, chart and a Quantum Check, traded from your own wallet. | Live |
 | **Quantum Swap** | Bridges ETH in to chain 4663 from other networks in one flow, with the full cost shown up front. | Live |
-| **Quantum Transfer** | Sends ETH from a Quantum Vault with two signatures, one from your wallet and one from your Quantum Key, and leaves a Quantum Receipt. | Rehearsal mode in the app |
-| **Quantum Vault** | The contract behind Quantum Transfer. No owner, no admin, no upgrade path, no fees; 0.05 ETH cap per vault. | v3 deployed on chain 4663 and testnet 46630; deposits not open in the app |
+| **Quantum Transfer** | Sends ETH from a Quantum Vault with two signatures, one from your wallet and one from your Quantum Key, and leaves a Quantum Receipt. | Live in the app |
+| **Quantum Vault** | The contract behind Quantum Transfer. No owner, no admin, no upgrade path, no fees; 0.05 ETH cap per vault. | v3 live on chain 4663, deposits open in the app; also on testnet 46630 |
 | **Quantum Rewards** | Round-based volume campaign for trades and swaps made through Qi Wallet, verified on chain. Rules and the board come from `GET /api/campaign`. | Round 1 from 2026-12-18 18:00 UTC |
 
 Also in the app: Quantum Receive (a payment QR that carries the chain id), a passkey lock, Quantum
@@ -161,7 +161,7 @@ shell or your deployment platform, never in the repository. The ones you will re
 | `DATA_DIR` | Persistent state: launchpad index, holder index, logos, campaign; unset keeps it in memory |
 | `LAUNCHPAD_INDEXER`, `LAUNCHPAD_DATA_URL` | Launchpad index switch and optional market data feed |
 | `BRIDGE_API_URL`, `BRIDGE_API_KEY` | Quantum Swap quotes |
-| `QUANTUM_VAULT_ADDRESS` | Quantum Vault address for the live feed; unset while deposits are closed |
+| `QUANTUM_VAULT_ADDRESS` | Quantum Vault address for the live feed; unset leaves vault events out |
 | `CAMPAIGN_ADMIN_TOKEN` | Opens the campaign payout export; unset keeps it closed |
 | `CANONICAL_HOST` | Public host name (`qiwallet.tech`); www and the platform address redirect to it with a 301 |
 | `MIND_API_URL`, `MIND_API_KEY`, `MIND_MODEL`, `MIND_TOOLS` | Qi Mind chat: model endpoint, key, model and search tools; chat is off unless the first three are set |
@@ -237,7 +237,7 @@ safe harbor and the current status:
 - **Quantum Vault v3** (commit `ff397ab`) has our own tests only: 46 contract tests of its own, the published
   reference signatures, and 19 of 19 live checks on testnet 46630 and on chain 4663.
 - No external audit has been done yet. The project rules ask for one before a mainnet deployment; the owner set
-  that aside for vault v3 on 2026-12-19, with the cap of 0.05 ETH per vault. Deposits are not open in the app.
+  that aside for vault v3 on 2026-12-19, with the cap of 0.05 ETH per vault. The app takes deposits.
   [`contracts/AUDIT.md`](contracts/AUDIT.md) is the internal self-review of the account modules.
 - Vault v3 runs at `0x9192B9Eb5336DD8FEeb965a083e7DF2aFd76dfd6` on chain 4663 and at
   `0x8fEF00A27736528381F22C27BA4336E7872763C9` on testnet 46630, source verified on both.

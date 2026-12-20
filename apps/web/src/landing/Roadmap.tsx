@@ -3,7 +3,7 @@ import { Accordion, type AccordionItem } from "./Accordion";
 
 const PHASES: { id: string; tag: string; title: string; status: string; items: string[] }[] = [
   { id: "p1", tag: "Phase 1", title: "The app", status: "Live", items: ["Qi Wallet app with passkey lock", "Quantum Radar with a live exposure feed", "Quantum Trade for launchpad tokens", "Quantum Shield request reader", "Quantum Swap bridge and Quantum Receive", "24-word wallets with a Quantum Key"] },
-  { id: "p2", tag: "Phase 2", title: "Quantum Vault", status: "Next", items: ["Vault contract on chain 4663, tested with real ETH", "Deposits open in the app", "Quantum Receipts on chain"] },
+  { id: "p2", tag: "Phase 2", title: "Quantum Vault", status: "Live", items: ["Vault contract on chain 4663, tested with real ETH", "Deposits open in the app", "Quantum Receipts on chain"] },
   { id: "p3", tag: "Phase 3", title: "The Qi account", status: "Planned", items: ["Smart account with the Second Key", "Quantum Switch to post-quantum signatures", "Quantum Staking", "Qi Mind agent mode"] },
   { id: "p4", tag: "Phase 4", title: "Everywhere", status: "Planned", items: ["Browser extension", "Native mobile apps", "A second EVM network"] },
 ];

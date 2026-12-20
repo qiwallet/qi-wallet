@@ -37,8 +37,8 @@ function buildPoints(): { pts: Pt[]; edges: [number, number][] } {
 }
 
 const STEPS = [
-  { k: "Today", t: "A Quantum Key on your device", b: "One hash-based key that signs again and again. New wallets bring it back with the same 24 words. Rehearse a transfer in the app." },
-  { k: "Deployed", t: "The Quantum Vault", b: "The contract checks both signatures on every spend. Deployed on chain 4663, source verified, no admin, capped at 0.05 ETH per vault." },
+  { k: "Today", t: "A Quantum Key on your device", b: "One hash-based key that signs again and again. New wallets bring it back with the same 24 words." },
+  { k: "Open", t: "The Quantum Vault", b: "The contract checks both signatures on every transfer. Open in the app on chain 4663, source verified, no admin, up to 0.05 ETH per vault." },
   { k: "Planned", t: "The Quantum Switch", b: "A post-quantum key waits behind a hash. One timelocked step makes it count. Same address, same funds." },
 ];
 
@@ -142,7 +142,7 @@ export function Quantum(): ReactNode {
           <p className="quantum-lead" data-reveal="lines">
             Quantum computers will break the curves most wallets sign with. Moving funds in a hurry is how people lose
             them. Qi Wallet is designed to change its signature math in place. Quantum Transfer already signs with
-            a hash-based Quantum Key, and the Quantum Vault that checks it is deployed on chain 4663.
+            a hash-based Quantum Key, and the Quantum Vault that checks it is open on chain 4663.
           </p>
           <div className="q-steps">
             {STEPS.map((s) => (

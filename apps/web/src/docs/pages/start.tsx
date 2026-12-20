@@ -17,8 +17,8 @@ const introduction: DocPage = {
             stops buys of tokens that fail Quantum Check.{" "}
             <DocLink to="quantum-check">Quantum Check</DocLink> judges a token before you swap.{" "}
             <DocLink to="quantum-transfer">Quantum Transfer</DocLink> adds a hash-based signature to
-            ETH transfers, from one reusable Quantum Key. In the app it is a rehearsal today, and the Quantum Vault that
-            checks it is deployed on chain 4663.
+            ETH transfers, from one reusable Quantum Key. They are sent from a Quantum Vault on chain 4663, which checks both
+            signatures.
           </p>
           <p>
             Around that core sit the tools you expect from a daily wallet: Quantum Trade for launches, Quantum Swap for moving
@@ -87,10 +87,11 @@ const quickstart: DocPage = {
         <Steps
           items={[
             ["Get your Quantum Key", <p>A wallet with 24 words already has it. Any other wallet creates one on the Quantum Key step, from your device's random source. Nothing is sent anywhere.</p>],
+            ["Open your vault", <p>On the Quantum Transfer screen, open your <DocLink to="quantum-vault">Quantum Vault</DocLink> with a first deposit. A vault holds up to 0.05 ETH. Keep some ETH in your wallet for network fees.</p>],
             ["Compose", <p>Send to any address or to a Quantum Vault, then enter the recipient and the amount. Quantum Shield holds a look-alike of a saved contact until you confirm it. The signature expires ten minutes after it is made.</p>],
             ["Sign", <p>The Quantum Key signs the exact transfer, and the app verifies the signature on your device right away.</p>],
-            ["Rehearse", <p>In the app the transfer is a rehearsal today: signed and verified on your device, with nothing sent. The <DocLink to="quantum-vault">Quantum Vault</DocLink> that settles transfers is deployed on chain 4663.</p>],
-            ["Keep the receipt", <p>Every transfer, rehearsal included, ends with a Quantum Receipt: the key that signed, the signature number and the message that was verified.</p>],
+            ["Confirm", <p>Confirm in your wallet. The vault checks both signatures before anything moves.</p>],
+            ["Keep the receipt", <p>Every transfer ends with a Quantum Receipt: the key that signed, the signature number and the message that was verified.</p>],
           ]}
         />
       ),

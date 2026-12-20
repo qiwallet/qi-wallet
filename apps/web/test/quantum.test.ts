@@ -15,8 +15,14 @@ vi.stubGlobal("localStorage", {
   removeItem: (k: string) => void disk.delete(k),
 });
 
+const rehearsal = async () => {
+  const q = await import("../src/lib/quantum");
+  q.QUANTUM_VAULT.address = null;
+  return q;
+};
+
 const load = async () => ({
-  q: await import("../src/lib/quantum"),
+  q: await rehearsal(),
   k: await import("../src/lib/leanKey"),
   s: await import("../src/lib/keystore"),
   pq: await import("@qi/pq-crypto"),

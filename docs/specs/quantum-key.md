@@ -2,7 +2,7 @@
 
 Status: **approved by the owner on 2026-12-19 and built.** The vault is deployed on testnet 46630 and on chain 4663.
 The owner set aside the rule that asks for an external audit before a mainnet deployment, for this contract only. The
-app rehearses; opening deposits to users is a separate decision that has not been made.
+owner then approved deposits in the app, with the missing external audit in view.
 
 ## Goal
 
@@ -58,9 +58,8 @@ candidate for post-quantum accounts on Ethereum and Arbitrum chains.
   needed. **Not timed on a phone yet.**
 - Rehearsals derive their key from an account of their own, so practice never counts against a vault key.
 
-## Before deposits open in the app
+## Deposits in the app
 
-- The owner's decision, with the missing external audit in view.
-- A vault run through the app itself on testnet 46630: open, deposit, send, new key, exit and cancel.
-- A phone timing for key creation.
-- The api's vault events (`apps/api/src/live.ts`) still decode version 2.
+- Run through the app screens on testnet 46630 first: open, deposit, send, new key, exit and cancel, a restored device and
+  two accounts. The exit after 7 days ran on a local chain with the deployed bytecode.
+- `QUANTUM_VAULT.deposits` in `apps/web/src/lib/quantum.ts` stops new deposits while every open vault stays usable.

@@ -8,12 +8,14 @@ under Added, Changed, Fixed and Security. Dates are UTC. Quantum Check keeps its
 
 ### Added
 
+- **Quantum Vault is open in the app.** Open a vault, deposit up to 0.05 ETH and send Quantum Transfers on chain 4663. The
+  contract and its signature scheme have no external audit.
 - **The Quantum Key**, one reusable hash-based key in place of one-time keys. It uses leanSPHINCS v0.1: signatures shrink
   from 16,384 to 6,772 bytes. The app builds it in a background worker, counts every signing request and verifies each
   signature on the device. Quantum Transfer rehearses with it.
 - **Quantum Vault v3**, deployed on testnet 46630 and on chain 4663 at `0x9192B9Eb5336DD8FEeb965a083e7DF2aFd76dfd6`, source verified.
   A spend needs the wallet and the Quantum Key, and costs about 295,000 gas, 56% less than v2. No admin, a cap of
-  0.05 ETH per vault, and no external audit yet. The app does not open deposits.
+  0.05 ETH per vault, and no external audit yet.
 - **24-word recovery phrases for new wallets**, in the app and the extension. The same words bring back the Quantum Key.
   Wallets with 12 words keep working.
 - **The browser extension**, version 0.1.0 (`apps/extension`), not in a web store yet. Sites find it through EIP-6963.

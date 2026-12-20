@@ -43,10 +43,10 @@ export function UpgradeScreen({ back, backLabel }: Props): ReactNode {
     },
     {
       title: "Quantum Vault",
-      text: "A vault where every spend needs your wallet and your Quantum Key. The contract is deployed on chain 4663; rehearse a transfer in the app.",
-      state: "soon",
-      chip: <Chip tone="muted">Rehearsal</Chip>,
-      action: { label: "How it works", run: () => navigate("/docs/quantum-vault") },
+      text: "A vault where every transfer needs your wallet and your Quantum Key. Up to 0.05 ETH per vault.",
+      state: "todo",
+      chip: <Chip tone="accent">Open</Chip>,
+      action: { label: "Go to vault", run: () => navigate("/app/quantum") },
     },
     {
       title: "Qi account",

@@ -220,7 +220,7 @@ function Trade(): ReactNode {
   );
 }
 
-const STEPS = ["Recipient", "Quantum key", "Sign", "Rehearsal", "Receipt"];
+const STEPS = ["Recipient", "Quantum key", "Sign", "Confirm", "Receipt"];
 const MESSAGE_HASH = "0x09870528a401d83bbd29bf39570b853eca784130184f12725e4e37bf0f0f0a92";
 const VERIFY_MS = "0.9";
 
@@ -238,11 +238,12 @@ function Transfer(): ReactNode {
           <i className="vault-lattice" />
           <div className="vault-head">
             <Glyph tone="quantum" size={30} />
-            <div><b className="display">Quantum Vault</b><small>Rehearsal mode</small></div>
-            <Chip tone="accent">Rehearsal</Chip>
+            <div><b className="display">Quantum Vault</b><small>Open</small></div>
           </div>
           <div className="vault-stats">
+            <div><small>Balance</small><b className="mono">0.02 ETH</b></div>
             <div><small>Quantum Key</small><b>Ready</b></div>
+            <div><small>Spends</small><b className="mono">0</b></div>
             <div><small>Receipts</small><b className="mono">0</b></div>
           </div>
         </section>

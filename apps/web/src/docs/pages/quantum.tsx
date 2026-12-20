@@ -4,7 +4,7 @@ import { Cards, Code, DocLink, Flow, KeyIdea, Steps, Table } from "../ui";
 const quantumTransfer: DocPage = {
   slug: "quantum-transfer",
   title: "Quantum Transfer",
-  status: "Rehearsal",
+  status: "Live",
   lead: "Send ETH with two signatures: the one your wallet always makes, and a hash-based one from your Quantum Key.",
   keywords: "send transfer quantum resistant post-quantum vault",
   sections: [
@@ -74,9 +74,9 @@ const quantumTransfer: DocPage = {
       h: "Where it runs today",
       body: (
         <p>
-          In the app a Quantum Transfer is a rehearsal: the full signature is made and verified on your device and nothing is
-          sent. Rehearsals use a key of their own, so practice never touches a vault key. The vault contract is deployed on
-          chain 4663 and on testnet 46630; addresses are in <DocLink to="specifications">Specifications</DocLink>.
+          The app sends Quantum Transfers on chain 4663 from your Quantum Vault, which holds up to 0.05 ETH. The vault and its
+          signature scheme are new, and neither has an external audit; start with an amount you are comfortable testing with.
+          The same contract runs on testnet 46630; addresses are in <DocLink to="specifications">Specifications</DocLink>.
         </p>
       ),
     },
@@ -279,7 +279,7 @@ MESSAGE_TAG = keccak256("QI_QUANTUM_VAULT_V3")`}</Code>
 const quantumVault: DocPage = {
   slug: "quantum-vault",
   title: "Quantum Vault",
-  status: "Deployed",
+  status: "Live",
   lead: "The contract behind Quantum Transfer. No admin, no upgrade path, no fees: it answers to your keys and nothing else.",
   keywords: "contract solidity interface events errors limits v3",
   sections: [
@@ -473,7 +473,7 @@ const quantumReceipt: DocPage = {
         <Table
           head={["Field", "Meaning"]}
           rows={[
-            ["Transaction", "The hash of the transaction that carried the signature; a rehearsal has none"],
+            ["Transaction", "The hash of the transaction that carried the signature"],
             ["Action", "Transfer to vault, withdraw or cancel exit, with recipient and amount"],
             ["Quantum Key", "The 40-byte public key that signed"],
             ["Signature number", "How many times this device has signed with that key"],

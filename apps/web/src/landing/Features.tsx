@@ -1,10 +1,10 @@
 import type { ReactNode } from "react";
 import { launchApp } from "../lib/launch";
 
-type Feature = { name: string; body: string; path: string; icon: string; rehearsal?: boolean; wide?: boolean };
+type Feature = { name: string; body: string; path: string; icon: string; wide?: boolean };
 
 const FEATURES: Feature[] = [
-  { name: "Quantum Transfer", body: "Your wallet signature plus one from your Quantum Key, made on your device, with a shareable Quantum Receipt. Rehearse it in the app now.", path: "/app/quantum", icon: "M9 12h11M15 6.5l5.5 5.5-5.5 5.5M2.5 8.5h4M1.5 12h4.5M2.5 15.5h4", rehearsal: true, wide: true },
+  { name: "Quantum Transfer", body: "Your wallet signature plus one from your Quantum Key, made on your device, with a shareable Quantum Receipt. Sent from your Quantum Vault.", path: "/app/quantum", icon: "M9 12h11M15 6.5l5.5 5.5-5.5 5.5M2.5 8.5h4M1.5 12h4.5M2.5 15.5h4", wide: true },
   { name: "Quantum Trade", body: "Every launchpad token, live, with a Quantum Check before you buy.", path: "/app/trade", icon: "M3.5 17l5-5.5 4 3.5 7.5-8.5M15 6.5h5v5" },
   { name: "Quantum Swap", body: "Bridge ETH in from other networks in one flow, tracked to arrival.", path: "/app", icon: "M4 8.5h14l-3.5-3.5M20 15.5H6l3.5 3.5" },
   { name: "Quantum Receive", body: "A QR code for your address with the chain inside, so senders pay on the right network.", path: "/app", icon: "M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2.5v2.5H14zM17.5 17.5H20V20h-2.5z" },
@@ -39,7 +39,7 @@ export function Features(): ReactNode {
               </span>
               <h3 className="z2">{f.name}</h3>
               <p className="z1">{f.body}</p>
-              {f.rehearsal ? <span className="feat-tag z2">Rehearsal</span> : <span className="feat-go z1" aria-hidden="true">↗</span>}
+              <span className="feat-go z1" aria-hidden="true">↗</span>
             </a>
           ))}
         </div>
