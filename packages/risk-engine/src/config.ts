@@ -3,7 +3,7 @@ import contracts from "../../../config/contracts/4663.json" with { type: "json" 
 import stockTokens from "../../../config/contracts/4663-stock-tokens.json" with { type: "json" };
 import type { CodeTemplate } from "./bytecode";
 
-export const RULE_VERSION = "2026.12.5";
+export const RULE_VERSION = "2026.12.6";
 
 export interface MainAsset {
   address: Address;

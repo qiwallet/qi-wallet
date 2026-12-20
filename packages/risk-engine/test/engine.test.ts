@@ -97,7 +97,7 @@ describe("risk engine verdicts", () => {
     const v = await createRiskEngine({ client: chain.client() }).checkToken(weth);
     expect(v.verdict).toBe("PASS");
     expect(v.checks.map((c) => c.id)).toEqual(["code_present", "main_asset"]);
-    expect(v.ruleVersion).toBe("2026.12.5");
+    expect(v.ruleVersion).toBe("2026.12.6");
     expect(v.origin).toBe("main_asset");
   });
 
@@ -152,6 +152,19 @@ describe("risk engine verdicts", () => {
     const v = await createRiskEngine({ client: chain.client(), logs: spreadHolders }).checkToken(TOKEN);
     expect(statusOf(v, "honeypot")).toMatchObject({ status: "fail", code: "check_transfer_tax_high" });
     expect(v.checks.find((c) => c.id === "honeypot")?.params.buyTaxBps).toBe(1500);
+  });
+
+  it("adds what the pool keeps to the cost of a trade", async () => {
+    const check = async (poolCost: () => Promise<{ buyBps: number; sellBps: number } | null>) => {
+      const chain = new FakeChain();
+      const amount = SUPPLY / 10_000n;
+      token(chain, { probe: { sentOk: true, returnOk: true, received: amount, returned: amount } });
+      return (await createRiskEngine({ client: chain.client(), logs: spreadHolders, poolCost }).checkToken(TOKEN)).checks.find((c) => c.id === "honeypot");
+    };
+    expect(await check(async () => ({ buyBps: 400, sellBps: 400 }))).toMatchObject({ status: "pass", params: { buyTaxBps: 0, buyCostBps: 400, sellCostBps: 400 } });
+    expect(await check(async () => ({ buyBps: 400, sellBps: 2_500 }))).toMatchObject({ status: "fail", code: "check_transfer_tax_high", params: { sellCostBps: 2_500 } });
+    expect(await check(async () => null)).toMatchObject({ status: "pass", params: { buyCostBps: 0 } });
+    expect(await check(async () => Promise.reject(new Error("down")))).toMatchObject({ status: "unavailable", params: { reason: "pool_cost" } });
   });
 
   it("reports the simulation unavailable when no holder has a balance", async () => {

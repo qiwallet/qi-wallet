@@ -160,6 +160,7 @@ export function TradePanel({ token, check, onRescan, rescanning = false, decimal
             <>
               <div><span>You receive</span><b className="mono">~{fmtUnits(q.amountOut, outDecimals, 6)} {outSymbol}</b></div>
               <div><span>Minimum</span><b className="mono">{fmtUnits(q.minAmountOut, outDecimals, 6)} {outSymbol}</b></div>
+              {q.feeBps !== null && <div><span>Trading fee</span><b className={`mono ${q.feeBps > 500 ? "t-warn" : ""}`}>{(q.feeBps / 100).toFixed(2)}%</b></div>}
               {q.priceImpactBps !== null && <div><span>Price impact</span><b className={`mono ${q.priceImpactBps > 500 ? "t-warn" : ""}`}>{(q.priceImpactBps / 100).toFixed(2)}%</b></div>}
             </>
           )}

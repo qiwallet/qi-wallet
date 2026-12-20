@@ -2,7 +2,7 @@ import type { Address } from "viem";
 import type { CodeParams, NextStepCode, RuleCode, SummaryCode, Verdict } from "../codes";
 import type { DecodedPersonalSign } from "../decoder/personalSign";
 import type { DecodedTypedData } from "../decoder/typedData";
-import type { Amount, BatchIntent, Intent } from "../decoder/types";
+import type { Amount, BatchIntent, Intent, VaultIntent } from "../decoder/types";
 import { findLookAlike } from "../poisoning";
 import { bookEntry, isMature, isSafeSwap, MATURITY_SECONDS, registryEntry } from "./context";
 import type { Assessment, Finding, PolicyContext } from "./types";
@@ -95,6 +95,34 @@ function batchAssessment(ctx: PolicyContext, intent: BatchIntent): Assessment {
   return { summary: summary("intent_batch", { count: intent.calls.length, via: intent.via }), findings };
 }
 
+/**
+ * A classical exit empties the whole vault on the wallet's signature alone, so it may only go back to
+ * this wallet or to a matured address book entry.
+ */
+function vaultAssessment(ctx: PolicyContext, intent: VaultIntent): Assessment {
+  const { action, to, amount } = intent;
+  const s = summary(action === "open" && amount === "0" ? "intent_vault_open_empty" : `intent_vault_${action}`, { vault: intent.vault, value: amount, ...(to ? { to } : {}) });
+  switch (action) {
+    case "open":
+    case "deposit":
+    case "cancel_exit":
+    case "rotate":
+      return { summary: s, findings: [finding("safe", "rule_vault_own", "next_review_and_sign")] };
+    case "deposit_to":
+    case "send":
+    case "to_vault":
+      return { summary: s, findings: to === null ? [] : recipientFindings(ctx, to, BigInt(amount), null) };
+    case "exit_request": {
+      if (to !== null && to === ctx.from) return { summary: s, findings: [finding("safe", "rule_vault_exit_self", "next_review_and_sign")] };
+      const entry = to === null ? undefined : bookEntry(ctx, to);
+      if (to !== null && entry && isMature(ctx, entry)) return { summary: s, findings: [finding("safe", "rule_recipient_mature", "next_review_and_sign", { recipient: to })] };
+      return { summary: s, findings: [finding("blocked", "rule_vault_exit_foreign", "next_reject", to ? { recipient: to } : {})] };
+    }
+    case "exit_finish":
+      return { summary: s, findings: [finding("attention", "rule_vault_exit_finish", "next_check_address")] };
+  }
+}
+
 export function assessIntent(ctx: PolicyContext, intent: Intent): Assessment {
   switch (intent.type) {
     case "native_transfer": {
@@ -168,6 +196,8 @@ export function assessIntent(ctx: PolicyContext, intent: Intent): Assessment {
         summary: summary("intent_contract_call", { to: intent.to, value: intent.value, ...(intent.selector ? { selector: intent.selector } : {}) }),
         findings: contractFindings(ctx, intent.to),
       };
+    case "vault":
+      return vaultAssessment(ctx, intent);
     case "contract_deploy":
       return { summary: summary("intent_contract_deploy", { value: intent.value }), findings: [finding("blocked", "rule_contract_deploy", "next_reject")] };
     case "delegatecall":

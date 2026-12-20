@@ -95,6 +95,7 @@ export function createServices(config: AppConfig, logger: Logger): Runtime {
     launchpadOrigin: (address) => indexer?.isLaunched(address) ?? false,
     launchBlock: (address) => indexer?.launchBlock(address) ?? null,
     holders: async (address) => holderIndex.lookup(address),
+    poolCost: (address) => trader.poolCost(address),
   });
 
   // Background readers get their own client: longer timeouts for large Multicall3 batches.

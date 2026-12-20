@@ -14,7 +14,7 @@ import {
   type TokenFacts,
 } from "./checks";
 import { ENGINE_CONFIG, RULE_VERSION, type EngineConfig } from "./config";
-import type { CheckResult, HolderSource, TokenInfo, TokenOrigin, TokenVerdict } from "./types";
+import type { CheckResult, HolderSource, PoolCostSource, TokenInfo, TokenOrigin, TokenVerdict } from "./types";
 
 /** A user-requested scan reuses a verdict younger than this instead of starting another. */
 export const FRESH_MIN_AGE_MS = 10_000;
@@ -24,6 +24,8 @@ export interface RiskEngineOptions {
   logs?: LogsSource | null;
   /** Complete holder lists kept by the host; tried before the explorer and the archive logs. */
   holders?: HolderSource | null;
+  /** Cost of trading the token's own pool, which a transfer probe cannot see. */
+  poolCost?: PoolCostSource | null;
   explorerApiUrl?: string | null;
   explorerApiKey?: string | null;
   logger?: Logger;
@@ -128,6 +130,7 @@ export function createRiskEngine(options: RiskEngineOptions): RiskEngine {
     config,
     logs: options.logs ?? null,
     holders: options.holders ?? null,
+    poolCost: options.poolCost ?? null,
     explorerApiUrl: options.explorerApiUrl ?? null,
     explorerApiKey: options.explorerApiKey ?? null,
     taxThresholdBps: options.taxThresholdBps ?? 1000,

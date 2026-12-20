@@ -134,12 +134,12 @@ another.
   "token": { "address": "0x...", "name": "...", "symbol": "...", "decimals": 18, "totalSupply": "1000000000000000000000000000" },
   "verdict": "REJECT",
   "origin": "manual",
-  "ruleVersion": "2026.12.5",
+  "ruleVersion": "2026.12.6",
   "checks": [
     { "id": "code_present", "status": "pass", "code": "check_code_present", "params": {} },
     { "id": "proxy", "status": "pass", "code": "check_not_proxy", "params": {} },
     { "id": "owner", "status": "fail", "code": "check_owner_active", "params": { "owner": "0x..." } },
-    { "id": "honeypot", "status": "pass", "code": "check_transfer_sim", "params": { "buyTaxBps": 0, "sellTaxBps": 0 } },
+    { "id": "honeypot", "status": "pass", "code": "check_transfer_sim", "params": { "buyCostBps": 400, "sellCostBps": 400, "buyTaxBps": 0, "sellTaxBps": 0 } },
     { "id": "holders", "status": "unavailable", "code": "check_holders_unavailable", "params": {} }
   ],
   "reasons": ["check_owner_active", "check_holders_unavailable"],
@@ -168,7 +168,8 @@ another.
   `honeypot`, `holders`, `snipe_exemptions`, `clone_ticker`. A `skipped` check is not mandatory
   (for example `snipe_exemptions` on a token that did not launch on venue 1, or the contract checks
   that a matching launch template covers).
-- `honeypot` params: `buyTaxBps`, `sellTaxBps`, `holder` (which real holder the probe stood in
+- `honeypot` params: `buyCostBps` and `sellCostBps` (everything a trade loses, the token's pool included, compared
+  with the tax limit), `buyTaxBps` and `sellTaxBps` (the token's own transfer tax), `holder` (which real holder the probe stood in
   for), plus `curveFeeBps`, `creatorTaxBps`, `snipeTaxBps` while a venue 1 token is on its curve.
 - `holders` params: `top10Bps`, `thresholdBps`, `holders`, `clustered`, `source`. Sources are tried in
   order (rules 2026.12.3): `chain_index` (the api's own Transfer index, complete, with funding clusters),
@@ -300,12 +301,13 @@ in ETH. 404 for an unlisted token, 503 when no source answers.
 | `slippageBps` | 0 to 5,000 | 100 |
 
 ```json
-{ "amountIn": "1000000000000000", "amountOut": "48210945512318840000000", "minAmountOut": "47728836057195651600000", "priceImpactBps": 405 }
+{ "amountIn": "1000000000000000", "amountOut": "48210945512318840000000", "minAmountOut": "47728836057195651600000", "feeBps": 400, "priceImpactBps": 6 }
 ```
 
 Exact-in, single hop, quoted by the pool's quoter contract. `minAmountOut` is `amountOut` less the slippage.
-`priceImpactBps` is the shortfall against the spot price, trade fee and creator tax included, or
-null. Identical requests are cached for 3 s. 404 `error_not_found` when the token is not tradable,
+`feeBps` is what the pool, its hook and the creator keep, measured with a trade too small to move the price.
+`priceImpactBps` is how much worse this trade's rate is than that one's, fees left out. Both are null when they could not
+be measured. Identical requests are cached for 3 s. 404 `error_not_found` when the token is not tradable,
 422 `error_quote_unavailable` when the quoter reverts or returns zero, 503 when the chain does not
 answer.
 

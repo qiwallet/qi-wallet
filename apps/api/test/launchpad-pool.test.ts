@@ -3,7 +3,7 @@ import type { Address } from "viem";
 import { encodeFunctionResult, type Hex } from "viem";
 import { STATE_VIEW_ABI } from "../src/launchpad/contracts";
 import { decodeMarket, pairLiquidity } from "../src/launchpad/market";
-import { applySlippage, impactBps, LAUNCH_LOWER_TICK, LAUNCH_UPPER_TICK, MAX_TICK, MIN_TICK, pairReserve, poolIdOf, rangeReserve, spotAmountOut, sqrtPriceAtTick, tokenPriceInPair } from "../src/launchpad/pool";
+import { applySlippage, feeBps, LAUNCH_LOWER_TICK, LAUNCH_UPPER_TICK, MAX_TICK, MIN_TICK, moveBps, pairReserve, poolIdOf, rangeReserve, spotAmountOut, sqrtPriceAtTick, tokenPriceInPair } from "../src/launchpad/pool";
 import { ZERO_ADDRESS } from "../src/launchpad/contracts";
 import { factoryOf, factoryPoolKey } from "../src/launchpad/venues";
 
@@ -111,13 +111,19 @@ describe("price math", () => {
     expect(unread.kind === "v4" && unread.fullRange).toBeUndefined();
   });
 
-  it("measures price impact against spot and applies slippage", () => {
+  it("separates the pool's cost from the price move and applies slippage", () => {
     const buyAtSpot = spotAmountOut(START_SQRT_PRICE, true, 10n ** 15n);
     // 0.001 ETH bought about 591,984 tokens at spot; the quoter returned 567,981 after fees.
     expect(Number(buyAtSpot) / 1e18).toBeCloseTo(591_983.94, 1);
-    expect(impactBps(buyAtSpot, 567981797574234477472900n)).toBe(405);
-    expect(impactBps(100n, 150n)).toBe(0);
-    expect(impactBps(0n, 1n)).toBeNull();
+    const probeIn = 10n ** 12n;
+    const probeOut = (spotAmountOut(START_SQRT_PRICE, true, probeIn) * 96n) / 100n;
+    expect(feeBps(START_SQRT_PRICE, true, probeIn, probeOut)).toBe(400);
+    // 4.05% in all: 4% is kept by the pool, the rest is the price moving.
+    expect(moveBps(probeIn, probeOut, 10n ** 15n, 567981797574234477472900n)).toBe(6);
+    expect(feeBps(START_SQRT_PRICE, true, probeIn, probeOut * 2n)).toBe(0);
+    expect(feeBps(0n, true, probeIn, probeOut)).toBeNull();
+    expect(moveBps(probeIn, 9_999n, 10n ** 15n, 1n)).toBeNull();
+    expect(moveBps(0n, probeOut, 1n, 1n)).toBeNull();
     const sellAtSpot = spotAmountOut(START_SQRT_PRICE, false, 10n ** 21n);
     expect(Number(sellAtSpot) / 1e18).toBeCloseTo(1.689235e-6, 11);
     expect(applySlippage(10_000n, 100)).toBe(9_900n);

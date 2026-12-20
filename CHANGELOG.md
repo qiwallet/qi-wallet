@@ -10,6 +10,9 @@ under Added, Changed, Fixed and Security. Dates are UTC. Quantum Check keeps its
 
 - **Quantum Vault is open in the app.** Open a vault, deposit up to 0.05 ETH and send Quantum Transfers on chain 4663. The
   contract and its signature scheme have no external audit.
+- **Quantum Shield reads the Quantum Vault.** Opening, deposits, Quantum Transfers, key changes and exits are shown in plain words.
+  A request to empty the vault to an address that is not yours is blocked.
+- **Trading fee in Quantum Trade**, measured on the token's pool and shown apart from the price impact.
 - **The Quantum Key**, one reusable hash-based key in place of one-time keys. It uses leanSPHINCS v0.1: signatures shrink
   from 16,384 to 6,772 bytes. The app builds it in a background worker, counts every signing request and verifies each
   signature on the device. Quantum Transfer rehearses with it.
@@ -67,6 +70,8 @@ under Added, Changed, Fixed and Security. Dates are UTC. Quantum Check keeps its
   pays another address. A key change survives a closed page, each wallet on a device keeps its own vault key, and a mined
   spend the vault skipped is shown as failed. Vault reads go through our API, so the wallet's current network does not
   matter. A vault opens only with a Quantum Key that is backed up. The live feed reads the events of vault v3.
+- **Trading costs were understated.** Quantum Check (rules 2026.12.6) counts what a token's own pool keeps, which it used to
+  report as 0%, and the price impact is measured against the price now with fees left out.
 - **The signing sheet showed native amounts in wei.** It now reads "Sends 0.001 ETH" instead of the raw number.
 
 ### Security

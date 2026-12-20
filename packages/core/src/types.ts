@@ -9,7 +9,7 @@ export interface LabelledAddress {
   verifiedAt: string;
 }
 
-export const REGISTRY_ROLES = ["contract", "spender", "operator"] as const;
+export const REGISTRY_ROLES = ["contract", "spender", "operator", "vault"] as const;
 export type RegistryRole = (typeof REGISTRY_ROLES)[number];
 
 /** One entry of the Verified Contracts Registry snapshot the firewall checks against. */

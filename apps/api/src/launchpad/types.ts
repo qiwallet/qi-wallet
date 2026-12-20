@@ -100,6 +100,9 @@ export interface QuoteResponse {
   amountOut: string;
   minAmountOut: string;
   /** Shortfall against the spot price in basis points, trade fee and creator tax included. */
+  /** What the pool, its hook and the creator keep. Null when it could not be measured. */
+  feeBps: number | null;
+  /** How far this trade moves the price, fees left out. Null when it could not be measured. */
   priceImpactBps: number | null;
 }
 

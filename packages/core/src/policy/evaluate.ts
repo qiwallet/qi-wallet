@@ -2,11 +2,12 @@ import type { CodeRef, RuleCode, Verdict } from "../codes";
 import { decodeAuthorization } from "../decoder/authorization";
 import { decodePersonalSign } from "../decoder/personalSign";
 import { decodeTransaction, type TransactionPayload } from "../decoder/transaction";
+import { decodeVaultCall } from "../decoder/vault";
 import { decodeTypedData } from "../decoder/typedData";
 import type { Intent } from "../decoder/types";
-import { buildContext } from "./context";
+import { buildContext, registryEntry } from "./context";
 import { assessIntent, assessPersonalSign, assessTypedData } from "./rules";
-import type { Assessment, DecodeResult, Finding, FirewallRequest } from "./types";
+import type { Assessment, DecodeResult, Finding, FirewallRequest, PolicyContext } from "./types";
 
 const RANK: Record<Verdict, number> = { safe: 0, attention: 1, blocked: 2 };
 
@@ -40,6 +41,12 @@ function finalize(intent: Intent, assessment: Assessment): DecodeResult {
   };
 }
 
+/** Puts a direct call to the registered vault into vault terms. Calls nested in a batch stay unknown contract calls. */
+function readVault(ctx: PolicyContext, payload: TransactionPayload, intent: Intent): Intent {
+  if (intent.type !== "contract_call" || typeof payload.data !== "string" || !registryEntry(ctx, intent.to, ["vault"])) return intent;
+  return decodeVaultCall(intent.to, payload.data.toLowerCase() as `0x${string}`, intent.value) ?? intent;
+}
+
 /**
  * Client-side mirror of the on-chain policy: decodes the request, applies the firewall rules and
  * returns the verdict, reasons and next safe step. Pure and synchronous; never throws.
@@ -50,7 +57,8 @@ export function evaluateRequest(request: FirewallRequest): DecodeResult {
     case "transaction": {
       const payload = (typeof request.payload === "object" && request.payload !== null ? request.payload : {}) as TransactionPayload;
       const decoded = decodeTransaction(payload);
-      return finalize(decoded.intent, assessIntent(ctx, decoded.intent));
+      const intent = readVault(ctx, payload, decoded.intent);
+      return finalize(intent, assessIntent(ctx, intent));
     }
     case "typedData": {
       const decoded = decodeTypedData(request.payload);

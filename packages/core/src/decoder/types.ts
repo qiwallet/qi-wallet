@@ -95,6 +95,15 @@ export interface ContractCallIntent {
   value: string;
 }
 
+/** A call to the Quantum Vault. `amount` is in wei; `to` is set when the call names another address. */
+export interface VaultIntent {
+  type: "vault";
+  action: "open" | "deposit" | "deposit_to" | "send" | "to_vault" | "cancel_exit" | "rotate" | "exit_request" | "exit_finish";
+  vault: Address;
+  to: Address | null;
+  amount: string;
+}
+
 export interface ContractDeployIntent {
   type: "contract_deploy";
   value: string;
@@ -191,6 +200,7 @@ export type Intent =
   | AllowanceLockdownIntent
   | BatchIntent
   | ContractCallIntent
+  | VaultIntent
   | ContractDeployIntent
   | DelegatecallIntent
   | PermitIntent

@@ -55,5 +55,11 @@ export interface HolderSnapshot {
 /** `indexing`: the source is still reading the token's history; `progress` is 0 to 100 when known. */
 export type HolderLookup = { status: "ready"; snapshot: HolderSnapshot } | { status: "indexing"; progress: number | null } | { status: "unavailable" };
 
+/**
+ * What a buy and a sell lose to the token's pool (pool fee, hook fee, creator tax), in basis points.
+ * Null when the host trades no pool of this token; a rejection means the cost could not be measured.
+ */
+export type PoolCostSource = (token: Address) => Promise<{ buyBps: number; sellBps: number } | null>;
+
 /** Holder data kept by the host, for example an index of Transfer logs maintained in the background. */
 export type HolderSource = (token: Address) => Promise<HolderLookup>;

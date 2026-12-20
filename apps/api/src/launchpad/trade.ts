@@ -2,9 +2,9 @@ import { BaseError, ContractFunctionRevertedError, decodeFunctionResult, encodeF
 import { ApiFailure } from "../routing";
 import { aggregate, decoded } from "../multicall";
 import { withAttribution } from "./attribution";
-import { ERC20_ABI, PERMIT2_ABI, V4, V4_QUOTER_ABI, ZERO_ADDRESS } from "./contracts";
+import { ERC20_ABI, PERMIT2_ABI, STATE_VIEW_ABI, V4, V4_QUOTER_ABI, ZERO_ADDRESS } from "./contracts";
 import type { TradableToken } from "./indexer";
-import { applySlippage, impactBps, spotAmountOut } from "./pool";
+import { applySlippage, feeBps, moveBps, poolIdOf, spotAmountOut } from "./pool";
 import { encodeAllowanceApproval, encodeExactInSingle, encodeTokenApproval } from "./swap";
 import type { QuoteRequest, QuoteResponse, SwapRequest, SwapResponse, SwapStep } from "./types";
 
@@ -25,14 +25,21 @@ interface Quoted {
   amountIn: bigint;
   amountOut: bigint;
   minAmountOut: bigint;
-  priceImpactBps: number | null;
 }
+
+export interface PoolCost {
+  buyBps: number;
+  sellBps: number;
+}
+
+/** A buy of one millionth of an ETH: too small to move any pool that can be traded. */
+const PROBE_WEI = 10n ** 12n;
 
 function isRevert(error: unknown): boolean {
   return error instanceof BaseError && error.walk((e) => e instanceof ContractFunctionRevertedError) instanceof ContractFunctionRevertedError;
 }
 
-export function createTrader(deps: TradeDeps): { quote(request: QuoteRequest): Promise<QuoteResponse>; swap(request: SwapRequest): Promise<SwapResponse> } {
+export function createTrader(deps: TradeDeps): { quote(request: QuoteRequest): Promise<QuoteResponse>; swap(request: SwapRequest): Promise<SwapResponse>; poolCost(token: Address): Promise<PoolCost | null> } {
   const now = deps.now ?? Date.now;
 
   async function quoteExact(request: QuoteRequest): Promise<Quoted> {
@@ -55,14 +62,29 @@ export function createTrader(deps: TradeDeps): { quote(request: QuoteRequest): P
     }
     const minAmountOut = applySlippage(amountOut, request.slippageBps);
     if (amountOut === 0n || minAmountOut === 0n) throw new ApiFailure(422, "error_quote_unavailable");
-    return {
-      token,
-      zeroForOne,
-      amountIn: request.amount,
-      amountOut,
-      minAmountOut,
-      priceImpactBps: impactBps(spotAmountOut(token.sqrtPriceX96, zeroForOne, request.amount), amountOut),
-    };
+    return { token, zeroForOne, amountIn: request.amount, amountOut, minAmountOut };
+  }
+
+  /** The pool's price now and the output of very small trades, all read in one call so they share a block. */
+  async function probe(token: TradableToken, trades: readonly { zeroForOne: boolean; amount: bigint }[]): Promise<{ sqrtPriceX96: bigint; outs: bigint[] } | null> {
+    const results = await aggregate(deps.client, deps.multicall3, [
+      { target: V4.stateView, data: encodeFunctionData({ abi: STATE_VIEW_ABI, functionName: "getSlot0", args: [poolIdOf(token.key)] }) },
+      ...trades.map((t) => ({
+        target: V4.quoter,
+        data: encodeFunctionData({ abi: V4_QUOTER_ABI, functionName: "quoteExactInputSingle", args: [{ poolKey: token.key, zeroForOne: t.zeroForOne, exactAmount: t.amount, hookData: "0x" as const }] }),
+      })),
+    ]);
+    const slot0 = decoded(results[0], (data) => decodeFunctionResult({ abi: STATE_VIEW_ABI, functionName: "getSlot0", data }));
+    const outs = trades.map((_, i) => decoded(results[i + 1], (data) => decodeFunctionResult({ abi: V4_QUOTER_ABI, functionName: "quoteExactInputSingle", data }))?.[0]);
+    if (slot0 === undefined || outs.some((o) => o === undefined)) return null;
+    return { sqrtPriceX96: slot0[0], outs: outs as bigint[] };
+  }
+
+  async function costs(q: Quoted): Promise<Pick<QuoteResponse, "feeBps" | "priceImpactBps">> {
+    const amount = q.amountIn > 10n ** 12n ? q.amountIn / 1_000n : q.amountIn;
+    const p = await probe(q.token, [{ zeroForOne: q.zeroForOne, amount }]).catch(() => null);
+    if (!p) return { feeBps: null, priceImpactBps: null };
+    return { feeBps: feeBps(p.sqrtPriceX96, q.zeroForOne, amount, p.outs[0]!), priceImpactBps: moveBps(amount, p.outs[0]!, q.amountIn, q.amountOut) };
   }
 
   async function approvalSteps(owner: Address, token: Address, amount: bigint, nowSeconds: number): Promise<SwapStep[]> {
@@ -92,7 +114,21 @@ export function createTrader(deps: TradeDeps): { quote(request: QuoteRequest): P
   return {
     async quote(request) {
       const q = await quoteExact(request);
-      return { amountIn: q.amountIn.toString(), amountOut: q.amountOut.toString(), minAmountOut: q.minAmountOut.toString(), priceImpactBps: q.priceImpactBps };
+      return { amountIn: q.amountIn.toString(), amountOut: q.amountOut.toString(), minAmountOut: q.minAmountOut.toString(), ...(await costs(q)) };
+    },
+
+    /** What a buy and a sell lose to the pool, apart from any price move. Null for a token without a native ETH pool here. */
+    async poolCost(address) {
+      const token = deps.tradable(address);
+      if (!token || token.pairToken !== ZERO_ADDRESS) return null;
+      const buyZeroForOne = token.key.currency0 === ZERO_ADDRESS;
+      // The indexed price only sizes the sell; the costs use the price read with the quotes.
+      const sellIn = spotAmountOut(token.sqrtPriceX96, buyZeroForOne, PROBE_WEI);
+      const p = await probe(token, [{ zeroForOne: buyZeroForOne, amount: PROBE_WEI }, { zeroForOne: !buyZeroForOne, amount: sellIn }]);
+      const buyBps = p && feeBps(p.sqrtPriceX96, buyZeroForOne, PROBE_WEI, p.outs[0]!);
+      const sellBps = p && feeBps(p.sqrtPriceX96, !buyZeroForOne, sellIn, p.outs[1]!);
+      if (buyBps === null || sellBps === null) throw new Error("pool cost unavailable");
+      return { buyBps, sellBps };
     },
 
     async swap(request) {

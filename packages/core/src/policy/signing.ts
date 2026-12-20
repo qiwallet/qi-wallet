@@ -21,6 +21,7 @@ export const SIGNING_HARD_RULES: ReadonlySet<RuleCode> = new Set<RuleCode>([
   "rule_chain_mismatch",
   "rule_malformed_request",
   "rule_recipient_lookalike",
+  "rule_vault_exit_foreign",
   "rule_siwe_domain_mismatch",
   "rule_siwe_address_mismatch",
   "rule_siwe_chain_mismatch",

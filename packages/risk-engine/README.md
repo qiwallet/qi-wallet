@@ -4,7 +4,7 @@ Quantum Check: the token verdict behind `GET /api/token/:address` on chain 4663 
 of every Quantum Trade buy. It reads a token's code, owner powers and function selectors, compares the
 code with the recorded launch templates, simulates a transfer both ways to measure tax and blocked
 sells, and measures holder concentration and launch exemptions. The answer is PASS or REJECT with a
-reason for every check, under a versioned rule set. Rule version `2026.12.5`.
+reason for every check, under a versioned rule set. Rule version `2026.12.6`.
 
 **PASS only when every mandatory check passes.** A mandatory check whose data source is missing
 or times out is `unavailable`, and that is a REJECT. Any engine error is a REJECT. Results are
@@ -61,7 +61,7 @@ instead of failing. Without that launch event every rule applies in full.
 | `proxy` | yes, unless a template matched | no EIP-1967 implementation, beacon or admin slot, no DELEGATECALL opcode, no EIP-7702 designator; an EIP-1167 minimal proxy is analysed through its fixed target |
 | `owner` | yes, unless a template matched | `owner()`/`getOwner()` is absent, zero or dead, or holds no dangerous power; role-based admin with dangerous powers fails |
 | `selectors` | yes, unless a template matched | no dangerous function selector (mint, blacklist, fee or tax setters, pause, max transaction or wallet, router or pair setters, fee exemption, trading gate) reachable by an active controller, found by a PUSH4 scan of the runtime code |
-| `honeypot` | yes; for launchpad tokens only a measured trap | the transfer probe (below) moves tokens both ways, and buy and sell cost, including the live curve fee, creator tax and snipe tax while a Venue I token is on its curve, stay at or under 10% (`RISK_TAX_THRESHOLD_BPS`) |
+| `honeypot` | yes; for launchpad tokens only a measured trap | the transfer probe (below) moves tokens both ways, and buy and sell cost stay at or under 10% (`RISK_TAX_THRESHOLD_BPS`). The cost adds up the transfer tax, what the token's pool keeps on each side (`poolCost`: pool fee, hook fee and creator tax) and, while a Venue I token is on its curve, the curve fee, creator tax and snipe tax |
 | `holders` | yes, a warning for launchpad tokens | the ten largest holders, excluding pools, the pool manager, launch factories, hooks, liquidity lockers, buyback vaults, the token's curve and burn addresses, hold at most 30% of supply minus burned tokens (`RISK_TOP10_THRESHOLD_BPS`) |
 | `snipe_exemptions` | Venue I V2 tokens only, as a warning | at most 5 snipe-tax exempt wallets besides the creator, holding at most 20% of supply together; read from the curve's exemption events |
 | `clone_ticker` | yes, a warning for launchpad tokens | the symbol does not equal a main-asset symbol after homoglyph folding, and the name does not carry the stock issuer's name mark |
@@ -109,6 +109,9 @@ security veto: every change carries a risk summary.
 
 ## Changelog
 
+- `2026.12.6` (2026-12-20): `honeypot` counts what the token's own pool keeps from a buy and a sell, measured by the host
+  with very small quotes (`poolCost`). Before, a token taxed by its pool's hook was reported as costing 0%. New params
+  `buyCostBps` and `sellCostBps` hold the totals; a cost that cannot be measured makes the check `unavailable`.
 - `2026.12.5` (2026-12-09): holder clustering ignores hubs, a sender or transaction that first
   funded more than 200 holders (exchange wallets, routers, public airdrops), since those are not one
   owner. The Venue III swap routers are excluded from holder concentration.

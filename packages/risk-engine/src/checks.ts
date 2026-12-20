@@ -17,7 +17,7 @@ import type { EngineConfig, LaunchTemplate } from "./config";
 import { analyzeHolders, holdersFromReplay, replayTransfers, TRANSFER_TOPIC, type Replay } from "./holders";
 import { findDangerous, OWNER_SELECTORS, ROLE_SELECTORS } from "./selectors";
 import { findHolders, probeAmount, probeTransfer, PROBE_RECEIVER, type HolderCandidate } from "./simulation";
-import type { CheckResult, HolderSource } from "./types";
+import type { CheckResult, HolderSource, PoolCostSource } from "./types";
 
 export const SLOTS = {
   eip1967Implementation: "0x360894a13ba1a3210667c828492db98dca3e2076cc3735a920a3ca505d382bbc",
@@ -47,6 +47,7 @@ export interface CheckOptions {
   config: EngineConfig;
   logs: LogsSource | null;
   holders: HolderSource | null;
+  poolCost: PoolCostSource | null;
   explorerApiUrl: string | null;
   explorerApiKey: string | null;
   taxThresholdBps: number;
@@ -293,17 +294,28 @@ export async function checkHoneypot(opts: CheckOptions, facts: TokenFacts, templ
     }
   }
 
+  let pool: { buyBps: number; sellBps: number } | null = null;
+  if (opts.poolCost) {
+    try {
+      pool = await opts.poolCost(facts.address);
+    } catch {
+      return { result: result("honeypot", "unavailable", "check_transfer_sim_unavailable", true, { reason: "pool_cost" }), pools };
+    }
+  }
+
   try {
     const sim = await probeTransfer(opts.client, facts.address, holder, probeAmount(holder.balance, facts.totalSupply));
+    const buyCost = sim.buyTaxBps + curveFees.feeBps + curveFees.creatorTaxBps + curveFees.snipeTaxBps + (pool?.buyBps ?? 0);
+    const sellCost = sim.sellTaxBps + curveFees.feeBps + (pool?.sellBps ?? 0);
     const params: CodeParams = {
+      buyCostBps: buyCost,
+      sellCostBps: sellCost,
       buyTaxBps: sim.buyTaxBps,
       sellTaxBps: sim.sellTaxBps,
       holder: holder.role,
       ...(template.curve ? { curveFeeBps: curveFees.feeBps, creatorTaxBps: curveFees.creatorTaxBps, snipeTaxBps: curveFees.snipeTaxBps } : {}),
     };
     if (!sim.sentOk || !sim.returnOk || sim.received === 0n) return { result: result("honeypot", "fail", "check_transfer_blocked", true, params), pools };
-    const buyCost = sim.buyTaxBps + curveFees.feeBps + curveFees.creatorTaxBps + curveFees.snipeTaxBps;
-    const sellCost = sim.sellTaxBps + curveFees.feeBps;
     if (buyCost > opts.taxThresholdBps || sellCost > opts.taxThresholdBps) {
       return { result: result("honeypot", "fail", "check_transfer_tax_high", true, { ...params, thresholdBps: opts.taxThresholdBps }), pools };
     }

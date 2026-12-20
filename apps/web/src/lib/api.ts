@@ -130,7 +130,7 @@ export type LaunchpadCandles = { tf: CandleTimeframe; source: "feed" | "chain"; 
 
 export type TradeSide = "buy" | "sell";
 
-export type LaunchpadQuote = { amountIn: string; amountOut: string; minAmountOut: string; priceImpactBps: number | null };
+export type LaunchpadQuote = { amountIn: string; amountOut: string; minAmountOut: string; feeBps: number | null; priceImpactBps: number | null };
 
 export type SwapStep = { label: "approve-token" | "approve-router" | "swap"; to: string; data: string; value: string };
 

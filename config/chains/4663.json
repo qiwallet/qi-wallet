@@ -20,9 +20,11 @@
     { "address": "0x8366a39CC670B4001A1121B8F6A443A643e40951", "label": "venue_3 pool manager", "source": "config/contracts/4663.json", "verifiedAt": "2026-12-08" }
   ],
   "policy": {
-    "description": "Verified Contracts Registry and SafeSwap are not deployed yet; both lists stay empty until they are, so the firewall refuses every approval and permit by default.",
+    "description": "Verified Contracts Registry and SafeSwap are not deployed yet; until they are, the firewall refuses every approval and permit by default. The one registry entry is the Quantum Vault of config/contracts/4663.json; its role only lets Quantum Shield read the vault's own calls and grants no approval, permit or batch.",
     "safeSwap": [],
-    "registry": []
+    "registry": [
+      { "address": "0x9192B9Eb5336DD8FEeb965a083e7DF2aFd76dfd6", "roles": ["vault"], "label": "Quantum Vault" }
+    ]
   },
   "verifiedAt": "2026-12-08",
   "verification": "eth_chainId answered 0x1237 and eth_blockNumber 133,028,034 through the default RPC on 2026-12-08"

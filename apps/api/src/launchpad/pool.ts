@@ -91,17 +91,29 @@ export function rangeReserve(sqrtPriceX96: bigint, liquidity: bigint, lowerTick:
   return currency0 ? (liquidity * Q96 * (upper - price)) / (price * upper) : (liquidity * (price - lower)) / Q96;
 }
 
-/** Output at the pool's spot price with no fee: the reference for price impact. */
+/** Output at the pool's spot price with no fee: the reference for the trading fee. */
 export function spotAmountOut(sqrtPriceX96: bigint, zeroForOne: boolean, amountIn: bigint): bigint {
   if (sqrtPriceX96 <= 0n) return 0n;
   const squared = sqrtPriceX96 * sqrtPriceX96;
   return zeroForOne ? (amountIn * squared) / Q192 : (amountIn * Q192) / squared;
 }
 
-export function impactBps(spotOut: bigint, actualOut: bigint): number | null {
-  if (spotOut <= 0n) return null;
-  if (actualOut >= spotOut) return 0;
-  return Number(((spotOut - actualOut) * 10_000n) / spotOut);
+/** Share of `ideal` missing from `actual`, in whole basis points, rounded to the nearest. Null without a usable reference. */
+function shortfallBps(ideal: bigint, actual: bigint): number | null {
+  if (ideal < 10_000n) return null;
+  if (actual >= ideal) return 0;
+  return Number(((ideal - actual) * 20_000n + ideal) / (ideal * 2n));
+}
+
+/** What the pool keeps from a trade too small to move the price: its fee, its hook's fee and any creator tax. */
+export function feeBps(sqrtPriceX96: bigint, zeroForOne: boolean, probeIn: bigint, probeOut: bigint): number | null {
+  return shortfallBps(spotAmountOut(sqrtPriceX96, zeroForOne, probeIn), probeOut);
+}
+
+/** How much worse the rate of this trade is than the rate of a very small one, which pays the same fees. */
+export function moveBps(probeIn: bigint, probeOut: bigint, amountIn: bigint, amountOut: bigint): number | null {
+  if (probeIn <= 0n || probeOut < 10_000n) return null;
+  return shortfallBps((probeOut * amountIn) / probeIn, amountOut);
 }
 
 export function applySlippage(amount: bigint, slippageBps: number): bigint {

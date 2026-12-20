@@ -26,7 +26,7 @@ const quantumShield: DocPage = {
         <Table
           head={["Request", "Decoded as"]}
           rows={[
-            ["Transactions", "ETH and token transfers, allowances, all-items operator grants, contract calls, deployments, batches"],
+            ["Transactions", "ETH and token transfers, allowances, all-items operator grants, Quantum Vault actions, contract calls, deployments, batches"],
             ["Typed signatures", "Permits, signed allowances and transfers, marketplace orders, other structured data"],
             ["Messages", "Readable text, sign-in messages and raw hex"],
             ["Account delegation", "Authorizations that hand an account's code to a contract, and their removal"],
@@ -50,6 +50,7 @@ const quantumShield: DocPage = {
               [<code>rule_recipient_lookalike</code>, "Blocked. The recipient imitates an address you know."],
               [<code>rule_recipient_unknown</code>, "Blocked in strict mode, needs attention in normal mode."],
               [<code>rule_permit_spender_not_allowed</code>, "Blocked. A permit signature for an unverified spender."],
+              [<code>rule_vault_exit_foreign</code>, "Blocked. A request to empty your Quantum Vault to an address that is not yours."],
               [<code>rule_marketplace_order</code>, "Needs attention or blocked, depending on what the order gives away."],
               [<code>rule_siwe_domain_mismatch</code>, "Blocked. A sign-in message written for another site."],
               [<code>rule_blind_signature</code>, "Blocked. Unreadable hex that could hide anything."],
@@ -111,7 +112,7 @@ const quantumCheck: DocPage = {
             [<code>proxy</code>, "Upgradeable proxies, beacons and minimal proxies, so the code cannot be swapped later"],
             [<code>owner</code>, "Whether an owner or admin role is still active"],
             [<code>selectors</code>, "Dangerous functions: mint, blacklist, fee setters, pause, transaction limits"],
-            [<code>honeypot</code>, "A simulated buy and sell, with the transfer tax measured against a 10% limit"],
+            [<code>honeypot</code>, "A simulated buy and sell, with everything a trade loses to the token and its pool measured against a 10% limit"],
             [<code>holders</code>, "Top ten holders above 30%, excluding pools, launch contracts and burn addresses"],
             [<code>snipe_exemptions</code>, "How many wallets were exempted from the launch's anti-snipe tax"],
             [<code>clone_ticker</code>, "Tickers that copy a known asset"],

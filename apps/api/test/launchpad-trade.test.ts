@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { BaseError, ContractFunctionRevertedError, encodeAbiParameters, parseAbi, type Address, type PublicClient } from "viem";
+import { BaseError, ContractFunctionRevertedError, decodeFunctionData, encodeAbiParameters, encodeFunctionResult, parseAbi, type Address, type Hex, type PublicClient } from "viem";
 import { ATTRIBUTION_SUFFIX, hasAttribution, withAttribution } from "../src/launchpad/attribution";
-import { V4 } from "../src/launchpad/contracts";
-import { sqrtPriceAtTick } from "../src/launchpad/pool";
+import { STATE_VIEW_ABI, V4, V4_QUOTER_ABI } from "../src/launchpad/contracts";
+import { spotAmountOut, sqrtPriceAtTick } from "../src/launchpad/pool";
 import { factoryOf, factoryPoolKey } from "../src/launchpad/venues";
 import { encodeExactInSingle } from "../src/launchpad/swap";
 import { createTrader } from "../src/launchpad/trade";
@@ -16,7 +16,22 @@ const NOW = 1_765_280_000_000;
 const key = factoryPoolKey(factoryOf("0x134216dE473810945cD63d6c874e7a5c42E64ced")!, TOKEN, ZERO, HOOK)!;
 const tradable = { address: TOKEN, key, sqrtPriceX96: sqrtPriceAtTick(201661), pairToken: ZERO };
 
-function client(options: { out?: bigint; revert?: boolean; tokenAllowance?: bigint; routerAllowance?: [bigint, number] }): { client: PublicClient; quoted: unknown[] } {
+/** A pool at `tick` that keeps `buy` and `sell` basis points; `broken` makes every small quote revert. */
+interface Pool { tick: number; buy: number; sell: number; broken?: boolean }
+
+function poolAnswer(pool: Pool, data: Hex): { success: boolean; returnData: Hex } {
+  const price = sqrtPriceAtTick(pool.tick);
+  if (!data.startsWith("0x") || data.length < 200) {
+    return { success: true, returnData: encodeFunctionResult({ abi: STATE_VIEW_ABI, functionName: "getSlot0", result: [price, pool.tick, 0, 0] }) };
+  }
+  if (pool.broken) return { success: false, returnData: "0x" };
+  const { args } = decodeFunctionData({ abi: V4_QUOTER_ABI, data });
+  const { zeroForOne, exactAmount } = args[0];
+  const out = (spotAmountOut(price, zeroForOne, exactAmount) * BigInt(10_000 - (zeroForOne ? pool.buy : pool.sell))) / 10_000n;
+  return { success: true, returnData: encodeFunctionResult({ abi: V4_QUOTER_ABI, functionName: "quoteExactInputSingle", result: [out, 100_000n] }) };
+}
+
+function client(options: { out?: bigint; revert?: boolean; tokenAllowance?: bigint; routerAllowance?: [bigint, number]; pool?: Pool }): { client: PublicClient; quoted: unknown[] } {
   const quoted: unknown[] = [];
   const stub = {
     simulateContract: async (args: { args: unknown[] }) => {
@@ -24,7 +39,7 @@ function client(options: { out?: bigint; revert?: boolean; tokenAllowance?: bigi
       if (options.revert) throw new BaseError("call reverted", { cause: new ContractFunctionRevertedError({ abi: parseAbi(["function f()"]), functionName: "f" }) });
       return { result: [options.out ?? 0n, 100_000n] };
     },
-    readContract: async () => [
+    readContract: async (call: { args: [{ callData: Hex }[]] }) => options.pool ? call.args[0].map((c) => poolAnswer(options.pool!, c.callData)) : [
       { success: true, returnData: encodeAbiParameters([{ type: "uint256" }], [options.tokenAllowance ?? 0n]) },
       { success: true, returnData: encodeAbiParameters([{ type: "uint160" }, { type: "uint48" }, { type: "uint48" }], [options.routerAllowance?.[0] ?? 0n, options.routerAllowance?.[1] ?? 0, 0]) },
     ],
@@ -36,14 +51,33 @@ const trader = (c: PublicClient, known = true) => createTrader({ client: c, mult
 const failure = (p: Promise<unknown>) => p.then(() => "ok", (e: ApiFailure) => `${e.status}:${e.code}`);
 
 describe("launchpad trades", () => {
-  it("quotes a buy through the quoter and reports impact against spot", async () => {
-    const { client: c, quoted } = client({ out: 54_936_448_693_279_286_965_054n });
+  it("quotes a buy through the quoter and tells the pool's cost from the price move", async () => {
+    const { client: c, quoted } = client({ out: 54_936_448_693_279_286_965_054n, pool: { tick: 201661, buy: 400, sell: 400 } });
     const quote = await trader(c).quote({ token: TOKEN, side: "buy", amount: 10n ** 14n, slippageBps: 100 });
     expect(quoted[0]).toEqual({ poolKey: key, zeroForOne: true, exactAmount: 10n ** 14n, hookData: "0x" });
     expect(quote.amountOut).toBe("54936448693279286965054");
     expect(quote.minAmountOut).toBe(((54_936_448_693_279_286_965_054n * 9_900n) / 10_000n).toString());
-    expect(quote.priceImpactBps).toBeGreaterThan(300);
-    expect(quote.priceImpactBps).toBeLessThan(500);
+    expect(quote.feeBps).toBe(400);
+    expect(quote.priceImpactBps).toBeLessThan(20);
+  });
+
+  it("measures against the price now, not the indexed one", async () => {
+    // The pool has moved about 10% since it was indexed.
+    const price = sqrtPriceAtTick(200_661);
+    const out = (spotAmountOut(price, true, 10n ** 14n) * 9_504n) / 10_000n;
+    const quote = await trader(client({ out, pool: { tick: 200_661, buy: 400, sell: 400 } }).client).quote({ token: TOKEN, side: "buy", amount: 10n ** 14n, slippageBps: 100 });
+    expect(quote).toMatchObject({ feeBps: 400, priceImpactBps: 100 });
+  });
+
+  it("still quotes when the costs cannot be measured, and says so", async () => {
+    const quote = await trader(client({ out: 10n ** 20n, pool: { tick: 201661, buy: 0, sell: 0, broken: true } }).client).quote({ token: TOKEN, side: "buy", amount: 10n ** 14n, slippageBps: 0 });
+    expect(quote).toMatchObject({ amountOut: (10n ** 20n).toString(), feeBps: null, priceImpactBps: null });
+  });
+
+  it("measures what a buy and a sell lose to the pool", async () => {
+    expect(await trader(client({ pool: { tick: 201661, buy: 400, sell: 1_250 } }).client).poolCost(TOKEN)).toEqual({ buyBps: 400, sellBps: 1_250 });
+    expect(await trader(client({}).client, false).poolCost(TOKEN)).toBeNull();
+    await expect(trader(client({ pool: { tick: 201661, buy: 0, sell: 0, broken: true } }).client).poolCost(TOKEN)).rejects.toThrow();
   });
 
   it("builds a buy as one swap paid in native ETH", async () => {

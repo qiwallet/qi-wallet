@@ -56,7 +56,7 @@ const api: DocPage = {
               ["GET", <code>/api/launchpad/token/:address</code>, "The same plus description, links, pool key (null while on a curve or outside a v4 pool), supply and decimals"],
               ["GET", <code>/api/launchpad/token/:address/candles</code>, <><code>tf</code> 5m, 1h or 1d. <code>candles</code> of <code>t</code>, <code>o</code>, <code>h</code>, <code>l</code>, <code>c</code> in ETH per token and <code>v</code> in ETH</>],
               ["GET", <code>/api/launchpad/logo/:address</code>, "The token's logo image, fetched and cached by the API, or 404 when there is none"],
-              ["GET", <code>/api/launchpad/quote</code>, <><code>amountIn</code>, <code>amountOut</code>, <code>minAmountOut</code>, <code>priceImpactBps</code></>],
+              ["GET", <code>/api/launchpad/quote</code>, <><code>amountIn</code>, <code>amountOut</code>, <code>minAmountOut</code>, <code>feeBps</code>, <code>priceImpactBps</code></>],
               ["GET", <code>/api/launchpad/swap</code>, <>Ordered <code>steps</code> to send from the recipient, plus amounts and a 600-second deadline</>],
             ]}
           />
@@ -66,7 +66,8 @@ const api: DocPage = {
   "amountIn":       "1000000000000000",
   "amountOut":      "48210945512318840000000",
   "minAmountOut":   "47728836057195651600000",
-  "priceImpactBps": 405
+  "feeBps": 400,
+  "priceImpactBps": 6
 }`}</Code>
           <p>
             A sell adds approval steps only when the current allowance is short, and each approval is for the exact amount,
