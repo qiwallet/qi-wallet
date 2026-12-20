@@ -2,9 +2,11 @@ import type { CodeRef, RuleCode, Verdict } from "../codes";
 import { decodeAuthorization } from "../decoder/authorization";
 import { decodePersonalSign } from "../decoder/personalSign";
 import { decodeTransaction, type TransactionPayload } from "../decoder/transaction";
+import { decodeStealthPayment, decodeStealthRegister } from "../decoder/stealth";
 import { decodeVaultCall } from "../decoder/vault";
 import { decodeTypedData } from "../decoder/typedData";
 import type { Intent } from "../decoder/types";
+import { getChain } from "../chains";
 import { buildContext, registryEntry } from "./context";
 import { assessIntent, assessPersonalSign, assessTypedData } from "./rules";
 import type { Assessment, DecodeResult, Finding, FirewallRequest, PolicyContext } from "./types";
@@ -41,10 +43,17 @@ function finalize(intent: Intent, assessment: Assessment): DecodeResult {
   };
 }
 
-/** Puts a direct call to the registered vault into vault terms. Calls nested in a batch stay unknown contract calls. */
-function readVault(ctx: PolicyContext, payload: TransactionPayload, intent: Intent): Intent {
-  if (intent.type !== "contract_call" || typeof payload.data !== "string" || !registryEntry(ctx, intent.to, ["vault"])) return intent;
-  return decodeVaultCall(intent.to, payload.data.toLowerCase() as `0x${string}`, intent.value) ?? intent;
+/** Puts direct calls to our registered contracts into plain terms. Calls nested in another batch stay unknown contract calls. */
+function readOwn(ctx: PolicyContext, payload: TransactionPayload, intent: Intent): Intent {
+  if (typeof payload.data !== "string") return intent;
+  const data = payload.data.toLowerCase() as `0x${string}`;
+  if (intent.type === "contract_call") {
+    if (registryEntry(ctx, intent.to, ["vault"])) return decodeVaultCall(intent.to, data, intent.value) ?? intent;
+    if (registryEntry(ctx, intent.to, ["stealth_registry"]) && intent.value === "0") return decodeStealthRegister(data) ?? intent;
+  }
+  const announcer = ctx.registry.find((e) => e.roles.includes("stealth_announcer"))?.address;
+  if (intent.type === "batch" && announcer && intent.container === getChain(ctx.chainId)?.multicall3) return decodeStealthPayment(announcer, data) ?? intent;
+  return intent;
 }
 
 /**
@@ -57,7 +66,7 @@ export function evaluateRequest(request: FirewallRequest): DecodeResult {
     case "transaction": {
       const payload = (typeof request.payload === "object" && request.payload !== null ? request.payload : {}) as TransactionPayload;
       const decoded = decodeTransaction(payload);
-      const intent = readVault(ctx, payload, decoded.intent);
+      const intent = readOwn(ctx, payload, decoded.intent);
       return finalize(intent, assessIntent(ctx, intent));
     }
     case "typedData": {

@@ -15,6 +15,7 @@ import { FeedSync } from "./launchpad/feed-sync";
 import { HolderIndex } from "./launchpad/holders";
 import { LaunchpadIndexer } from "./launchpad/indexer";
 import { LogoProxy, sharpResizer } from "./launchpad/logos";
+import { StealthFeed, type StealthApi } from "./stealth";
 import { createTrader } from "./launchpad/trade";
 import type { LaunchpadApi } from "./launchpad/types";
 import { LiveFeed, type LiveApi } from "./live";
@@ -34,6 +35,7 @@ export interface Services {
   health: HealthTarget[];
   launchpad: LaunchpadApi;
   live: LiveApi;
+  stealth: StealthApi;
   wallet: WalletApi;
   bridge: BridgeApi;
   referrals: ReferralApi;
@@ -50,6 +52,8 @@ export interface Runtime {
 
 /** Block span of one holder-history request before it adapts to the provider's limit. */
 const HOLDER_MAX_SPAN = 2_000_000n;
+/** Block of 2026-12-20, before the app offered Quantum Stealth: no earlier announcement can be for a Qi Wallet user. */
+const STEALTH_FROM_BLOCK = 142_700_000n;
 /** Top tokens by market cap whose holders are kept current without a request. */
 const HOLDER_WARM_TOKENS = 20;
 
@@ -138,7 +142,16 @@ export function createServices(config: AppConfig, logger: Logger): Runtime {
     logger,
   });
 
+  const stealth = new StealthFeed({
+    logs: new LogsClient({ urls: config.logsRpcUrls, maxSpan: HOLDER_MAX_SPAN }),
+    announcer: contract4663("erc5564Announcer"),
+    fromBlock: STEALTH_FROM_BLOCK,
+    file: config.dataDir ? join(config.dataDir, "stealth.json") : null,
+    logger,
+  });
+
   const services: Services = {
+    stealth,
     radar,
     riskEngine,
     health: [...clients.entries()].map(([chainId, client]) => ({ chainId, client })),
@@ -196,7 +209,7 @@ export function createServices(config: AppConfig, logger: Logger): Runtime {
     },
     async stop() {
       ethUsd.stop();
-      await Promise.all([indexer.stop(), feedSync?.stop(), holderIndex.stop(), referrals.flush(), campaign.flush()]);
+      await Promise.all([indexer.stop(), feedSync?.stop(), holderIndex.stop(), referrals.flush(), campaign.flush(), stealth.flush()]);
     },
   };
 }

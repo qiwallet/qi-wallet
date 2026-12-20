@@ -20,10 +20,12 @@
     { "address": "0x8366a39CC670B4001A1121B8F6A443A643e40951", "label": "venue_3 pool manager", "source": "config/contracts/4663.json", "verifiedAt": "2026-12-08" }
   ],
   "policy": {
-    "description": "Verified Contracts Registry and SafeSwap are not deployed yet; until they are, the firewall refuses every approval and permit by default. The one registry entry is the Quantum Vault of config/contracts/4663.json; its role only lets Quantum Shield read the vault's own calls and grants no approval, permit or batch.",
+    "description": "Verified Contracts Registry and SafeSwap are not deployed yet; until they are, the firewall refuses every approval and permit by default. The registry entries are the Quantum Vault and the two stealth address contracts of config/contracts/4663.json; their roles only let Quantum Shield read their own calls and grant no approval, permit or batch.",
     "safeSwap": [],
     "registry": [
-      { "address": "0x9192B9Eb5336DD8FEeb965a083e7DF2aFd76dfd6", "roles": ["vault"], "label": "Quantum Vault" }
+      { "address": "0x9192B9Eb5336DD8FEeb965a083e7DF2aFd76dfd6", "roles": ["vault"], "label": "Quantum Vault" },
+      { "address": "0x6538E6bf4B0eBd30A8Ea093027Ac2422ce5d6538", "roles": ["stealth_registry"], "label": "Stealth key registry" },
+      { "address": "0x55649E01B5Df198D18D95b5cc5051630cfD45564", "roles": ["stealth_announcer"], "label": "Stealth announcer" }
     ]
   },
   "verifiedAt": "2026-12-08",

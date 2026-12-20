@@ -18,7 +18,7 @@ const sign = (data: Hex, to: Address = VAULT) => assessSigning({ kind: "transact
 
 describe("Quantum Shield on vault calls", () => {
   it("names the vault of config/contracts, and gives it no other power", () => {
-    expect(getChain(4663)!.policy.registry).toEqual([{ address: VAULT, roles: ["vault"], label: "Quantum Vault" }]);
+    expect(getChain(4663)!.policy.registry).toContainEqual({ address: VAULT, roles: ["vault"], label: "Quantum Vault" });
     const approve = encodeFunctionData({ abi: TOKEN_ABI, functionName: "approve", args: [VAULT, 1n] });
     expect(ask(approve, "0", USDG_4663).reasons.map((r) => r.code)).toEqual(["rule_spender_not_allowed"]);
   });

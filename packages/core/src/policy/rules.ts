@@ -2,7 +2,7 @@ import type { Address } from "viem";
 import type { CodeParams, NextStepCode, RuleCode, SummaryCode, Verdict } from "../codes";
 import type { DecodedPersonalSign } from "../decoder/personalSign";
 import type { DecodedTypedData } from "../decoder/typedData";
-import type { Amount, BatchIntent, Intent, VaultIntent } from "../decoder/types";
+import type { Amount, BatchIntent, Intent, StealthIntent, VaultIntent } from "../decoder/types";
 import { findLookAlike } from "../poisoning";
 import { bookEntry, isMature, isSafeSwap, MATURITY_SECONDS, registryEntry } from "./context";
 import type { Assessment, Finding, PolicyContext } from "./types";
@@ -123,6 +123,17 @@ function vaultAssessment(ctx: PolicyContext, intent: VaultIntent): Assessment {
   }
 }
 
+/**
+ * The fresh address is new by design, so an address book says nothing about it: limits and
+ * look-alikes still apply. A registered key decides who can find later payments, so it never passes as safe.
+ */
+function stealthAssessment(ctx: PolicyContext, intent: StealthIntent): Assessment {
+  if (intent.action === "register" || intent.to === null) return { summary: summary("intent_stealth_register"), findings: [finding("attention", "rule_stealth_register", "next_review_and_sign")] };
+  const findings = recipientFindings(ctx, intent.to, BigInt(intent.amount), null).map((f) =>
+    f.verdict === "attention" && f.reason.code === "rule_recipient_unknown" ? finding("attention", "rule_stealth_fresh", "next_review_and_sign", f.reason.params) : f);
+  return { summary: summary("intent_stealth_send", { to: intent.to, value: intent.amount }), findings };
+}
+
 export function assessIntent(ctx: PolicyContext, intent: Intent): Assessment {
   switch (intent.type) {
     case "native_transfer": {
@@ -198,6 +209,8 @@ export function assessIntent(ctx: PolicyContext, intent: Intent): Assessment {
       };
     case "vault":
       return vaultAssessment(ctx, intent);
+    case "stealth":
+      return stealthAssessment(ctx, intent);
     case "contract_deploy":
       return { summary: summary("intent_contract_deploy", { value: intent.value }), findings: [finding("blocked", "rule_contract_deploy", "next_reject")] };
     case "delegatecall":

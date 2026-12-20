@@ -58,6 +58,7 @@ function services(counter = { radar: 0, token: 0 }): Services {
       swap: async () => ({ steps: [], amountIn: "1", amountOut: "2", minAmountOut: "1", deadline: 1_765_280_600 }),
     },
     live: { snapshot: async () => ({ block: 1, at: 1, events: [], stats: { txSeen: 0, uniqueSigners: 0, smartAccountOps: 0, since: 1 } }) },
+    stealth: { announcements: async (after) => ({ items: [], next: after, complete: true }) },
     wallet: {
       balances: async () => ({ eth: "1", ethFormatted: "0.000000000000000001", tokens: [] }),
       tokenBalance: async (_owner, token) => ({ token, decimals: 18, balance: "0" }),

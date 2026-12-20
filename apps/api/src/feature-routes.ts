@@ -7,6 +7,7 @@ import type { LiveApi } from "./live";
 import type { EthPriceResponse, PriceApi } from "./price";
 import { REFERRAL_CODE, type LeaderboardResponse, type ReferralApi } from "./referral";
 import { ADDRESS, apiError, limited, toAddress, TX_HASH, WEI, type FeatureRateLimits } from "./routing";
+import type { StealthApi } from "./stealth";
 import type { BalancesResponse, TokenBalanceResponse, TxStatusResponse, WalletApi } from "./wallet";
 
 /** Balances are served from memory for 60 s, then served stale while one background read refreshes them. */
@@ -24,6 +25,7 @@ const LEADERBOARD_TTL_MS = 10_000;
 const PRICE_TTL_MS = 15_000;
 
 const AddressParams = z.object({ address: z.string().regex(ADDRESS) });
+const StealthQuery = z.object({ after: z.coerce.number().int().min(0).max(1e9).default(0) });
 const HashParams = z.object({ hash: z.string().regex(TX_HASH) });
 const RequestIdParams = z.object({ requestId: z.string().regex(TX_HASH) });
 const TokenBalanceParams = z.object({ address: z.string().regex(ADDRESS), token: z.string().regex(ADDRESS) });
@@ -65,6 +67,7 @@ const RegisterBody = z.object({ address: z.string().regex(ADDRESS) });
 
 export interface FeatureServices {
   live: LiveApi;
+  stealth: StealthApi;
   wallet: WalletApi;
   bridge: BridgeApi;
   referrals: ReferralApi;
@@ -80,6 +83,12 @@ export function registerFeatureRoutes(app: FastifyInstance, services: FeatureSer
   const ethPrice = new TtlCache<EthPriceResponse>(PRICE_TTL_MS, 1);
 
   app.get("/api/live", limited(limits.live), async () => services.live.snapshot());
+
+  app.get("/api/stealth/announcements", limited(limits.stealth), async (request, reply) => {
+    const query = StealthQuery.safeParse(request.query);
+    if (!query.success) return reply.code(400).send(apiError("error_invalid_request"));
+    return services.stealth.announcements(query.data.after);
+  });
 
   app.get("/api/price/eth", limited(limits.price), async () =>
     ethPrice.get("eth", async () => {

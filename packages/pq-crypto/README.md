@@ -32,6 +32,7 @@ security veto: any change carries a risk summary.
 | `fingerprint(publicKey)` | first 8 bytes of `keccak256(publicKey)`, grouped as `abcd ef01 2345 6789` |
 | `xwingKeygen`, `xwingEncapsulate`, `xwingDecapsulate` | X-Wing hybrid KEM (ML-KEM-768 + X25519), from the library's `ml_kem768_x25519` |
 | `encryptBackup`, `decryptBackup` | password-encrypted backup envelope |
+| `stealthKeys`, `stealthPay`, `stealthOwns`, `stealthSpendingKey` | stealth addresses with ML-KEM-768 and secp256k1 (ERC-8441, `src/stealth.ts`): keys, a payment, finding it, its one-time key |
 | `newVaultSeed()` | 32 random bytes from WebCrypto, the secret behind one Quantum Vault |
 | `lamportKey(seed, keyIndex)` | one-time Lamport key: `{ keyIndex, commitment, sign(messageHash) }` |
 | `lamportVerify(commitment, messageHash, sig)` | checks a Lamport signature; false for any malformed input |

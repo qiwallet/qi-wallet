@@ -104,6 +104,14 @@ export interface VaultIntent {
   amount: string;
 }
 
+/** Private receiving: a payment to a fresh address with its announcement, or a new key to be paid under. */
+export interface StealthIntent {
+  type: "stealth";
+  action: "send" | "register";
+  to: Address | null;
+  amount: string;
+}
+
 export interface ContractDeployIntent {
   type: "contract_deploy";
   value: string;
@@ -201,6 +209,7 @@ export type Intent =
   | BatchIntent
   | ContractCallIntent
   | VaultIntent
+  | StealthIntent
   | ContractDeployIntent
   | DelegatecallIntent
   | PermitIntent

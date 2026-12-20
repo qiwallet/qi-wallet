@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from "react";
 import { ago, fmtEth, fmtUnits, shortAddr, shortHash, when } from "../lib/format";
-import type { BridgeItem, HistoryItem, ItemStatus, VaultItem } from "../lib/history";
+import type { BridgeItem, HistoryItem, ItemStatus, StealthItem, VaultItem } from "../lib/history";
 import { ACTION } from "../lib/quantum";
 import { copyText } from "../lib/feedback";
 import { originTxUrl, txUrl, type Hex } from "../lib/wallet";
@@ -20,6 +20,8 @@ const STATUS: Record<ItemStatus, string> = { pending: "Pending", success: "Confi
 
 const VAULT_OPS: Record<VaultItem["op"], string> = { open: "Vault opened", deposit: "Vault deposit", exit: "Classical exit requested", cancel: "Classical exit canceled", rotate: "Vault key changed", close: "Vault closed" };
 
+const STEALTH_OPS: Record<StealthItem["op"], string> = { register: "Private receiving on", send: "Sent privately", move: "Private payment moved" };
+
 function describeItem(i: HistoryItem): { icon: ReactNode; title: string; sub: string; amount: string } {
   switch (i.kind) {
     case "transfer":
@@ -37,6 +39,13 @@ function describeItem(i: HistoryItem): { icon: ReactNode; title: string; sub: st
         : { icon: Icon.trade, title: `Sold ${i.symbol}`, sub: "Quantum Trade", amount: `+~${fmtEth(i.amountOut)} ETH` };
     case "receive":
       return { icon: Icon.receive, title: "Quantum Receive", sub: i.target === "vault" ? "Vault deposit link shared" : "Address shared", amount: "" };
+    case "stealth":
+      return {
+        icon: Icon.shield,
+        title: STEALTH_OPS[i.op],
+        sub: i.to ? `To ${shortAddr(i.to)}` : "Quantum Stealth",
+        amount: i.amountWei !== "0" ? `${i.op === "send" ? "-" : ""}${fmtEth(i.amountWei)} ETH` : "",
+      };
     case "vault":
       return {
         icon: Icon.hex,
@@ -147,7 +156,7 @@ function ActivityDetail({ item }: { item: HistoryItem }): ReactNode {
     if (item.hash) rows.push(<Row key="tx" label="Transaction" value={<TxLink hash={item.hash} url={txUrl(item.hash)} />} />);
     return <div className="list">{rows}</div>;
   }
-  if (item.kind === "vault") {
+  if (item.kind === "vault" || item.kind === "stealth") {
     if (item.amountWei !== "0") rows.push(<Row key="amt" label="Amount" value={<span className="mono">{fmtEth(item.amountWei)} ETH</span>} />);
     if (item.hash) rows.push(<Row key="tx" label="Transaction" value={<TxLink hash={item.hash} url={txUrl(item.hash)} />} />);
     return <div className="list">{rows}</div>;

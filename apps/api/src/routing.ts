@@ -33,6 +33,7 @@ export interface FeatureRateLimits {
   quote: number;
   swap: number;
   live: number;
+  stealth: number;
   wallet: number;
   tx: number;
   bridgeQuote: number;
@@ -50,6 +51,7 @@ export const DEFAULT_FEATURE_LIMITS: FeatureRateLimits = {
   quote: 60,
   swap: 30,
   live: 60,
+  stealth: 60,
   wallet: 30,
   tx: 120,
   bridgeQuote: 20,

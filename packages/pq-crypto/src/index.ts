@@ -46,3 +46,20 @@ export {
   type LeanKeyOptions,
 } from "./leansphincs";
 export { vaultV3Message, VAULT_V3_MESSAGE_TAG, type VaultV3Context, type VaultV3Request } from "./vault-v3";
+export {
+  parseStealthMeta,
+  STEALTH_SCHEME_ID,
+  STEALTH_SIZES,
+  stealthKeys,
+  stealthOffset,
+  stealthOffsetBase,
+  stealthOwns,
+  stealthPay,
+  stealthSecret,
+  stealthSeed,
+  stealthSpendingKey,
+  stealthViewTag,
+  type StealthKeys,
+  type StealthMeta,
+  type StealthPayment,
+} from "./stealth";

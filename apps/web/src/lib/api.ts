@@ -156,6 +156,9 @@ export type LiveFeed = {
   stats: { txSeen: number; uniqueSigners: number; smartAccountOps: number; since: number };
 };
 
+/** Announcements of Quantum Stealth payments, the same list for everyone. Pass `next` back as `after`. */
+export type StealthPage = { items: { address: `0x${string}`; ephemeralPubKey: `0x${string}`; viewTag: number; block: number; hash: `0x${string}` }[]; next: number; complete: boolean };
+
 export type WalletToken = { address: string; symbol: string; name: string; logo: string | null; decimals: number; balance: string; valueEth: number | null };
 
 export type WalletBalances = { eth: string; ethFormatted: string; tokens: WalletToken[] };
@@ -271,6 +274,7 @@ export const api = {
   launchpadSwap: (p: { token: string; side: TradeSide; amount: string; recipient: string; slippageBps: number }): Promise<LaunchpadSwap> =>
     request(`/api/launchpad/swap${query(p)}`),
   live: (): Promise<LiveFeed> => request("/api/live"),
+  stealth: (after: number): Promise<StealthPage> => request(`/api/stealth/announcements${query({ after })}`),
   ethPrice: (): Promise<EthPrice> => request("/api/price/eth"),
   campaign: (): Promise<Campaign> => request("/api/campaign"),
   campaignStanding: (address: string): Promise<CampaignStanding> => request(`/api/campaign/${address}`),

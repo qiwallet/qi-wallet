@@ -1292,6 +1292,9 @@ a.row:active {
 .msg.bad {
   color: var(--danger);
 }
+.msg.ok {
+  color: var(--accent);
+}
 .msg.center {
   justify-content: center;
 }

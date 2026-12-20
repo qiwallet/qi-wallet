@@ -73,13 +73,14 @@ private from the chain: anything you sign on chain 4663 is public.
 
 | Feature | What it does | Status |
 |---|---|---|
-| **Quantum Shield** | Decodes every request into plain words and judges it with 40 stable rule codes before you sign. Unlimited approvals, blind permits and look-alike recipients are refused. | Live in the app |
+| **Quantum Shield** | Decodes every request into plain words and judges it with 46 stable rule codes before you sign. Unlimited approvals, blind permits and look-alike recipients are refused. | Live in the app |
 | **Quantum Check** | Ten versioned checks on a token: code, proxy, owner powers, dangerous functions, a simulated buy and sell, holder concentration. A mandatory check that cannot run means reject. | Live |
 | **Quantum Radar** | Free exposure check for any address on chain 4663 and three other EVM chains: exposed public key, approvals, delegations, address poisoning. Plus a live feed of keys being exposed. | Live |
 | **Quantum Trade** | Launchpad tokens on chain 4663, listed live with price, chart and a Quantum Check, traded from your own wallet. | Live |
 | **Quantum Swap** | Bridges ETH in to chain 4663 from other networks in one flow, with the full cost shown up front. | Live |
 | **Quantum Transfer** | Sends ETH from a Quantum Vault with two signatures, one from your wallet and one from your Quantum Key, and leaves a Quantum Receipt. | Live in the app |
 | **Quantum Vault** | The contract behind Quantum Transfer. No owner, no admin, no upgrade path, no fees; 0.05 ETH cap per vault. | v3 live on chain 4663, deposits open in the app; also on testnet 46630 |
+| **Quantum Stealth** | Private receiving (ERC-8441, a draft standard): a payment to your usual address lands on a fresh one, and readers of the chain cannot tell it was yours. The note that lets you find it is locked with secp256k1 and ML-KEM-768 together. | Live in the app |
 | **Quantum Rewards** | Round-based volume campaign for trades and swaps made through Qi Wallet, verified on chain. Rules and the board come from `GET /api/campaign`. | Round 1 from 2026-12-18 18:00 UTC |
 
 Also in the app: Quantum Receive (a payment QR that carries the chain id), a passkey lock, Quantum
@@ -120,7 +121,7 @@ browser reads the chain only through our API, and the vault has no admin.
 | [`apps/extension`](apps/extension) | `@qi/extension` | Browser extension: the wallet for any site, with Quantum Shield on every request (not in a web store yet) |
 | [`apps/api`](apps/api) | `@qi/api` | One service: the JSON API under `/api` plus the built web app |
 | [`packages/core`](packages/core) | `@qi/core` | Request decoder, Quantum Shield rules, stable codes, chain config, data clients |
-| [`packages/pq-crypto`](packages/pq-crypto) | `@qi/pq-crypto` | leanSPHINCS, ML-DSA, X-Wing, Lamport one-time keys and the encrypted backup |
+| [`packages/pq-crypto`](packages/pq-crypto) | `@qi/pq-crypto` | leanSPHINCS, ML-DSA, X-Wing, stealth addresses (ERC-8441), Lamport one-time keys and the encrypted backup |
 | [`packages/radar`](packages/radar) | `@qi/radar` | Quantum Radar: per-chain exposure reads and scores |
 | [`packages/risk-engine`](packages/risk-engine) | `@qi/risk-engine` | Quantum Check: token verdicts under versioned rules |
 | [`contracts`](contracts) | `@qi/contracts` | Quantum Vault and the account modules |

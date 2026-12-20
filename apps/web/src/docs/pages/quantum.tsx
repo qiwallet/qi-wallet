@@ -570,6 +570,101 @@ const securityModel: DocPage = {
   ],
 };
 
+const quantumStealth: DocPage = {
+  slug: "quantum-stealth",
+  title: "Quantum Stealth",
+  status: "Live",
+  lead: "Get paid at your usual address while the ETH lands on a fresh one that only you can find.",
+  keywords: "privacy private payment stealth address ml-kem hybrid erc-8441 erc-5564 receive send",
+  sections: [
+    {
+      h: "The problem",
+      body: (
+        <p>
+          Every payment to an address adds a line to a public record: who paid, how much, and everything else that address
+          holds. The chain never forgets, so a link hidden with today's math can also be recorded now and opened later by a
+          quantum computer. Quantum Stealth hides who was paid with two kinds of math at once, one of them made for that day.
+        </p>
+      ),
+    },
+    {
+      h: "How it flows",
+      body: (
+        <Steps
+          items={[
+            ["Turn it on", "You register one public key for your address. This is a single transaction."],
+            ["Get paid", "The sender enters your usual address. Their app turns your key into a fresh address and pays it."],
+            ["Announce", "The same transaction carries an encrypted note, so a payment never goes out without one."],
+            ["Find", "Your app reads every note on your device and tries your keys. Only yours open."],
+            ["Move on", "The payment has a one-time key that your device can derive. Use it to send the ETH where you want."],
+          ]}
+        />
+      ),
+    },
+    {
+      h: "Private from whom",
+      body: (
+        <>
+          <Table
+            head={["Who", "What they learn"]}
+            rows={[
+              ["Anyone reading the chain", "That somebody was paid, by whom and how much. Not that it was you."],
+              ["The same reader with a quantum computer", "Still not that it was you, as long as ML-KEM-768 holds."],
+              ["The sender", "Everything about this payment. They chose to pay you."],
+              ["Anyone who sees where the ETH goes next", "That the payment was yours, if you move it to an address people connect with you."],
+              ["Whoever runs the network node", "Which fresh addresses your app asks about when it reads their balance."],
+              ["Our server", "Nothing from the notes: it hands the same full list to everyone. It passes on your balance reads to the node."],
+            ]}
+          />
+          <p>That your address accepts private payments is public, because the key is registered on chain.</p>
+        </>
+      ),
+    },
+    {
+      h: "Two locks on the note",
+      body: (
+        <>
+          <p>
+            The note is locked with secp256k1 and ML-KEM-768 (FIPS 203) together. Opening it without your keys takes breaking
+            both. The scheme is ERC-8441, a draft standard from August 2026, used exactly as written and tested with all of its
+            published vectors.
+          </p>
+          <p>
+            The fresh address itself is an ordinary account. Its public key stays off the chain until the ETH moves, and from then
+            on it has the same exposure as any other address. For ETH you want to keep behind a post-quantum signature, use
+            the <DocLink to="quantum-vault">Quantum Vault</DocLink>.
+          </p>
+        </>
+      ),
+    },
+    {
+      h: "Keys and backup",
+      body: (
+        <p>
+          The private keys come from the same secret as your <DocLink to="quantum-key">Quantum Key</DocLink>, so your 24 words or
+          your backup file bring them back, and with them every payment you have not moved yet. The app asks for that backup before
+          you can turn this on.
+        </p>
+      ),
+    },
+    {
+      h: "Numbers",
+      body: (
+        <Table
+          head={["Item", "Value"]}
+          rows={[
+            ["Registered key", "1,250 bytes, once per address"],
+            ["Note", "1,121 bytes and a one-byte tag"],
+            ["Private payment", "about 100,600 gas, measured on testnet 46630"],
+            ["Contracts", "The public ERC-5564 announcer and ERC-6538 registry. None of ours."],
+            ["Asset", "ETH"],
+          ]}
+        />
+      ),
+    },
+  ],
+};
+
 export const QUANTUM: DocPage[] = [
   quantumTransfer,
   quantumKey,
@@ -577,6 +672,7 @@ export const QUANTUM: DocPage[] = [
   messageBinding,
   quantumVault,
   classicalExit,
+  quantumStealth,
   quantumReceipt,
   securityModel,
 ];

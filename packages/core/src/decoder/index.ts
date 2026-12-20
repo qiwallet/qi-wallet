@@ -5,4 +5,5 @@ export { decodePersonalSign, isReadableText, type DecodedPersonalSign } from "./
 export { parseSiwe, looksLikeSiwe, type SiweMessage } from "./siwe";
 export { decodeAuthorization, type AuthorizationPayload } from "./authorization";
 export { decodeVaultCall } from "./vault";
+export { decodeStealthPayment, decodeStealthRegister } from "./stealth";
 export { SELECTORS } from "./abis";

@@ -8,6 +8,11 @@ under Added, Changed, Fixed and Security. Dates are UTC. Quantum Check keeps its
 
 ### Added
 
+- **Quantum Stealth, private receiving.** Turn it on once and people can pay your usual address while the ETH lands on a fresh
+  one. Readers of the chain cannot tell that it was you, and neither can a later quantum computer as long as ML-KEM-768 holds.
+  It follows ERC-8441, a draft standard, passes all its published vectors, and uses the public announcer and registry. The
+  [docs](https://qiwallet.tech/docs/quantum-stealth) list who can still learn what.
+- **Quantum Shield reads private payments and key registrations.** Anything hidden next to the payment keeps it a batch.
 - **Quantum Vault is open in the app.** Open a vault, deposit up to 0.05 ETH and send Quantum Transfers on chain 4663. The
   contract and its signature scheme have no external audit.
 - **Quantum Shield reads the Quantum Vault.** Opening, deposits, Quantum Transfers, key changes and exits are shown in plain words.

@@ -487,6 +487,27 @@ every 2.5 s (each refresh reads at most 80 new blocks).
 - `stats`: running counts since `since` (unix seconds): transactions seen, unique signers and
   smart-account operations.
 
+## GET /api/stealth/announcements
+
+Every Quantum Stealth announcement (ERC-8441, `schemeId` 3) on chain 4663 since 2026-12-20, oldest first and the same for
+every caller. The app tries its own keys on the device, so a request never says whose payments it looks for. Read on
+demand, at most every 8 s.
+
+| Query | Range | Default |
+|---|---|---|
+| `after` | position to go on from, the `next` of the last answer | 0 |
+
+```json
+{
+  "items": [{ "address": "0x...", "ephemeralPubKey": "0x...", "viewTag": 171, "block": 142800000, "hash": "0x..." }],
+  "next": 1,
+  "complete": true
+}
+```
+
+- At most 200 items per answer. `complete` is false while there is more to read here or on chain; ask again with `next`.
+- Announcements the standard tells a reader to skip are left out. Nothing says whether an announced address was paid.
+
 ## GET /api/wallet/:address/balances
 
 ```json
@@ -626,6 +647,7 @@ token and decode limits come from the environment; the others are `DEFAULT_FEATU
 | `GET /api/launchpad/swap` | 30 |
 | `GET /api/live` | 60 |
 | `GET /api/price/eth` | 120 |
+| `GET /api/stealth/announcements` | 60 |
 | `GET /api/wallet/:address/balances`, `/wallet/:address/balance/:token` | 30 |
 | `GET /api/tx/:hash` | 120 |
 | `POST /api/bridge/quote` | 20 |

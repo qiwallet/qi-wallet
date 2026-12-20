@@ -48,7 +48,9 @@ export type ReceiveItem = Base & { kind: "receive"; target: "wallet" | "vault"; 
 
 export type VaultItem = Base & { kind: "vault"; op: "open" | "deposit" | "exit" | "cancel" | "rotate" | "close"; amountWei: string; hash: Hex | null };
 
-export type HistoryItem = TransferItem | BridgeItem | TradeItem | ReceiveItem | VaultItem;
+export type StealthItem = Base & { kind: "stealth"; op: "register" | "send" | "move"; to: Hex | null; amountWei: string; hash: Hex };
+
+export type HistoryItem = TransferItem | BridgeItem | TradeItem | ReceiveItem | VaultItem | StealthItem;
 
 type Draft<T extends HistoryItem> = Omit<T, "id" | "at"> & Partial<Pick<T, "id" | "at">>;
 
@@ -66,7 +68,7 @@ function patch(id: string, update: Partial<HistoryItem>): void {
 
 function txHashOf(item: HistoryItem): Hex | null {
   if (item.kind === "transfer") return item.receipt.hash;
-  if (item.kind === "trade" || item.kind === "vault") return item.hash;
+  if (item.kind === "trade" || item.kind === "vault" || item.kind === "stealth") return item.hash;
   return null;
 }
 

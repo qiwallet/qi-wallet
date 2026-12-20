@@ -8,6 +8,7 @@ import { Icon } from "../native/icons";
 import { Screen } from "../native/Screen";
 import { Empty, Section } from "../native/ui";
 import { ActivityList } from "./Activity";
+import { StealthCard } from "./StealthCard";
 import { TransferFlow } from "./TransferFlow";
 import { TransferGuide, transferGuideSeen } from "./TransferGuide";
 import { useVault, VaultCard } from "./VaultCard";
@@ -50,6 +51,7 @@ export function QuantumScreen({ startNew }: { startNew: boolean }): ReactNode {
         <QubitButton icon={Icon.quantum} onClick={() => setFlow(true)}>New Quantum Transfer</QubitButton>
         <button className="link-btn cta-help" onClick={() => setGuide(true)}>{Icon.info}How it works</button>
       </div>
+      <StealthCard />
       <Section title="Quantum Receipts">
         <ActivityList items={transfers} empty={<Empty icon={Icon.quantum} title="No transfers yet" />} />
       </Section>

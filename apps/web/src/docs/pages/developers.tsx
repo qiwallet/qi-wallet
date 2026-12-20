@@ -224,7 +224,7 @@ const specifications: DocPage = {
         <Table
           head={["Item", "Value"]}
           rows={[
-            ["Shield rules", "40 stable rule codes"],
+            ["Shield rules", "46 stable rule codes"],
             ["Token checks", "10"],
             ["Tax limit", "10%"],
             ["Top-ten holder limit", "30%"],
