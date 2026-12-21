@@ -15,6 +15,7 @@ import { KeysScreen } from "../app/KeysScreen";
 import { AddressBookScreen } from "../app/AddressBookScreen";
 import { CreateWalletScreen, ImportWalletScreen } from "../app/WalletSetup";
 import { UpgradeScreen } from "../app/UpgradeScreen";
+import { VerifyScreen } from "../app/VerifyScreen";
 import "../lib/localwallet";
 import { WalletScreen } from "./WalletScreen";
 import { SettingsScreen } from "./SettingsScreen";
@@ -47,6 +48,7 @@ const PARENT: Partial<Record<AppPath, AppPath>> = {
   "/app/create": "/app",
   "/app/import": "/app",
   "/app/upgrade": "/app/settings",
+  "/app/verify": "/app/quantum",
 };
 
 const TITLES: Record<AppPath, string> = {
@@ -64,6 +66,7 @@ const TITLES: Record<AppPath, string> = {
   "/app/create": "Create wallet",
   "/app/import": "Import wallet",
   "/app/upgrade": "Quantum Upgrade",
+  "/app/verify": "Verify Receipt",
 };
 
 type Layer = { path: AppPath; search: string; id: number; cls: string };
@@ -217,7 +220,7 @@ export function NativeApp({ path }: { path: string }): ReactNode {
     const pushed = { back: back(l.path), backLabel: TITLES[PARENT[l.path] ?? "/app"] };
     switch (l.path) {
       case "/app/trade": return <TradeScreen />;
-      case "/app/quantum": return <QuantumScreen startNew={q.get("new") === "1"} />;
+      case "/app/quantum": return <QuantumScreen startNew={q.get("new") === "1"} pay={q.get("pay")} amount={q.get("amount")} />;
       case "/app/radar": return <RadarScreen address={q.get("address") ?? ""} />;
       case "/app/settings": return <SettingsScreen />;
       case "/app/token": return <TokenScreen address={q.get("address") ?? ""} {...pushed} />;
@@ -229,6 +232,7 @@ export function NativeApp({ path }: { path: string }): ReactNode {
       case "/app/create": return <CreateWalletScreen {...pushed} />;
       case "/app/import": return <ImportWalletScreen {...pushed} />;
       case "/app/upgrade": return <UpgradeScreen {...pushed} />;
+      case "/app/verify": return <VerifyScreen tx={q.get("tx") ?? ""} {...pushed} />;
       default: return <WalletScreen />;
     }
   };

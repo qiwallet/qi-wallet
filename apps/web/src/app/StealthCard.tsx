@@ -1,4 +1,7 @@
 import { useCallback, useEffect, useState, type ReactNode } from "react";
+import { copyText, shareText } from "../lib/feedback";
+import { persisted } from "../lib/store";
+import { QrCode } from "../native/QrCode";
 import { isAddress } from "../lib/api";
 import { toast } from "../lib/feedback";
 import { fmtEth, parseAmount, shortAddr } from "../lib/format";
@@ -13,15 +16,48 @@ import { connectOrHelp } from "../native/Connect";
 import { HoldButton } from "../native/HoldButton";
 import { Icon } from "../native/icons";
 import { Sheet } from "../native/Sheet";
-import { Glyph, GroupedAddress, Segmented, Spinner } from "../native/ui";
+import { Chip, Glyph, GroupedAddress, Segmented, Spinner } from "../native/ui";
 
 type Side = "receive" | "send";
 
 const message = (e: unknown): string => stealthMessage(e) ?? walletError(e);
 
-export function StealthCard(): ReactNode {
+/** Accounts that turned private receiving on with this device's key, so the card looks for payments by itself. */
+const turnedOn = persisted<Record<string, true>>("qi-stealth-on", {});
+
+/** A link that opens a private payment to `account` in Qi Wallet. */
+export const payLink = (account: string, amount?: string): string => `https://qiwallet.tech/app/quantum?pay=${account}${amount ? `&amount=${amount}` : ""}`;
+
+const ADDRESS = /^0x[0-9a-fA-F]{40}$/;
+
+export function StealthCard({ pay, amount }: { pay: string | null; amount: string | null }): ReactNode {
   const account = useStore(accountStore);
-  const [sheet, setSheet] = useState<Side | null>(null);
+  const seed = useStore(seedStore);
+  const on = useStore(turnedOn);
+  const request = pay && ADDRESS.test(pay) ? { to: pay.toLowerCase(), amount: amount && /^\d*\.?\d+$/.test(amount) ? amount : "" } : null;
+  const [sheet, setSheet] = useState<Side | null>(request ? "send" : null);
+  const [scan, setScan] = useState<StealthScan | null>(null);
+  const watching = account !== null && on[account] === true && seed?.backedUp === true;
+
+  // Payments waiting are counted on the card, so nobody has to open the sheet to look.
+  useEffect(() => {
+    if (!watching) return;
+    let live = true;
+    loadSeed()
+      .then((secret) => (secret ? scanStealth(account, secret) : null))
+      .then((s) => live && s && setScan(s))
+      .catch(() => undefined);
+    return () => {
+      live = false;
+    };
+  }, [watching, account]);
+
+  const onScan = useCallback((s: StealthScan): void => {
+    setScan(s);
+    if (account && s.registered === "this") turnedOn.set((m) => ({ ...m, [account]: true }));
+  }, [account]);
+  const waiting = scan?.registered === "this" ? scan.payments : [];
+  const waitingWei = waiting.reduce((sum, p) => sum + p.balance, 0n);
   return (
     <section className="vault">
       <div className="vault-head">
@@ -30,6 +66,7 @@ export function StealthCard(): ReactNode {
           <b className="display">Quantum Stealth</b>
           <small>Private payments to a fresh address each time</small>
         </div>
+        {waiting.length > 0 && <Chip tone="accent">{waiting.length} waiting, {fmtEth(waitingWei, 6)} ETH</Chip>}
       </div>
       <div className="row-actions">
         {!account && <button className="btn ghost sm" onClick={() => void connectOrHelp()}>Connect</button>}
@@ -41,7 +78,7 @@ export function StealthCard(): ReactNode {
           {sheet && (
             <div className="stack">
               <Segmented label="Side" value={sheet} onChange={setSheet} options={[{ value: "receive", label: "Receive" }, { value: "send", label: "Send" }]} />
-              {sheet === "receive" ? <Receive key={account} account={account} onClose={() => setSheet(null)} /> : <Send key={account} account={account} onClose={() => setSheet(null)} />}
+              {sheet === "receive" ? <Receive key={account} account={account} onClose={() => setSheet(null)} onScan={onScan} /> : <Send key={account} account={account} onClose={() => setSheet(null)} initial={request} />}
             </div>
           )}
         </Sheet>
@@ -50,7 +87,7 @@ export function StealthCard(): ReactNode {
   );
 }
 
-function Receive({ account, onClose }: { account: Hex; onClose: () => void }): ReactNode {
+function Receive({ account, onClose, onScan }: { account: Hex; onClose: () => void; onScan: (s: StealthScan) => void }): ReactNode {
   const seed = useStore(seedStore);
   const items = useStore(history);
   const [scan, setScan] = useState<StealthScan | null>(null);
@@ -66,13 +103,17 @@ function Receive({ account, onClose }: { account: Hex; onClose: () => void }): R
     setError("");
     try {
       const secret = await loadSeed();
-      if (secret) setScan(await scanStealth(account, secret));
+      if (secret) {
+        const s = await scanStealth(account, secret);
+        setScan(s);
+        onScan(s);
+      }
     } catch (e) {
       setError(stealthMessage(e) ?? "Could not read the network");
     } finally {
       setBusy(false);
     }
-  }, [account]);
+  }, [account, onScan]);
 
   useEffect(() => {
     if (ready) void refresh();
@@ -113,10 +154,19 @@ function Receive({ account, onClose }: { account: Hex; onClose: () => void }): R
         </>
       )}
       {scan?.registered === "this" && (
-        <div className="addr-box">
-          <span className="rc-k">Private receiving is on for</span>
-          <GroupedAddress address={account} />
-        </div>
+        <>
+          <div className="addr-box">
+            <span className="rc-k">Private receiving is on for</span>
+            <GroupedAddress address={account} />
+          </div>
+          <div className="pay-link">
+            <QrCode value={payLink(account)} label="Private pay link" />
+            <div className="row-actions">
+              <button className="btn ghost" onClick={() => void copyText(payLink(account), "Link copied")}>{Icon.copy}Copy link</button>
+              <button className="btn ghost" onClick={() => void shareText({ title: "Pay me privately", text: "Pay me privately with Qi Wallet", url: payLink(account) })}>{Icon.share}Share</button>
+            </div>
+          </div>
+        </>
       )}
       {scan && scan.payments.length > 0 && (
         <ul className="activity">
@@ -176,10 +226,10 @@ function Move({ account, payment, onDone }: { account: Hex; payment: StealthBala
   );
 }
 
-function Send({ account, onClose }: { account: Hex; onClose: () => void }): ReactNode {
+function Send({ account, onClose, initial }: { account: Hex; onClose: () => void; initial: { to: string; amount: string } | null }): ReactNode {
   const book = useStore(addressBook);
-  const [to, setTo] = useState("");
-  const [amount, setAmount] = useState("");
+  const [to, setTo] = useState(initial?.to ?? "");
+  const [amount, setAmount] = useState(initial?.amount ?? "");
   const [accepts, setAccepts] = useState<{ to: string; state: "yes" | "no" | "unread" } | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");

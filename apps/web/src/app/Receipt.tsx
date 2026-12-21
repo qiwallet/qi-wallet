@@ -3,6 +3,7 @@ import { copyText, shareText } from "../lib/feedback";
 import { fmtEth, shortHash, when } from "../lib/format";
 import type { ItemStatus } from "../lib/history";
 import { ACTION, SIGNATURE_BYTES, type QuantumReceipt } from "../lib/quantum";
+import { navigate } from "../lib/router";
 import { txUrl } from "../lib/wallet";
 import { Icon } from "../native/icons";
 import { Identicon } from "../native/Identicon";
@@ -37,6 +38,7 @@ function receiptText(r: QuantumReceipt, status: ItemStatus): string {
     ...keyLines(r).map((l) => `${l.label} ${l.text}`),
     `Signature verified on device: ${r.verified ? "yes" : "no"}`,
     r.hash ? `Transaction ${txUrl(r.hash)}` : null,
+    r.hash && "publicKey" in r ? `Verify it yourself: https://qiwallet.tech/app/verify?tx=${r.hash}` : null,
   ].filter(Boolean).join("\n");
 }
 
@@ -96,6 +98,7 @@ export function ReceiptActions({ receipt, status }: { receipt: QuantumReceipt; s
     <div className="row-actions">
       <button className="btn ghost" onClick={() => void copyText(text, "Receipt copied")}>{Icon.copy}Copy</button>
       <button className="btn ghost" onClick={() => void shareText({ title: "Quantum Receipt", text })}>{Icon.share}Share</button>
+      {receipt.hash && "publicKey" in receipt && status === "success" && <button className="btn ghost" onClick={() => navigate(`/app/verify?tx=${receipt.hash}`)}>{Icon.shield}Verify</button>}
     </div>
   );
 }

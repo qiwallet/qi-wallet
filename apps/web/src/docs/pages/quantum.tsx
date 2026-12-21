@@ -497,6 +497,74 @@ const quantumReceipt: DocPage = {
         />
       ),
     },
+    {
+      h: "Verify Receipt in the app",
+      body: (
+        <>
+          <p>
+            Paste a transaction hash on the Verify Receipt screen, or open <code>/app/verify?tx=0x...</code>. No wallet is needed. The
+            app reads the transaction, its receipt and the vault's key history from the vault's own events, rebuilds the 40-byte
+            message on your device and runs the leanSPHINCS check there. Nothing is taken from our server except raw chain data.
+          </p>
+          <p>
+            A button flips one bit of the signature, picked at random, and checks again. The answer turns to refused, which shows that
+            the check is real and not a stored result.
+          </p>
+        </>
+      ),
+    },
+  ],
+};
+
+const qDay: DocPage = {
+  slug: "q-day-drill",
+  title: "Q-Day Drill and roadmap",
+  status: "Live",
+  lead: "Play out a key-recovery attack against your own account, and follow the dated steps toward a same-address upgrade.",
+  keywords: "q-day drill exposure readiness roadmap hegota eip-7851 eip-8151 eip-8141 migration",
+  sections: [
+    {
+      h: "What the drill reads",
+      body: (
+        <Table
+          head={["Read", "Why"]}
+          rows={[
+            ["The wallet's ETH balance", "What a key-recovery attack would move."],
+            ["The wallet's transaction count", "A count above zero means a signature is on chain, and the public key can be recovered from it."],
+            ["Your Quantum Vault", "ETH there needs a leanSPHINCS signature for every transfer."],
+          ]}
+        />
+      ),
+    },
+    {
+      h: "How it scores",
+      body: (
+        <>
+          <p>
+            The number is the share of your ETH that needs a hash-based signature to move: vault balance divided by wallet plus vault.
+            It counts ETH only, and it reads the account fresh each time, through our api, without storing anything.
+          </p>
+          <KeyIdea title="What the drill does not claim">
+            ETH in the vault has one path without the Quantum Key: the classical exit. It waits 7 days in public, and your Quantum Key
+            can cancel it. The drill says so next to the vault line.
+          </KeyIdea>
+        </>
+      ),
+    },
+    {
+      h: "The roadmap",
+      body: (
+        <Table
+          head={["Date", "Step"]}
+          rows={[
+            ["Dec 17, 2026", "Layer 1 core developers schedule EIP-7851 and EIP-8151 for Hegotá, next to EIP-8141 frame transactions. No activation date."],
+            ["Dec 17, 2026", "A 2027 plan for the stack under chain 4663: a hash-based key added to the same address, leanSPHINCS leading. Each chain decides."],
+            ["Dec 19, 2026", "Quantum Vault v3 checks a leanSPHINCS signature on every transfer, on chain 4663."],
+            ["Dec 29, 2026", "Target for freezing the Hegotá specification."],
+          ]}
+        />
+      ),
+    },
   ],
 };
 
@@ -638,6 +706,17 @@ const quantumStealth: DocPage = {
       ),
     },
     {
+      h: "Private pay link",
+      body: (
+        <p>
+          Once private receiving is on, the Receive side shows a QR code and a link of the form <code>/app/quantum?pay=0x...</code>,
+          with an optional <code>&amount=</code>. It opens a private payment to you, already filled in. The link carries your
+          ordinary address, so anyone who sees it learns that this address accepts private payments, which the registry shows
+          anyway. Payments waiting for you are counted on the card each time you open the Quantum screen.
+        </p>
+      ),
+    },
+    {
       h: "Keys and backup",
       body: (
         <p>
@@ -674,5 +753,6 @@ export const QUANTUM: DocPage[] = [
   classicalExit,
   quantumStealth,
   quantumReceipt,
+  qDay,
   securityModel,
 ];

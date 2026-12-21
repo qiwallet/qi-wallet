@@ -189,13 +189,16 @@ export async function switchChain(chainId: number): Promise<void> {
   }
 }
 
+/** Told about every transaction a wallet accepted, whichever wallet signed it. */
+export const afterSend = new Set<(tx: { to: Hex; data: Hex; value: string }) => void>();
+
 export async function sendTx(tx: { from: Hex; to: Hex; data?: Hex; value?: bigint; chainId?: number }): Promise<Hex> {
   const p = need();
   await switchChain(tx.chainId ?? CHAIN.id);
-  return (await p.request({
-    method: "eth_sendTransaction",
-    params: [{ from: tx.from, to: tx.to, data: tx.data ?? "0x", value: toHexQty(tx.value ?? 0n) }],
-  })) as Hex;
+  const sent = { to: tx.to, data: tx.data ?? "0x", value: toHexQty(tx.value ?? 0n) };
+  const hash = (await p.request({ method: "eth_sendTransaction", params: [{ from: tx.from, ...sent }] })) as Hex;
+  afterSend.forEach((fn) => fn(sent));
+  return hash;
 }
 
 export async function personalSign(account: Hex, message: string): Promise<Hex> {

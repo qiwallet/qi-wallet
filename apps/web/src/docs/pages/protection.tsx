@@ -47,7 +47,7 @@ const quantumShield: DocPage = {
               [<code>rule_approve_zero</code>, "Safe. Removing a permission is always allowed."],
               [<code>rule_operator_not_registry</code>, "Blocked. An all-items operator outside the registry."],
               [<code>rule_transfer_from_self</code>, "Blocked. A contract pulling tokens out of your own account."],
-              [<code>rule_recipient_lookalike</code>, "Blocked. The recipient imitates an address you know."],
+              [<code>rule_recipient_lookalike</code>, "Blocked. The recipient imitates a contact, one of your accounts, or any address this device paid before (Poison Guard)."],
               [<code>rule_recipient_unknown</code>, "Blocked in strict mode, needs attention in normal mode."],
               [<code>rule_permit_spender_not_allowed</code>, "Blocked. A permit signature for an unverified spender."],
               [<code>rule_vault_exit_foreign</code>, "Blocked. A request to empty your Quantum Vault to an address that is not yours."],

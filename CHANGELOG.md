@@ -8,6 +8,14 @@ under Added, Changed, Fixed and Security. Dates are UTC. Quantum Check keeps its
 
 ### Added
 
+- **Verify Receipt.** Paste any Quantum Transfer hash, or open a receipt's Verify button: the app rebuilds the signed message
+  from chain data and runs the leanSPHINCS check on your device, no wallet needed. A button flips one bit to show it refuses.
+- **Poison Guard.** Quantum Shield now blocks a recipient that copies the start and end of any address this device paid before,
+  not only your contacts.
+- **Private pay link.** With Quantum Stealth on, share a QR code or link that opens a private payment to you, already filled in.
+  Payments waiting for you are counted on the card.
+- **Q-Day Drill.** Quantum Upgrade reads your account and shows how much of your ETH needs a hash-based signature to move,
+  with a dated network roadmap toward a same-address upgrade.
 - **Quantum Stealth, private receiving.** Turn it on once and people can pay your usual address while the ETH lands on a fresh
   one. Readers of the chain cannot tell that it was you, and neither can a later quantum computer as long as ML-KEM-768 holds.
   It follows ERC-8441, a draft standard, passes all its published vectors, and uses the public announcer and registry. The

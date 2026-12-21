@@ -34,6 +34,8 @@ export interface SigningRequest {
   origin: string;
   from: string;
   addressBook?: AddressBookInput[];
+  /** See FirewallContext.seen. */
+  seen?: string[];
 }
 
 export interface SigningVerdict {
@@ -48,7 +50,7 @@ export function assessSigning(request: SigningRequest): SigningVerdict {
   const result = evaluateRequest({
     kind: request.kind,
     payload: request.payload,
-    context: { chainId: request.chainId, origin: request.origin, mode: "normal", from: request.from, addressBook: request.addressBook ?? [] },
+    context: { chainId: request.chainId, origin: request.origin, mode: "normal", from: request.from, addressBook: request.addressBook ?? [], seen: request.seen ?? [] },
   });
   const hard = result.reasons.filter((r) => SIGNING_HARD_RULES.has(r.code));
   return { result, hard, tone: hard.length > 0 ? "blocked" : result.verdict === "blocked" ? "attention" : result.verdict };

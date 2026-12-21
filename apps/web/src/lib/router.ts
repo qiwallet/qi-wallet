@@ -30,6 +30,7 @@ export const APP_PATHS = [
   "/app/create",
   "/app/import",
   "/app/upgrade",
+  "/app/verify",
 ] as const;
 export type AppPath = (typeof APP_PATHS)[number];
 

@@ -8,6 +8,7 @@ import type { EthPriceResponse, PriceApi } from "./price";
 import { REFERRAL_CODE, type LeaderboardResponse, type ReferralApi } from "./referral";
 import { ADDRESS, apiError, limited, toAddress, TX_HASH, WEI, type FeatureRateLimits } from "./routing";
 import type { StealthApi } from "./stealth";
+import type { VaultKeysApi } from "./vault-keys";
 import type { BalancesResponse, TokenBalanceResponse, TxStatusResponse, WalletApi } from "./wallet";
 
 /** Balances are served from memory for 60 s, then served stale while one background read refreshes them. */
@@ -68,6 +69,7 @@ const RegisterBody = z.object({ address: z.string().regex(ADDRESS) });
 export interface FeatureServices {
   live: LiveApi;
   stealth: StealthApi;
+  vaultKeys: VaultKeysApi;
   wallet: WalletApi;
   bridge: BridgeApi;
   referrals: ReferralApi;
@@ -88,6 +90,12 @@ export function registerFeatureRoutes(app: FastifyInstance, services: FeatureSer
     const query = StealthQuery.safeParse(request.query);
     if (!query.success) return reply.code(400).send(apiError("error_invalid_request"));
     return services.stealth.announcements(query.data.after);
+  });
+
+  app.get("/api/vault/:owner/keys", limited(limits.vaultKeys), async (request, reply) => {
+    const owner = (request.params as { owner?: string }).owner ?? "";
+    if (!/^0x[0-9a-fA-F]{40}$/.test(owner)) return reply.code(400).send(apiError("error_invalid_address"));
+    return services.vaultKeys.keys(owner.toLowerCase() as `0x${string}`);
   });
 
   app.get("/api/price/eth", limited(limits.price), async () =>

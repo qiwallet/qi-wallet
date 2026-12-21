@@ -57,6 +57,7 @@ export function buildContext(input: FirewallContext): PolicyContext {
     mode: input.mode === "normal" ? "normal" : "strict",
     now: input.now ?? Math.floor(Date.now() / 1000),
     book: toBook(input.addressBook ?? []),
+    seen: (input.seen ?? []).flatMap((a) => { const x = toAddress(a); return x ? [x] : []; }),
     registry: (input.registry ?? chain?.policy.registry ?? []).map((r) => ({ ...r, address: getAddress(r.address) })),
     safeSwap: (input.safeSwap ?? chain?.policy.safeSwap ?? []).flatMap((a) => (isAddress(a, { strict: false }) ? [getAddress(a)] : [])),
     knownDelegates: input.knownDelegates ?? chain?.knownDelegates ?? [],

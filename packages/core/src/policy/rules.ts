@@ -30,7 +30,7 @@ function recipientFindings(ctx: PolicyContext, to: Address, nativeValue: bigint 
   if (nativeValue === 0n || tokenAmount === 0n) return [finding("safe", "rule_zero_value", "next_review_and_sign")];
   if (ctx.from !== null && to === ctx.from) return [finding("safe", "rule_recipient_self", "next_review_and_sign")];
 
-  const known = [...ctx.book.map((e) => e.address), ...(ctx.from ? [ctx.from] : [])];
+  const known = [...ctx.book.map((e) => e.address), ...(ctx.from ? [ctx.from] : []), ...ctx.seen];
   const look = findLookAlike(to, known, LOOKALIKE_MIN_CHARS);
   if (look) {
     return [finding("blocked", "rule_recipient_lookalike", "next_check_address", { recipient: to, imitates: look.target })];

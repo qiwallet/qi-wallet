@@ -7,7 +7,9 @@ import { useStore } from "../lib/store";
 import { connectOrHelp } from "../native/Connect";
 import { Icon } from "../native/icons";
 import { Screen } from "../native/Screen";
-import { Chip, Spinner } from "../native/ui";
+import { Chip, Section, Spinner } from "../native/ui";
+import { ROADMAP, ROADMAP_STATE } from "../lib/roadmap";
+import { QDayDrill } from "./QDayDrill";
 
 type Props = { back: () => void; backLabel: string };
 
@@ -50,7 +52,7 @@ export function UpgradeScreen({ back, backLabel }: Props): ReactNode {
     },
     {
       title: "Qi account",
-      text: "A smart account that can switch its signatures to ML-DSA without moving funds: the Quantum Switch.",
+      text: "A smart account that adds a hash-based key to the same address without moving funds: the Quantum Switch. It follows the network roadmap below.",
       state: "planned",
       chip: <Chip tone="muted">Planned</Chip>,
     },
@@ -86,6 +88,27 @@ export function UpgradeScreen({ back, backLabel }: Props): ReactNode {
           </li>
         ))}
       </ol>
+
+      {account && (
+        <Section title="Q-Day Drill">
+          <QDayDrill account={account} />
+        </Section>
+      )}
+
+      <Section title="Network roadmap">
+        <ol className="roadmap">
+          {ROADMAP.map((r) => (
+            <li key={r.title}>
+              <div className="roadmap-top">
+                <b>{r.title}</b>
+                <Chip tone={r.state === "live" ? "accent" : "muted"}>{ROADMAP_STATE[r.state]}</Chip>
+              </div>
+              <small className="rc-k">{new Date(r.date).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" })}</small>
+              <p>{r.text}</p>
+            </li>
+          ))}
+        </ol>
+      </Section>
     </Screen>
   );
 }

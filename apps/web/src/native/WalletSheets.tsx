@@ -5,6 +5,7 @@ import { describe } from "../app/codes";
 import { shieldOn } from "../app/shield";
 import { fmtEth, safeBig, shortAddr } from "../lib/format";
 import { answerSign, answerUnlock, signAsk, unlockAsk, unlockLocal, LocalWalletError } from "../lib/localwallet";
+import { rememberRecipients, seenAddresses } from "../lib/seen";
 import { addressBook } from "../lib/state";
 import { useStore } from "../lib/store";
 import { CHAIN, ORIGINS } from "../lib/wallet";
@@ -71,6 +72,7 @@ const verdictOf = (review: Review): SigningVerdict =>
     origin: window.location.origin,
     from: review.from,
     addressBook: addressBook.get().map((c) => ({ address: c.address, addedAt: c.addedAt, label: c.label })),
+    seen: seenAddresses(),
   });
 
 export function SignSheet(): ReactNode {
@@ -140,7 +142,7 @@ export function SignSheet(): ReactNode {
       )}
       {body}
       <div className="stack">
-        {!stopped && <HoldButton label="Sign" onConfirm={() => answerSign(true)} />}
+        {!stopped && <HoldButton label="Sign" onConfirm={() => { if (review?.kind === "transaction") rememberRecipients(review.payload); answerSign(true); }} />}
         <button className="btn quiet" onClick={() => answerSign(false)}>{stopped ? "Close" : "Reject"}</button>
       </div>
     </Sheet>

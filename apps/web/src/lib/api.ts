@@ -274,6 +274,7 @@ export const api = {
   launchpadSwap: (p: { token: string; side: TradeSide; amount: string; recipient: string; slippageBps: number }): Promise<LaunchpadSwap> =>
     request(`/api/launchpad/swap${query(p)}`),
   live: (): Promise<LiveFeed> => request("/api/live"),
+  vaultKeys: (owner: string): Promise<{ keys: { publicKey: `0x${string}`; block: number; logIndex: number; hash: `0x${string}` }[]; complete: boolean }> => request(`/api/vault/${owner}/keys`),
   stealth: (after: number): Promise<StealthPage> => request(`/api/stealth/announcements${query({ after })}`),
   ethPrice: (): Promise<EthPrice> => request("/api/price/eth"),
   campaign: (): Promise<Campaign> => request("/api/campaign"),

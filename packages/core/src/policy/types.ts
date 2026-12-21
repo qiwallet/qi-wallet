@@ -21,6 +21,11 @@ export interface FirewallContext {
   origin?: string;
   mode: "strict" | "normal";
   addressBook?: AddressBookInput[];
+  /**
+   * Addresses this wallet has paid or used before. They only feed the look-alike check and never make
+   * a recipient trusted: an address poisoner copies exactly these.
+   */
+  seen?: string[];
   /** Defaults to the chain's registry snapshot in `config/chains/<id>.json`. */
   registry?: RegistryEntry[];
   /** Defaults to the chain's SafeSwap deployments in `config/chains/<id>.json`. */
@@ -63,6 +68,7 @@ export interface PolicyContext {
   mode: "strict" | "normal";
   now: number;
   book: BookEntry[];
+  seen: Address[];
   registry: RegistryEntry[];
   safeSwap: Address[];
   knownDelegates: LabelledAddress[];

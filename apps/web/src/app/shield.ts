@@ -1,4 +1,5 @@
 import { evaluateRequest, type DecodeResult, type RequestKind } from "@qi/core";
+import { seenAddresses } from "../lib/seen";
 import { addressBook } from "../lib/state";
 import { persisted, store } from "../lib/store";
 import { CHAIN } from "../lib/wallet";
@@ -59,6 +60,7 @@ export function evaluate(kind: RequestKind, payload: unknown, mode: Mode, from: 
       mode,
       from: from ?? undefined,
       addressBook: addressBook.get().map((c) => ({ address: c.address, addedAt: c.addedAt, label: c.label })),
+      seen: seenAddresses(),
     },
   });
 }
