@@ -13,7 +13,7 @@
   },
   "dependencies": {
     "@qi/pq-crypto": "*",
-    "@scure/bip32": "^1.7.0",
+    "@scure/bip32": "^2.5.0",
     "@scure/bip39": "^1.6.0",
     "viem": "^2.58.10"
   },
