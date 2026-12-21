@@ -12,10 +12,10 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@noble/curves": "2.4.0",
+    "@noble/curves": "2.5.1",
     "@noble/hashes": "^2.5.0",
-    "@noble/post-quantum": "^0.7.1",
-    "viem": "^2.58.10"
+    "@noble/post-quantum": "^0.8.0",
+    "viem": "^2.58.14"
   },
   "devDependencies": {
     "vitest": "^5.1.2"

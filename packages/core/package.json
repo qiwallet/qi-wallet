@@ -13,7 +13,7 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "viem": "^2.58.10"
+    "viem": "^2.58.14"
   },
   "devDependencies": {
     "vitest": "^5.1.2"
